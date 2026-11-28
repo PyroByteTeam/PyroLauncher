@@ -33,6 +33,12 @@ public partial class SettingsViewModel
         set { S.ShowStorageBreakdown = value; Changed(); }
     }
 
+    public bool ShowStorageByDisk
+    {
+        get => S.ShowStorageByDisk;
+        set { S.ShowStorageByDisk = value; Changed(); }
+    }
+
     public string UsageTotalText => Usage == null ? "…" : DownloadManager.FormatBytes(Usage.Total);
     public string InstancesSizeText => Usage == null ? "…" : DownloadManager.FormatBytes(Usage.InstancesTotal);
     public string GameDataSizeText => Usage == null ? "…" : DownloadManager.FormatBytes(Usage.GameDataTotal);

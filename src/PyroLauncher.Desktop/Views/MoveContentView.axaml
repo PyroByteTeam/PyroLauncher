@@ -1,0 +1,122 @@
+<UserControl xmlns="https://github.com/avaloniaui"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:l="clr-namespace:PyroLauncher.Desktop"
+             xmlns:i="clr-namespace:PyroLauncher.Desktop"
+             xmlns:c="clr-namespace:PyroLauncher.Desktop.Controls"
+             x:Class="PyroLauncher.Desktop.Views.MoveContentView"
+             Focusable="True">
+    <UserControl.Styles>
+        <Style Selector="Button.target"><Setter Property="BorderThickness" Value="1"/></Style>
+        <Style Selector="Button.target.picked /template/ ContentPresenter#PART_ContentPresenter">
+            <Setter Property="BorderBrush" Value="{StaticResource Fg}"/>
+            <Setter Property="Background" Value="{StaticResource Bg4}"/>
+        </Style>
+    </UserControl.Styles>
+
+    <Border Classes="dialog" Width="620">
+        <StackPanel>
+            <TextBlock Classes="h2" Text="{Binding Heading}" TextWrapping="Wrap"/>
+            <TextBlock Classes="muted" Text="{Binding Message}" TextWrapping="Wrap" Margin="0,8,0,0" IsVisible="{Binding ShowMessage}"/>
+
+            <!-- 1. Where to -->
+            <StackPanel IsVisible="{Binding IsTargetStep}" Margin="0,14,0,0">
+                <ScrollViewer MaxHeight="360">
+                    <ItemsControl ItemsSource="{Binding Targets}">
+                        <ItemsControl.ItemTemplate>
+                            <DataTemplate>
+                                <Button Classes="target" Classes.picked="{Binding IsPicked}" HorizontalAlignment="Stretch" HorizontalContentAlignment="Stretch"
+                                        Margin="0,0,8,6" Padding="14,9" IsEnabled="{Binding CanPick}"
+                                        Command="{Binding $parent[UserControl].DataContext.PickCommand}" CommandParameter="{Binding}">
+                                    <DockPanel>
+                                        <StackPanel DockPanel.Dock="Right" Orientation="Horizontal" Spacing="8" VerticalAlignment="Center">
+                                            <TextBlock Classes="faint" Text="{Binding Blocked}" VerticalAlignment="Center"/>
+                                            <Border Classes="badge"><TextBlock Classes="badgeText" Text="{Binding Kind}"/></Border>
+                                        </StackPanel>
+                                        <StackPanel>
+                                            <TextBlock Text="{Binding Name}" FontWeight="SemiBold" TextTrimming="CharacterEllipsis"/>
+                                            <TextBlock Classes="faint" Text="{Binding Info}" Margin="0,2,0,0"/>
+                                        </StackPanel>
+                                    </DockPanel>
+                                </Button>
+                            </DataTemplate>
+                        </ItemsControl.ItemTemplate>
+                    </ItemsControl>
+                </ScrollViewer>
+            </StackPanel>
+
+            <!-- Busy: checking, searching, moving -->
+            <StackPanel IsVisible="{Binding IsWorking}" Margin="0,16,0,0">
+                <TextBlock Classes="muted" Text="{Binding ProgressText}" TextTrimming="CharacterEllipsis"/>
+                <ProgressBar Margin="0,12,0,0" Maximum="1" Value="{Binding Progress}" IsIndeterminate="{Binding ProgressUnknown}"/>
+                <TextBlock Classes="faint" Text="{l:T 'Cancelling…'}" Margin="0,8,0,0" IsVisible="{Binding IsCancelling}"/>
+            </StackPanel>
+
+            <!-- 2. Version warning -->
+            <Border Classes="row" IsVisible="{Binding IsMismatch}" Margin="0,14,0,0" Padding="14,10">
+                <ScrollViewer MaxHeight="240">
+                    <ItemsControl ItemsSource="{Binding Mismatched}">
+                        <ItemsControl.ItemTemplate>
+                            <DataTemplate>
+                                <DockPanel Margin="0,3">
+                                    <TextBlock DockPanel.Dock="Left" Classes="icon" Text="{i:I E7BA}" FontSize="{l:F 12}" Foreground="{StaticResource LogWarn}" Margin="0,0,9,0" VerticalAlignment="Center"/>
+                                    <TextBlock Text="{Binding}" TextTrimming="CharacterEllipsis"/>
+                                </DockPanel>
+                            </DataTemplate>
+                        </ItemsControl.ItemTemplate>
+                    </ItemsControl>
+                </ScrollViewer>
+            </Border>
+
+            <!-- 3. Review what was found -->
+            <StackPanel IsVisible="{Binding IsReview}" Margin="0,12,0,0">
+                <StackPanel Orientation="Horizontal" Spacing="6" Margin="0,0,0,8">
+                    <Button Classes="ghost" Content="{l:T 'Select all'}" Padding="10,4" Command="{Binding SelectAllCommand}"/>
+                    <Button Classes="ghost" Content="{l:T 'Select none'}" Padding="10,4" Command="{Binding SelectNoneCommand}"/>
+                </StackPanel>
+                <ScrollViewer MaxHeight="340">
+                    <ItemsControl ItemsSource="{Binding Rows}">
+                        <ItemsControl.ItemTemplate>
+                            <DataTemplate>
+                                <Border Classes="row" Padding="10,8" Margin="0,0,8,6">
+                                    <Grid ColumnDefinitions="Auto,Auto,*">
+                                        <CheckBox IsChecked="{Binding IsSelected}" IsEnabled="{Binding CanSelect}" MinWidth="0" Margin="0,0,10,0" VerticalAlignment="Center"/>
+                                        <Border Grid.Column="1" Width="36" Height="36" CornerRadius="8" Background="{StaticResource Bg4}" ClipToBounds="True" Margin="0,0,12,0" VerticalAlignment="Center">
+                                            <Grid>
+                                                <TextBlock Text="{Binding Initials}" FontWeight="Bold" Foreground="{StaticResource Fg3}" HorizontalAlignment="Center" VerticalAlignment="Center"/>
+                                                <Image c:RemoteImage.DecodeWidth="72" c:RemoteImage.Url="{Binding IconUrl}" Stretch="UniformToFill"/>
+                                                <Image Source="{Binding Icon}" Stretch="UniformToFill" RenderOptions.BitmapInterpolationMode="None"/>
+                                            </Grid>
+                                        </Border>
+                                        <StackPanel Grid.Column="2" VerticalAlignment="Center">
+                                            <TextBlock Text="{Binding Name}" FontWeight="SemiBold" TextTrimming="CharacterEllipsis"/>
+                                            <TextBlock Classes="faint" Text="{Binding Detail}" TextWrapping="Wrap" Margin="0,2,0,0"/>
+                                            <TextBlock Text="{Binding Warning}" FontSize="{l:F 13}" Foreground="{StaticResource LogWarn}" TextWrapping="Wrap" Margin="0,2,0,0"
+                                                       IsVisible="{Binding Warning, Converter={x:Static StringConverters.IsNotNullOrEmpty}}"/>
+                                        </StackPanel>
+                                    </Grid>
+                                </Border>
+                            </DataTemplate>
+                        </ItemsControl.ItemTemplate>
+                    </ItemsControl>
+                </ScrollViewer>
+            </StackPanel>
+
+            <!-- 4. Only shown when something needs to be read -->
+            <ScrollViewer IsVisible="{Binding IsDone}" MaxHeight="240" Margin="0,12,0,0">
+                <ItemsControl ItemsSource="{Binding Failures}">
+                    <ItemsControl.ItemTemplate>
+                        <DataTemplate><TextBlock Text="{Binding}" TextWrapping="Wrap" Margin="0,3" Foreground="{StaticResource LogWarn}"/></DataTemplate>
+                    </ItemsControl.ItemTemplate>
+                </ItemsControl>
+            </ScrollViewer>
+
+            <StackPanel Orientation="Horizontal" Spacing="8" HorizontalAlignment="Right" Margin="0,18,0,0">
+                <Button Content="{l:T 'Cancel'}" Command="{Binding CancelCommand}" IsVisible="{Binding ShowCancel}" IsEnabled="{Binding !IsCancelling}"/>
+                <Button Classes="primary" Content="{l:T 'Move'}" Command="{Binding ContinueCommand}" IsVisible="{Binding IsTargetStep}" IsEnabled="{Binding CanContinue}"/>
+                <Button Classes="primary" Content="{l:T 'Find matching versions'}" Command="{Binding SearchCommand}" IsVisible="{Binding IsMismatch}"/>
+                <Button Classes="primary" Content="{Binding ApplyText}" Command="{Binding ApplyCommand}" IsVisible="{Binding IsReview}" IsEnabled="{Binding CanApply}"/>
+                <Button Classes="primary" Content="{l:T 'Close'}" Command="{Binding CloseCommand}" IsVisible="{Binding IsDone}"/>
+            </StackPanel>
+        </StackPanel>
+    </Border>
+</UserControl>

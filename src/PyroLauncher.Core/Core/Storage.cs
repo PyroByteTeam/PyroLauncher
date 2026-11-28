@@ -383,7 +383,9 @@ public record UsageSegment(string Key, string Label, long Bytes, string Color)
 {
     public string SizeText => DownloadManager.FormatBytes(Bytes);
     public double Fraction { get; init; }
-    public string PercentText => Fraction >= 0.995 ? "100%" : Fraction < 0.001 && Bytes > 0 ? "<0.1%" : $"{Fraction * 100:0.#}%";
+    public string PercentText => Percent(Fraction, Bytes);
+    public static string Percent(double fraction, long bytes) =>
+        fraction >= 0.995 ? "100%" : fraction < 0.001 && bytes > 0 ? "<0.1%" : $"{fraction * 100:0.#}%";
 }
 
 /// <summary>Disk space taken by a single instance or server pack.</summary>
@@ -392,9 +394,15 @@ public record InstanceUsage(string Name, string Kind, long Bytes, double Fractio
     public string SizeText => DownloadManager.FormatBytes(Bytes);
 }
 
-/// <summary>Free space on a drive that holds launcher data.</summary>
+/// <summary>A drive that holds launcher data: its free space and what the launcher keeps on it.</summary>
 public record DriveUsage(string Name, long Total, long Free, long Launcher)
 {
+    /// <summary>The launcher's data on this drive by category; fractions are of <see cref="Launcher"/>.</summary>
+    public IReadOnlyList<UsageSegment> Segments { get; init; } = [];
+    /// <summary>Part of everything the launcher uses (all drives) that is on this one.</summary>
+    public double Share { get; init; }
+    public string LauncherSizeText => DownloadManager.FormatBytes(Launcher);
+    public string ShareText => L.F("{0} of PyroLauncher's data", UsageSegment.Percent(Share, Launcher));
     public double UsedFraction => Total <= 0 ? 0 : (double)(Total - Free) / Total;
     public double LauncherFraction => Total <= 0 ? 0 : (double)Launcher / Total;
     public string Text => L.F("{0} free of {1}", DownloadManager.FormatBytes(Free), DownloadManager.FormatBytes(Total));
@@ -487,27 +495,32 @@ public static class StorageUsage
         var perInstance = instances.OrderByDescending(i => i.Bytes)
             .Select(i => new InstanceUsage(i.Name, i.Kind, i.Bytes, (double)i.Bytes / biggest, i.Color)).ToList();
 
-        // Free space per drive used by any of the folders.
+        // Each drive used by any of the folders: free space and which categories live there.
         var drives = new List<DriveUsage>();
-        var byDrive = new Dictionary<string, long>(StringComparer.OrdinalIgnoreCase);
-        void Add(string path, long bytes)
+        var byDrive = new Dictionary<string, List<UsageSegment>>(StringComparer.OrdinalIgnoreCase);
+        foreach (var seg in raw)
         {
-            var d = DriveOf(path);
-            if (d == null) return;
-            byDrive[d] = byDrive.GetValueOrDefault(d) + bytes;
+            var dir = seg.Key switch { "instances" or "servers" => inst, "home" => AppPaths.Root, _ => data };
+            if (DriveOf(dir) is not { } d) continue;
+            if (!byDrive.TryGetValue(d, out var list)) byDrive[d] = list = [];
+            list.Add(seg);
         }
-        Add(inst, instancesBytes + serversBytes);
-        Add(data, meta + java + cache);
-        Add(AppPaths.Root, home);
-        foreach (var (name, bytes) in byDrive)
+        foreach (var (name, list) in byDrive)
         {
             try
             {
                 var di = new DriveInfo(name);
-                if (di.IsReady) drives.Add(new DriveUsage(DriveLabel(di), di.TotalSize, di.AvailableFreeSpace, bytes));
+                if (!di.IsReady) continue;
+                var bytes = list.Sum(s => s.Bytes);
+                drives.Add(new DriveUsage(DriveLabel(di), di.TotalSize, di.AvailableFreeSpace, bytes)
+                {
+                    Segments = list.Where(s => s.Bytes > 0).Select(s => s with { Fraction = (double)s.Bytes / bytes }).ToList(),
+                    Share = total == 0 ? 0 : (double)bytes / total,
+                });
             }
             catch { }
         }
+        drives = drives.OrderByDescending(d => d.Launcher).ToList();
 
         return new StorageReport(segments, total, instancesBytes + serversBytes, meta + java + cache, home, perInstance, drives);
     }, ct);

@@ -146,7 +146,7 @@
                                 </ItemsControl>
 
                                 <!-- Free space on the drives in use: blue = PyroLauncher, grey = everything else -->
-                                <ItemsControl ItemsSource="{Binding Usage.Drives}" Margin="0,8,0,0">
+                                <ItemsControl ItemsSource="{Binding Usage.Drives}" Margin="0,8,0,0" IsVisible="{Binding !ShowStorageByDisk}">
                                     <ItemsControl.ItemTemplate>
                                         <DataTemplate>
                                             <Grid ColumnDefinitions="Auto,*,Auto" Margin="0,4,0,0">
@@ -159,6 +159,48 @@
                                                             TrackBrush="{DynamicResource Bg3}" SecondaryBrush="{DynamicResource Line2}"/>
                                                 <TextBlock Grid.Column="2" Classes="faint" Text="{Binding Text}" VerticalAlignment="Center"/>
                                             </Grid>
+                                        </DataTemplate>
+                                    </ItemsControl.ItemTemplate>
+                                </ItemsControl>
+
+                                <Border BorderBrush="{StaticResource Line}" BorderThickness="0,1,0,0" Margin="0,14,0,0" Padding="0,12,0,0">
+                                    <DockPanel>
+                                        <ToggleSwitch DockPanel.Dock="Right" IsChecked="{Binding ShowStorageByDisk}" VerticalAlignment="Center"/>
+                                        <StackPanel VerticalAlignment="Center">
+                                            <TextBlock Classes="rowTitle" Text="{l:T 'Show storage by disk'}"/>
+                                            <TextBlock Classes="faint" Text="{l:T 'How the space is spread across your disks, and what is on each one.'}" Margin="0,3,0,0" TextWrapping="Wrap"/>
+                                        </StackPanel>
+                                    </DockPanel>
+                                </Border>
+                                <ItemsControl ItemsSource="{Binding Usage.Drives}" IsVisible="{Binding ShowStorageByDisk}">
+                                    <ItemsControl.ItemTemplate>
+                                        <DataTemplate>
+                                            <Border Classes="row" Padding="14,12" Margin="0,10,0,0">
+                                                <StackPanel>
+                                                    <DockPanel>
+                                                        <TextBlock DockPanel.Dock="Right" Text="{Binding LauncherSizeText}" FontWeight="SemiBold" VerticalAlignment="Center"/>
+                                                        <StackPanel Orientation="Horizontal" Spacing="8">
+                                                            <TextBlock Classes="icon" Text="{i:I EDA2}" Foreground="{StaticResource Fg2}" VerticalAlignment="Center"/>
+                                                            <TextBlock Text="{Binding Name}" FontWeight="SemiBold" VerticalAlignment="Center"/>
+                                                            <TextBlock Classes="faint" Text="{Binding ShareText}" VerticalAlignment="Center"/>
+                                                        </StackPanel>
+                                                    </DockPanel>
+                                                    <c:UsageBar Segments="{Binding Segments}" TrackBrush="{DynamicResource Bg4}" Height="10" Margin="0,10,0,10"/>
+                                                    <ItemsControl ItemsSource="{Binding Segments}">
+                                                        <ItemsControl.ItemsPanel><ItemsPanelTemplate><WrapPanel/></ItemsPanelTemplate></ItemsControl.ItemsPanel>
+                                                        <ItemsControl.ItemTemplate>
+                                                            <DataTemplate>
+                                                                <StackPanel Orientation="Horizontal" Margin="0,0,20,4" Spacing="7" ToolTip.Tip="{Binding PercentText}">
+                                                                    <Border Width="9" Height="9" CornerRadius="3" Background="{Binding Color, Converter={StaticResource HexColor}}" VerticalAlignment="Center"/>
+                                                                    <TextBlock Text="{Binding Label}" VerticalAlignment="Center"/>
+                                                                    <TextBlock Classes="faint" Text="{Binding SizeText}" VerticalAlignment="Center"/>
+                                                                </StackPanel>
+                                                            </DataTemplate>
+                                                        </ItemsControl.ItemTemplate>
+                                                    </ItemsControl>
+                                                    <TextBlock Classes="faint" Text="{Binding Text}" Margin="0,4,0,0"/>
+                                                </StackPanel>
+                                            </Border>
                                         </DataTemplate>
                                     </ItemsControl.ItemTemplate>
                                 </ItemsControl>

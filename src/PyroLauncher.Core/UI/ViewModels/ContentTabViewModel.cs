@@ -218,6 +218,27 @@ public partial class ContentTabViewModel : ObservableObject
     }
 
     [RelayCommand]
+    private async Task BulkMove()
+    {
+        var items = Checked;
+        if (items.Count == 0) return;
+        if (BusyText != null) { Dialogs.Toast(L.T("Wait for the current installs or updates to finish first.")); return; }
+        if (ContentTransfer.BusyReason(Instance) is { } busy) { Dialogs.Toast(L.F("{0}: {1}", Instance.Name, busy), true); return; }
+        if (ContentTransfer.Targets(Instance, Type).Count == 0)
+        {
+            Dialogs.Toast(Type == ContentType.Mod ? L.T("There's no other instance or server pack to move to.") : L.T("There's no other instance to move to."));
+            return;
+        }
+
+        var vm = new MoveContentViewModel(Instance, Type, items);
+        Dialogs.Show(vm);
+        if (!await vm.Result.Task) return;
+        await List.RefreshAsync();
+        if (Detail?.Installed is { } d && !Installed.Contains(d)) CloseDetail();
+        UpdatesCount = Installed.Count(i => i.HasUpdate);
+    }
+
+    [RelayCommand]
     private async Task BulkDelete()
     {
         var items = Checked;
