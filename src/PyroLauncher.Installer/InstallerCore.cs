@@ -56,8 +56,9 @@ public static class InstallerCore
         return new InstalledInfo(Version.TryParse(ver, out var v) ? v : new Version(0, 0), path);
     }
 
-    /// <summary>Where instances and game files go on a fresh install. <see cref="DeleteEntries"/> were confirmed by the user.</summary>
-    public record DataChoice(string Dir, IReadOnlyList<string> DeleteEntries);
+    /// <summary>Where instances and game files go on a fresh install. <see cref="DeleteEntries"/> were confirmed by the user.
+    /// <see cref="Existing"/>: connecting to data kept from an earlier install, so nothing is created or deleted.</summary>
+    public record DataChoice(string InstancesDir, string GameDataDir, IReadOnlyList<string> DeleteEntries, bool Existing = false);
 
     public static async Task InstallAsync(string dir, bool desktopShortcut, IProgress<(string msg, double pct)> progress, DataChoice? data = null)
     {
@@ -81,8 +82,13 @@ public static class InstallerCore
                 {
                     if (Directory.Exists(e)) TryDeleteDir(e); else TryDelete(e);
                 }
-                Directory.CreateDirectory(data.Dir);
-                Storage.Save(data.Dir);
+                // Connected folders are left alone (one may be on a drive that isn't plugged in right now).
+                if (!data.Existing)
+                {
+                    Directory.CreateDirectory(data.InstancesDir);
+                    Directory.CreateDirectory(data.GameDataDir);
+                }
+                Storage.Save(data.InstancesDir, data.GameDataDir);
             }
 
             var entries = zip.Entries.Where(e => e.Name.Length > 0 && e.FullName != "version.txt").ToList();

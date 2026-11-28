@@ -39,19 +39,66 @@ public static class Storage
     public static string InstancesDir => Load().InstancesDir is { Length: > 0 } d ? d : InstallerCore.UserDataDir;
     public static string GameDataDir => Load().GameDataDir is { Length: > 0 } d ? d : InstallerCore.UserDataDir;
 
-    /// <summary>Points instances and game files to <paramref name="dir"/> (the launcher's data folder means "default").</summary>
-    public static void Save(string dir)
+    /// <summary>Points instances and game files to the given folders (the launcher's data folder means "default").</summary>
+    public static void Save(string instancesDir, string gameDataDir)
     {
-        var value = SamePath(dir, InstallerCore.UserDataDir) ? null : Path.TrimEndingDirectorySeparator(Path.GetFullPath(dir));
-        var cfg = new Config { InstancesDir = value, GameDataDir = value };
-        if (value == null && !File.Exists(ConfigFile)) return;
+        static string? Value(string dir) => SamePath(dir, InstallerCore.UserDataDir) ? null : Path.TrimEndingDirectorySeparator(Path.GetFullPath(dir));
+        var cfg = new Config { InstancesDir = Value(instancesDir), GameDataDir = Value(gameDataDir) };
+        if (cfg.InstancesDir == null && cfg.GameDataDir == null && !File.Exists(ConfigFile)) return;
         Directory.CreateDirectory(InstallerCore.UserDataDir);
         File.WriteAllText(ConfigFile, JsonSerializer.Serialize(cfg, Json));
     }
 
-    /// <summary>Launcher data from an earlier install is still there (kept on uninstall): the setup then leaves storage alone.</summary>
-    public static bool HasExistingData() =>
-        File.Exists(ConfigFile) || AllSubfolders.Any(s => NonEmptyDir(Path.Combine(InstallerCore.UserDataDir, s)));
+    // ---- Data kept from an earlier install ----
+
+    private static readonly string[] SettingsEntries = ["settings.json", "accounts.dat", "skins"];
+
+    /// <summary>Settings, accounts or skins from an earlier install. They always live in the launcher's data folder.</summary>
+    public static bool HasSettings() => SettingsEntries.Any(s =>
+        File.Exists(Path.Combine(InstallerCore.UserDataDir, s)) || NonEmptyDir(Path.Combine(InstallerCore.UserDataDir, s)));
+
+    /// <summary>Anything a partial uninstall can leave behind is still there.</summary>
+    public static bool HasExistingData() => HasSettings() || DataFolders().Any(HasPyroData);
+
+    /// <summary>The folder to suggest when connecting: where the earlier install kept its instances, or else its game files.</summary>
+    public static string ExistingDataDir =>
+        !Has(InstancesDir, InstancesSubfolders) && Has(GameDataDir, GameDataSubfolders) ? GameDataDir : InstancesDir;
+
+    /// <summary>
+    /// Where instances and game files will be when the launcher is connected to the data in <paramref name="dir"/>.
+    /// The suggested folder keeps storage.json as it is (the two may be separate folders). For another folder, each of the two
+    /// moves there unless only the currently configured folder has it.
+    /// </summary>
+    public static (string Instances, string GameData) Connect(string dir)
+    {
+        if (SamePath(dir, ExistingDataDir)) return (InstancesDir, GameDataDir);
+        string Pick(string current, string[] subs) => Has(dir, subs) || !Has(current, subs) ? dir : current;
+        return (Pick(InstancesDir, InstancesSubfolders), Pick(GameDataDir, GameDataSubfolders));
+    }
+
+    /// <summary>There is something to connect to in <paramref name="dir"/>. Kept settings alone count for the folder they already use.</summary>
+    public static bool CanConnect(string dir) =>
+        HasPyroData(dir) || (HasSettings() && (SamePath(dir, InstallerCore.UserDataDir) || SamePath(dir, ExistingDataDir)));
+
+    /// <summary>Accepts a folder near the data: the one holding a "PyroLauncher" folder, or one of the storage subfolders itself.</summary>
+    public static string FindDataDir(string picked)
+    {
+        if (HasPyroData(picked)) return picked;
+        var child = Path.Combine(picked, InstallerCore.AppName);
+        if (HasPyroData(child)) return child;
+        if (AllSubfolders.Contains(Path.GetFileName(picked), StringComparer.OrdinalIgnoreCase)
+            && Path.GetDirectoryName(picked) is { } parent && HasPyroData(parent)) return parent;
+        return picked;
+    }
+
+    private static bool Has(string dir, string[] subfolders) => subfolders.Any(s => NonEmptyDir(Path.Combine(dir, s)));
+
+    /// <summary>Number of instances / server packs (folders) in a storage subfolder.</summary>
+    public static int CountFolders(string dir)
+    {
+        try { return Directory.Exists(dir) ? Directory.GetDirectories(dir).Length : 0; }
+        catch { return 0; }
+    }
 
     /// <summary>Every folder that may hold instances or game files (custom locations and the default), without duplicates.</summary>
     public static IEnumerable<string> DataFolders() =>

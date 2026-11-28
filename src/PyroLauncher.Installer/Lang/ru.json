@@ -93,5 +93,15 @@
   "Delete this data?": "Удалить эти данные?",
   "Delete and uninstall": "Удалить вместе с программой",
   "Cancel": "Отмена",
-  "OK": "ОК"
+  "OK": "ОК",
+  "Connect to data from an earlier install": "Подключить данные прошлой установки",
+  "For reinstalling: keeps using instances, game files or settings that were not deleted.": "Для повторной установки: используются сборки, файлы игры и настройки, которые не были удалены.",
+  "Choose the folder with your PyroLauncher data": "Выберите папку с данными PyroLauncher",
+  "No PyroLauncher data found in that folder.": "В этой папке нет данных PyroLauncher.",
+  "Found {0}. Anything missing is created or downloaded again.": "Найдено: {0}. Недостающее будет создано или скачано заново.",
+  "instances: {0}": "сборки: {0}",
+  "server packs: {0}": "серверные сборки: {0}",
+  "game files": "файлы игры",
+  "settings and accounts": "настройки и аккаунты",
+  "Instances: {0}\nGame files: {1}": "Сборки: {0}\nФайлы игры: {1}"
 }
