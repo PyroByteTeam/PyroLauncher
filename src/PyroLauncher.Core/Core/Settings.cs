@@ -89,6 +89,8 @@ public class LauncherSettings
 
     /// <summary>Settings → Storage: show the size of every instance below the usage bar.</summary>
     public bool ShowStorageBreakdown { get; set; }
+    /// <summary>Settings → Storage: show what the launcher keeps on each disk.</summary>
+    public bool ShowStorageByDisk { get; set; }
 
     /// <summary>Playtime of deleted instances, so the total never goes down.</summary>
     public long DeletedPlaytimeSeconds { get; set; }

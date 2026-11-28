@@ -14,7 +14,8 @@
                RenderOptions.BitmapInterpolationMode="HighQuality"/>
         <Border Grid.ColumnSpan="2" Background="{StaticResource WindowTint}" IsHitTestVisible="False"/>
 
-        <Border Background="{StaticResource SidebarBg}" BorderBrush="{StaticResource Line}" BorderThickness="0,0,1,0" Width="{l:S 88}">
+        <Border Background="{StaticResource SidebarBg}" BorderBrush="{StaticResource Line}" BorderThickness="0,0,1,0" Width="{l:S 88}"
+                IsEnabled="{Binding IsShellEnabled}">
             <DockPanel LastChildFill="False" x:Name="Sidebar">
                 <Border DockPanel.Dock="Top" Height="64" Background="Transparent" PointerPressed="TitleBar_PointerPressed">
                     <Border Width="{l:S 42}" Height="{l:S 42}" CornerRadius="10" ClipToBounds="True" VerticalAlignment="Center" HorizontalAlignment="Center" ToolTip.Tip="PyroLauncher">
@@ -65,7 +66,7 @@
             </DockPanel>
         </Border>
 
-        <Grid Grid.Column="1" RowDefinitions="44,*">
+        <Grid Grid.Column="1" RowDefinitions="44,*" IsEnabled="{Binding IsShellEnabled}">
             <!-- drag area for the window -->
             <Border Background="Transparent" PointerPressed="TitleBar_PointerPressed" DoubleTapped="TitleBar_DoubleTapped"/>
 

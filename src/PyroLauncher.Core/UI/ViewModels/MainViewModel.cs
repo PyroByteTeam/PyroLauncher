@@ -32,7 +32,11 @@ public partial class MainViewModel : ObservableObject
         OnPropertyChanged(nameof(IsImageDialog));
         OnPropertyChanged(nameof(FormDialog));
         OnPropertyChanged(nameof(ImageDialog));
+        RefreshLock();
     }
+    /// <summary>False while a dialog has locked the launcher: the sidebar and the page are disabled.</summary>
+    public bool IsShellEnabled => !Dialogs.IsLocked;
+    internal void RefreshLock() => OnPropertyChanged(nameof(IsShellEnabled));
     [ObservableProperty] private string _nav = "home";
     /// <summary>First-run welcome screens, shown over the whole window until finished.</summary>
     [ObservableProperty] private OnboardingViewModel? _onboarding;

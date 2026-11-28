@@ -15,6 +15,10 @@ public partial class ToastItem : ObservableObject
     public string Glyph => IsError ? "" : "";
 }
 
+/// <summary>A dialog that is the only thing to interact with until it closes: the window behind it is disabled,
+/// so neither clicks nor the keyboard can navigate away.</summary>
+public interface ILockingDialog;
+
 /// <summary>In-window modal overlay + toast notifications.</summary>
 public static class Dialogs
 {
@@ -38,6 +42,22 @@ public static class Dialogs
         Main.Dialog = Stack.Count > 0 ? Stack.Pop() : null;
         SetOverlay(Main.Dialog != null);
     }
+
+    /// <summary>Closes <paramref name="vm"/> even when another window has been opened on top of it.</summary>
+    public static void Dismiss(object vm)
+    {
+        if (Main.Dialog == vm) { Close(vm); return; }
+        if (!Stack.Contains(vm)) return;
+        var keep = Stack.Where(x => x != vm).Reverse().ToList();
+        Stack.Clear();
+        foreach (var x in keep) Stack.Push(x);
+        Main.RefreshLock();
+    }
+
+    public static bool IsTop(object vm) => Main.Dialog == vm;
+
+    /// <summary>True while an <see cref="ILockingDialog"/> is open, whether or not something is on top of it.</summary>
+    public static bool IsLocked => Main.Dialog is ILockingDialog || Stack.Any(x => x is ILockingDialog);
 
     private static void SetOverlay(bool open)
     {
