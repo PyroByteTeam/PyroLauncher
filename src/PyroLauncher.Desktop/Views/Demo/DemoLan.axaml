@@ -1,0 +1,36 @@
+<UserControl xmlns="https://github.com/avaloniaui"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:l="clr-namespace:PyroLauncher.Desktop"
+             xmlns:i="clr-namespace:PyroLauncher.Desktop"
+             x:Class="PyroLauncher.Desktop.Views.Demo.DemoLan">
+    <StackPanel Margin="36,0,28,0">
+        <DockPanel Margin="0,0,0,18">
+            <StackPanel DockPanel.Dock="Right" Orientation="Horizontal" Spacing="8" VerticalAlignment="Center">
+                <TextBlock Classes="muted" Text="{l:T 'Enable LAN'}" VerticalAlignment="Center"/>
+                <ToggleSwitch IsChecked="True" OnContent="" OffContent="" VerticalAlignment="Center"/>
+            </StackPanel>
+            <TextBlock Classes="h1" Text="{l:T 'LAN'}" VerticalAlignment="Center"/>
+        </DockPanel>
+        <TextBlock Classes="h2" Text="{l:T 'What do you want to do?'}" Margin="0,0,0,14"/>
+        <Grid ColumnDefinitions="*,14,*">
+            <Border Classes="card" Padding="22">
+                <StackPanel Spacing="8">
+                    <Border Width="48" Height="48" CornerRadius="12" Background="{StaticResource Bg4}" HorizontalAlignment="Left">
+                        <TextBlock Classes="icon" Text="{i:I E968}" FontSize="{l:F 20}" HorizontalAlignment="Center" VerticalAlignment="Center"/>
+                    </Border>
+                    <TextBlock Classes="h3" Text="{l:T 'Host a lobby'}" Margin="0,6,0,0"/>
+                    <TextBlock Classes="faint" TextWrapping="Wrap" Text="{l:T 'You open a world in Minecraft and friends join you with an invite code.'}"/>
+                </StackPanel>
+            </Border>
+            <Border Grid.Column="2" Classes="card" Padding="22">
+                <StackPanel Spacing="8">
+                    <Border Width="48" Height="48" CornerRadius="12" Background="{StaticResource Bg4}" HorizontalAlignment="Left">
+                        <TextBlock Classes="icon" Text="{i:I E774}" FontSize="{l:F 20}" HorizontalAlignment="Center" VerticalAlignment="Center"/>
+                    </Border>
+                    <TextBlock Classes="h3" Text="{l:T 'Join a lobby'}" Margin="0,6,0,0"/>
+                    <TextBlock Classes="faint" TextWrapping="Wrap" Text="{l:T 'Connect to a friend who is hosting, using the invite code they sent you.'}"/>
+                </StackPanel>
+            </Border>
+        </Grid>
+    </StackPanel>
+</UserControl>

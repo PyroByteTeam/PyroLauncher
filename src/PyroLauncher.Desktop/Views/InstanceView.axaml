@@ -4,21 +4,7 @@
              xmlns:i="clr-namespace:PyroLauncher.Desktop"
              xmlns:c="clr-namespace:PyroLauncher.Desktop.Controls"
              x:Class="PyroLauncher.Desktop.Views.InstanceView">
-    <UserControl.Styles>
-        <Style Selector="Border.sectionCard">
-            <Setter Property="Background" Value="{StaticResource Bg2}"/>
-            <Setter Property="BorderBrush" Value="{StaticResource Line}"/>
-            <Setter Property="BorderThickness" Value="1"/>
-            <Setter Property="CornerRadius" Value="12"/>
-            <Setter Property="Cursor" Value="Hand"/>
-        </Style>
-        <Style Selector="Border.sectionCard:pointerover"><Setter Property="BorderBrush" Value="{StaticResource Line2}"/></Style>
-        <Style Selector="Border.sectionCard.dropTarget"><Setter Property="BorderBrush" Value="{StaticResource Fg}"/></Style>
-        <Style Selector="Border.grip"><Setter Property="Background" Value="Transparent"/></Style>
-        <Style Selector="Border.grip:pointerover"><Setter Property="Background" Value="{StaticResource Bg4}"/></Style>
-    </UserControl.Styles>
-
-    <Grid Margin="36,0,36,0" RowDefinitions="Auto,Auto,*">
+    <Grid Margin="36,0,36,0" RowDefinitions="Auto,*">
         <Grid Margin="0,0,0,18" ColumnDefinitions="Auto,Auto,*,Auto">
             <Button Classes="icon" Content="{i:I E72B}" Command="{Binding BackCommand}" ToolTip.Tip="{l:T 'Back to instances'}" VerticalAlignment="Top" Margin="-8,0,10,0"/>
             <Border Grid.Column="1" Width="84" Height="84" CornerRadius="14" Background="{StaticResource Bg3}" BorderBrush="{StaticResource Line}" BorderThickness="1" ClipToBounds="True">
@@ -91,97 +77,18 @@
             </StackPanel>
         </Grid>
 
-        <Border Grid.Row="1" BorderBrush="{StaticResource Line}" BorderThickness="0,0,0,1" Margin="0,0,0,18" IsVisible="{Binding ShowTabs}">
-            <StackPanel Orientation="Horizontal">
-                <RadioButton Classes="tab" Content="{l:T 'Modpack'}" Tag="{i:I E7B8}" GroupName="itab" IsChecked="{Binding Tab, Converter={StaticResource Eq}, ConverterParameter=modpack}"
-                             IsVisible="{Binding Instance.IsModpack}"/>
-                <RadioButton Classes="tab" Content="{l:T 'Mods'}" Tag="{i:I EA86}" GroupName="itab" IsChecked="{Binding Tab, Converter={StaticResource Eq}, ConverterParameter=mods}"/>
-                <RadioButton Classes="tab" Content="{l:T 'Resource Packs'}" Tag="{i:I E790}" GroupName="itab" IsChecked="{Binding Tab, Converter={StaticResource Eq}, ConverterParameter=resourcepacks}"/>
-                <RadioButton Classes="tab" Content="{l:T 'Shaders'}" Tag="{i:I E706}" GroupName="itab" IsChecked="{Binding Tab, Converter={StaticResource Eq}, ConverterParameter=shaders}"/>
-                <RadioButton Classes="tab" Content="{l:T 'Screenshots'}" Tag="{i:I EB9F}" GroupName="itab" IsChecked="{Binding Tab, Converter={StaticResource Eq}, ConverterParameter=screenshots}"/>
-                <RadioButton Classes="tab" Content="{l:T 'Servers'}" Tag="{i:I E774}" GroupName="itab" IsChecked="{Binding Tab, Converter={StaticResource Eq}, ConverterParameter=servers}"/>
-                <RadioButton Classes="tab" Content="{l:T 'Logs'}" Tag="{i:I E9D9}" GroupName="itab" IsChecked="{Binding Tab, Converter={StaticResource Eq}, ConverterParameter=logs}"/>
-                <RadioButton Classes="tab" Content="{l:T 'Settings'}" Tag="{i:I E713}" GroupName="itab" IsChecked="{Binding Tab, Converter={StaticResource Eq}, ConverterParameter=settings}"/>
-            </StackPanel>
-        </Border>
-
-        <!-- Grid menu: breadcrumb back to the overview -->
-        <Border Grid.Row="1" BorderBrush="{StaticResource Line}" BorderThickness="0,0,0,1" Margin="0,0,0,18" Padding="0,0,0,10" IsVisible="{Binding ShowBreadcrumb}">
-            <StackPanel Orientation="Horizontal">
-                <Button Classes="ghost" Command="{Binding ShowOverviewCommand}" Padding="10,6" Margin="-10,0,4,0">
-                    <StackPanel Orientation="Horizontal" Spacing="8">
-                        <TextBlock Classes="icon" Text="{i:I E72B}" FontSize="{l:F 13}"/>
-                        <TextBlock Text="{l:T 'Overview'}"/>
-                    </StackPanel>
-                </Button>
-                <TextBlock Text="/" Foreground="{StaticResource Fg3}" VerticalAlignment="Center" Margin="0,0,10,0"/>
-                <TextBlock Classes="h3" Text="{Binding SectionTitle}" VerticalAlignment="Center"/>
-            </StackPanel>
-        </Border>
-
-        <c:TabHost Grid.Row="2" Current="{Binding CurrentTab}" IsVisible="{Binding !IsOverview}"/>
-
-        <!-- Grid menu: overview cards (drag the corner grip to rearrange) -->
-        <ScrollViewer Grid.Row="2" IsVisible="{Binding IsOverview}">
-            <ItemsControl ItemsSource="{Binding Cards}" Margin="0,0,6,24">
-                <ItemsControl.ItemsPanel>
-                    <ItemsPanelTemplate><UniformGrid Columns="3"/></ItemsPanelTemplate>
-                </ItemsControl.ItemsPanel>
-                <ItemsControl.ItemTemplate>
-                    <DataTemplate>
-                        <Border Classes="sectionCard" Margin="0,0,14,14" Padding="18,16" Height="236" DragDrop.AllowDrop="True"
-                                PointerPressed="Card_PointerPressed" PointerMoved="Card_PointerMoved" PointerReleased="Card_PointerReleased">
-                            <DockPanel>
-                                <StackPanel DockPanel.Dock="Bottom" Orientation="Horizontal" HorizontalAlignment="Right" Margin="0,10,0,0" Spacing="8">
-                                    <TextBlock Classes="faint" Text="{l:T 'Open'}" VerticalAlignment="Center"/>
-                                    <TextBlock Classes="icon" Text="{i:I E76C}" FontSize="{l:F 11}" Foreground="{StaticResource Fg3}"/>
-                                </StackPanel>
-                                <DockPanel DockPanel.Dock="Top">
-                                    <Border Classes="grip" DockPanel.Dock="Right" Width="30" Height="30" Margin="0,-6,-8,0" CornerRadius="6" Cursor="SizeAll"
-                                            ToolTip.Tip="{l:T 'Drag to rearrange'}" VerticalAlignment="Top">
-                                        <TextBlock Classes="icon" Text="{i:I E76F}" Foreground="{StaticResource Fg3}" HorizontalAlignment="Center"/>
-                                    </Border>
-                                    <StackPanel Orientation="Horizontal">
-                                        <TextBlock Classes="icon" Text="{Binding Glyph, Converter={StaticResource Icon}}" FontSize="{l:F 20}" Margin="0,0,12,0"/>
-                                        <TextBlock Classes="h2" Text="{Binding Title}" FontSize="{l:F 19}" VerticalAlignment="Center"/>
-                                    </StackPanel>
-                                </DockPanel>
-                                <TextBlock DockPanel.Dock="Top" Classes="muted" Text="{Binding Description}" Margin="0,8,0,12" TextTrimming="CharacterEllipsis"/>
-                                <Grid ClipToBounds="True">
-                                    <ItemsControl ItemsSource="{Binding Icons}" IsVisible="{Binding IsContent}">
-                                        <ItemsControl.ItemsPanel>
-                                            <ItemsPanelTemplate><WrapPanel/></ItemsPanelTemplate>
-                                        </ItemsControl.ItemsPanel>
-                                        <ItemsControl.ItemTemplate>
-                                            <DataTemplate>
-                                                <Border Width="26" Height="26" Margin="0,0,4,4" CornerRadius="13" Background="{StaticResource Bg4}" ClipToBounds="True"
-                                                        ToolTip.Tip="{Binding Name}" Opacity="{Binding IsEnabled, Converter={x:Static l:BoolToOpacity.Instance}}">
-                                                    <Grid>
-                                                        <TextBlock Text="{Binding Initials}" FontSize="{l:F 10.5}" FontWeight="Bold" Foreground="{StaticResource Fg2}" HorizontalAlignment="Center" VerticalAlignment="Center"/>
-                                                        <Image Source="{Binding Icon}" Stretch="UniformToFill" RenderOptions.BitmapInterpolationMode="None"/>
-                                                    </Grid>
-                                                </Border>
-                                            </DataTemplate>
-                                        </ItemsControl.ItemTemplate>
-                                    </ItemsControl>
-                                    <ItemsControl ItemsSource="{Binding Thumbs}" IsVisible="{Binding IsScreenshots}">
-                                        <ItemsControl.ItemsPanel>
-                                            <ItemsPanelTemplate><UniformGrid Columns="2"/></ItemsPanelTemplate>
-                                        </ItemsControl.ItemsPanel>
-                                        <ItemsControl.ItemTemplate>
-                                            <DataTemplate>
-                                                <Border CornerRadius="6" Margin="0,0,6,6" Height="48" ClipToBounds="True" Background="{StaticResource Bg3}">
-                                                    <Image Source="{Binding}" Stretch="UniformToFill"/>
-                                                </Border>
-                                            </DataTemplate>
-                                        </ItemsControl.ItemTemplate>
-                                    </ItemsControl>
-                                </Grid>
-                            </DockPanel>
-                        </Border>
-                    </DataTemplate>
-                </ItemsControl.ItemTemplate>
-            </ItemsControl>
-        </ScrollViewer>
+        <c:SectionShell Grid.Row="1">
+            <c:SectionMenu Selected="{Binding Tab}">
+                <c:SectionItem Key="modpack" Title="{l:T 'Modpack'}" Glyph="{i:I E7B8}" Group="{l:T 'Content'}" IsVisible="{Binding Instance.IsModpack}"/>
+                <c:SectionItem Key="mods" Title="{l:T 'Mods'}" Glyph="{i:I EA86}" Group="{l:T 'Content'}"/>
+                <c:SectionItem Key="resourcepacks" Title="{l:T 'Resource Packs'}" Glyph="{i:I E790}" Group="{l:T 'Content'}"/>
+                <c:SectionItem Key="shaders" Title="{l:T 'Shaders'}" Glyph="{i:I E706}" Group="{l:T 'Content'}"/>
+                <c:SectionItem Key="screenshots" Title="{l:T 'Screenshots'}" Glyph="{i:I EB9F}" Group="{l:T 'World'}"/>
+                <c:SectionItem Key="servers" Title="{l:T 'Servers'}" Glyph="{i:I E774}" Group="{l:T 'World'}"/>
+                <c:SectionItem Key="logs" Title="{l:T 'Logs'}" Glyph="{i:I E9D9}" Group="{l:T 'Manage'}"/>
+                <c:SectionItem Key="settings" Title="{l:T 'Settings'}" Glyph="{i:I E713}" Group="{l:T 'Manage'}"/>
+            </c:SectionMenu>
+            <c:TabHost Current="{Binding CurrentTab}"/>
+        </c:SectionShell>
     </Grid>
 </UserControl>

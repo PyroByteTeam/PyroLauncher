@@ -207,6 +207,7 @@ public partial class NewServerPackViewModel : ObservableObject
         {
             pack.Status = L.T("Downloading the server pack…");
             var zip = Path.Combine(AppPaths.Cache, "serverpacks", Path.GetFileName(new Uri(zipUrl).LocalPath));
+            using var cached = DownloadCache.Use(CacheKind.Modpacks, zip);
             await Http.DownloadFileAsync(zipUrl, zip, cts.Token);
             pack.Status = L.T("Unpacking…");
             await Task.Run(() => ServerInstaller.ExtractServerPack(zip, pack.ServerDir));

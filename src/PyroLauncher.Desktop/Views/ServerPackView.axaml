@@ -2,8 +2,9 @@
              xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
              xmlns:l="clr-namespace:PyroLauncher.Desktop"
              xmlns:i="clr-namespace:PyroLauncher.Desktop"
+             xmlns:c="clr-namespace:PyroLauncher.Desktop.Controls"
              x:Class="PyroLauncher.Desktop.Views.ServerPackView">
-    <Grid Margin="36,0,36,0" RowDefinitions="Auto,Auto,*">
+    <Grid Margin="36,0,36,0" RowDefinitions="Auto,*">
         <Grid Margin="0,0,0,18" ColumnDefinitions="Auto,Auto,*,Auto">
             <Button Classes="icon" Content="{i:I E72B}" Command="{Binding BackCommand}" ToolTip.Tip="{l:T 'Back to server packs'}" VerticalAlignment="Top" Margin="-8,0,10,0"/>
             <Border Grid.Column="1" Width="84" Height="84" CornerRadius="14" Background="{StaticResource Bg3}" BorderBrush="{StaticResource Line}" BorderThickness="1" ClipToBounds="True">
@@ -46,17 +47,16 @@
             </StackPanel>
         </Grid>
 
-        <Border Grid.Row="1" BorderBrush="{StaticResource Line}" BorderThickness="0,0,0,1" Margin="0,0,0,18">
-            <StackPanel Orientation="Horizontal">
-                <RadioButton Classes="tab" Content="{l:T 'Panel'}" Tag="{i:I E756}" GroupName="stab" IsChecked="{Binding Tab, Converter={StaticResource Eq}, ConverterParameter=panel}"/>
-                <RadioButton Classes="tab" Content="{l:T 'Mods'}" Tag="{i:I EA86}" GroupName="stab" IsChecked="{Binding Tab, Converter={StaticResource Eq}, ConverterParameter=mods}"/>
-                <RadioButton Classes="tab" Content="{l:T 'Properties'}" Tag="{i:I E8B3}" GroupName="stab" IsChecked="{Binding Tab, Converter={StaticResource Eq}, ConverterParameter=properties}"/>
-                <RadioButton Classes="tab" Content="{l:T 'Players'}" Tag="{i:I E77B}" GroupName="stab" IsChecked="{Binding Tab, Converter={StaticResource Eq}, ConverterParameter=players}"/>
-                <RadioButton Classes="tab" Content="{l:T 'Logs'}" Tag="{i:I E9D9}" GroupName="stab" IsChecked="{Binding Tab, Converter={StaticResource Eq}, ConverterParameter=logs}"/>
-                <RadioButton Classes="tab" Content="{l:T 'Settings'}" Tag="{i:I E713}" GroupName="stab" IsChecked="{Binding Tab, Converter={StaticResource Eq}, ConverterParameter=settings}"/>
-            </StackPanel>
-        </Border>
-
-        <ContentControl Grid.Row="2" Content="{Binding CurrentTab}"/>
+        <c:SectionShell Grid.Row="1">
+            <c:SectionMenu Selected="{Binding Tab}">
+                <c:SectionItem Key="panel" Title="{l:T 'Panel'}" Glyph="{i:I E756}" Group="{l:T 'Server'}"/>
+                <c:SectionItem Key="mods" Title="{l:T 'Mods'}" Glyph="{i:I EA86}" Group="{l:T 'Server'}"/>
+                <c:SectionItem Key="properties" Title="{l:T 'Properties'}" Glyph="{i:I E8B3}" Group="{l:T 'Server'}"/>
+                <c:SectionItem Key="players" Title="{l:T 'Players'}" Glyph="{i:I E77B}" Group="{l:T 'Server'}"/>
+                <c:SectionItem Key="logs" Title="{l:T 'Logs'}" Glyph="{i:I E9D9}" Group="{l:T 'Manage'}"/>
+                <c:SectionItem Key="settings" Title="{l:T 'Settings'}" Glyph="{i:I E713}" Group="{l:T 'Manage'}"/>
+            </c:SectionMenu>
+            <ContentControl Content="{Binding CurrentTab}"/>
+        </c:SectionShell>
     </Grid>
 </UserControl>

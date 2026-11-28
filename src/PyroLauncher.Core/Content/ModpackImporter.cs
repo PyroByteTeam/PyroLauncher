@@ -103,6 +103,7 @@ public static class ModpackImporter
                 inst.Save();
                 await TrySetIconAsync(inst, source.IconUrl);
             }
+            DownloadCache.InstallFinished();
             return new ImportResult(inst, result.Skipped);
         }
         catch
@@ -155,6 +156,7 @@ public static class ModpackImporter
             pack.VersionNumber = version.VersionNumber;
             inst.Save();
             inst.Refresh();
+            DownloadCache.InstallFinished();
             return result.Skipped;
         }
         catch { job.Fail(); throw; }

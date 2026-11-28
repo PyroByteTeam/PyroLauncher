@@ -104,6 +104,9 @@ public partial class ThemesViewModel : ObservableObject
     public string FontPercentText => $"{FontPercent:0}%";
     public string TransparencyText => $"{TransparencyPercent:0}%";
     public bool HasBackground => Theme.HasBackground;
+    /// <summary>The theme has a video background but there is nothing to decode it with yet.</summary>
+    public bool NeedsVideoPlayer => Theme.HasVideoBackground && FFmpeg.Find() == null;
+    [ObservableProperty] private bool _isDownloadingPlayer;
 
     internal void SetColor(string key, string hex)
     {
@@ -221,8 +224,10 @@ public partial class ThemesViewModel : ObservableObject
     private async Task ChooseBackground()
     {
         if (!IsEditable) return;
-        var path = await Ui.Platform.PickFileAsync(L.T("Choose a background image"),
-            [new FileFilter(L.T("Images"), ThemeManager.ImageExtensions.Select(e => "*" + e).ToArray())]);
+        var path = await Ui.Platform.PickFileAsync(L.T("Choose a background"),
+            [new FileFilter(L.T("Images and videos"), ThemeManager.BackgroundExtensions.Select(e => "*" + e).ToArray()),
+             new FileFilter(L.T("Images"), ThemeManager.ImageExtensions.Select(e => "*" + e).ToArray()),
+             new FileFilter(L.T("Videos"), ThemeManager.VideoExtensions.Select(e => "*" + e).ToArray())]);
         if (path == null) return;
         try
         {
@@ -231,8 +236,36 @@ public partial class ThemesViewModel : ObservableObject
             if (Theme.BackgroundTransparency < 0.05) Theme.BackgroundTransparency = 0.6;
             Edited();
             OnPropertyChanged(nameof(HasBackground));
+            OnPropertyChanged(nameof(NeedsVideoPlayer));
         }
-        catch (Exception ex) { Dialogs.Toast(ex.Message, true); }
+        catch (Exception ex) { Dialogs.Toast(ex.Message, true); return; }
+        if (NeedsVideoPlayer && await Dialogs.ConfirmAsync(L.T("Download video player"),
+                L.T("Video backgrounds need FFmpeg, a free video decoder. Download it now (about 30 MB, from github.com/eugeneware/ffmpeg-static)?"),
+                L.T("Download")))
+            await DownloadPlayer();
+    }
+
+    [RelayCommand]
+    private async Task DownloadPlayer()
+    {
+        if (IsDownloadingPlayer) return;
+        IsDownloadingPlayer = true;
+        try
+        {
+            await FFmpeg.InstallAsync();
+            ThemeManager.Refresh();
+        }
+        catch (OperationCanceledException) { }
+        catch (Exception ex)
+        {
+            Log.Error("Downloading FFmpeg failed", ex);
+            Dialogs.Toast(L.F("Couldn't download the video player: {0}", ex.Message), true);
+        }
+        finally
+        {
+            IsDownloadingPlayer = false;
+            OnPropertyChanged(nameof(NeedsVideoPlayer));
+        }
     }
 
     [RelayCommand]
@@ -242,6 +275,7 @@ public partial class ThemesViewModel : ObservableObject
         ThemeManager.SetBackground(Theme, null);
         Edited();
         OnPropertyChanged(nameof(HasBackground));
+        OnPropertyChanged(nameof(NeedsVideoPlayer));
     }
 
     [RelayCommand]

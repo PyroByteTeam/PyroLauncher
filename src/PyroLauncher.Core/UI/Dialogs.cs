@@ -97,8 +97,10 @@ public static class Dialogs
         Show(new ImageViewerViewModel(images, Math.Clamp(index, 0, images.Count - 1)));
     }
 
-    public static void Toast(string message, bool error = false)
+    /// <param name="sound">Overrides the sound the toast makes (a notification, or an error).</param>
+    public static void Toast(string message, bool error = false, SoundKind? sound = null)
     {
+        SoundService.Feedback(sound ?? (error ? SoundKind.Error : SoundKind.Notification));
         void Add()
         {
             var t = new ToastItem { Message = message, IsError = error };

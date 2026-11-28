@@ -69,6 +69,7 @@ public static class ServerInstaller
         var label = cfg.Loader == ModLoader.Forge ? "Forge" : "NeoForge";
         var url = LoaderService.InstallerUrl(cfg.Loader, cfg.LoaderVersion!);
         var installer = Path.Combine(AppPaths.Cache, "installers", Path.GetFileName(new Uri(url).LocalPath));
+        using var cached = DownloadCache.Use(CacheKind.Installers, installer);
         progress?.Report(new TaskProgress(L.F("Downloading {0} installer…", label)));
         if (!File.Exists(installer)) await Downloader.DownloadOneAsync(new DownloadItem(url, installer), ct);
 
@@ -111,7 +112,9 @@ public static class ServerInstaller
             foreach (var junk in Directory.GetFiles(pack.ServerDir, "*installer*.jar.log")) File.Delete(junk);
             return DetectForgeLaunch(pack.ServerDir);
         }, ct);
-        return launch ?? throw new InvalidOperationException(L.F("Couldn't find how to start the {0} server.", label));
+        if (launch == null) throw new InvalidOperationException(L.F("Couldn't find how to start the {0} server.", label));
+        cached.Installed();
+        return launch;
     }
 
     /// <summary>Modern Forge/NeoForge start through an @args file; old Forge through a single jar.</summary>

@@ -12,6 +12,9 @@ public static class Notifications
 {
     public static void Notify(string title, string body, NotifyKind kind)
     {
+        // The sound is not an OS notification, so it plays whether or not those are turned on.
+        if (kind == NotifyKind.Instance) SoundService.Feedback(SoundKind.Success);
+        else if (kind == NotifyKind.Lobby) SoundService.Feedback(SoundKind.Lobby);
         var s = SettingsService.Current.Notifications;
         if (!s.System) return;
         var wanted = kind switch

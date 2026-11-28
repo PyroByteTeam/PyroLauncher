@@ -342,6 +342,7 @@ public partial class ModpackPageViewModel : ObservableObject
                 var clientUrl = v.Url ?? (v.Source == ContentSource.CurseForge && long.TryParse(v.Id, out var cid) ? ForgeCdn(cid, v.FileName) : null)
                                 ?? throw new InvalidOperationException(L.T("This version can't be downloaded."));
                 var tmp = System.IO.Path.Combine(AppPaths.Cache, "serverpacks", "client-" + v.FileName);
+                using var cached = DownloadCache.Use(CacheKind.Modpacks, tmp);
                 await Http.DownloadFileAsync(clientUrl, tmp);
                 var info = ModpackImporter.Inspect(tmp);
                 System.IO.File.Delete(tmp);

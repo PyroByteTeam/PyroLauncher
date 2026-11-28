@@ -73,7 +73,7 @@ form for every `server.properties` setting, and player management (whitelist, op
 modpack's published server files can be turned into a server pack in one click, and linked
 instances get a start/stop button right next to Play.
 
-**LAN over the internet (beta).** Open a single-player world to LAN, start a lobby, and send
+**LAN over the internet.** Open a single-player world to LAN, start a lobby, and send
 friends an invite code: your world shows up under *LAN worlds* in their Minecraft, as if you
 were on the same network. Players connect directly to the host, with no server in between, and
 everything is encrypted. See [Playing over LAN](#playing-over-lan).
@@ -105,7 +105,8 @@ Everything is on the [Releases](https://github.com/PyroByteTeam/PyroLauncher/rel
 **Windows** - run `PyroLauncher-Setup-<version>-win-x64.exe` (or `win-arm64`). It installs for
 your user only, so no administrator prompt. Running the same setup again updates or repairs
 the install, and it also handles uninstalling. You choose whether to keep your instances and
-settings. There's also a portable zip if you'd rather not install anything.
+settings. When you install again, **Connect to data from an earlier install** picks up whatever you
+kept, wherever it is. There's also a portable zip if you'd rather not install anything.
 
 **macOS** - open `PyroLauncher-<version>-osx-arm64.dmg` (`osx-x64` for Intel Macs) and drag
 `PyroLauncher.app` onto Applications. A plain `.zip` of the app is there too. The app isn't

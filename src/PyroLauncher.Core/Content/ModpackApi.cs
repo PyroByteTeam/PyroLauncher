@@ -210,15 +210,16 @@ public static class ModpackApi
             ? ModrinthApi.GetVersionsAsync(id, ContentType.ResourcePack, null, ModLoader.Vanilla, ct)
             : CurseForgeApi.GetVersionsAsync(id, ContentType.ResourcePack, null, ModLoader.Vanilla, ct);
 
+    private static string PackPath(ProjectVersion v) => Path.Combine(AppPaths.Cache, "modpacks",
+        $"{v.Source}-{v.ProjectId}-{v.Id}{(v.Source == ContentSource.Modrinth ? ".mrpack" : ".zip")}");
+
     /// <summary>Downloads the pack file (.mrpack / CurseForge zip) into the cache.</summary>
     public static async Task<string> DownloadPackAsync(ProjectVersion v, IProgress<TaskProgress> progress, CancellationToken ct)
     {
         if (string.IsNullOrEmpty(v.Url))
             throw new InvalidOperationException(L.T("The author of this modpack doesn't allow downloads from other launchers. Open it on the website to download it."));
-        var ext = v.Source == ContentSource.Modrinth ? ".mrpack" : ".zip";
-        var dir = Path.Combine(AppPaths.Cache, "modpacks");
-        Directory.CreateDirectory(dir);
-        var path = Path.Combine(dir, $"{v.Source}-{v.ProjectId}-{v.Id}{ext}");
+        var path = PackPath(v);
+        Directory.CreateDirectory(Path.GetDirectoryName(path)!);
         progress.Report(new TaskProgress(L.F("Downloading {0}…", v.FileName)));
         await Downloader.DownloadOneAsync(new DownloadItem(v.Url, path, v.Sha1), ct);
         return path;
@@ -228,6 +229,7 @@ public static class ModpackApi
     public static async Task<ImportResult> InstallAsync(ProjectDetails p, ProjectVersion v, string name, string? category,
         IProgress<TaskProgress> progress, CancellationToken ct)
     {
+        using var cached = DownloadCache.Use(CacheKind.Modpacks, PackPath(v));
         string path;
         using (var job = DownloadManager.Begin(L.F("Downloading {0}", name)))
         {
@@ -239,18 +241,23 @@ public static class ModpackApi
             Source = p.Source, ProjectId = p.Id, VersionId = v.Id, VersionNumber = v.VersionNumber,
             Title = p.Title, IconUrl = p.IconUrl,
         };
-        return await ModpackImporter.ImportAsync(path, name, category, progress, ct, source);
+        var result = await ModpackImporter.ImportAsync(path, name, category, progress, ct, source);
+        cached.Installed();
+        return result;
     }
 
     /// <summary>Switches a modpack instance to another version of its pack.</summary>
     public static async Task<List<ManualDownload>> UpdateAsync(Instance inst, ProjectVersion v, IProgress<TaskProgress> progress, CancellationToken ct)
     {
+        using var cached = DownloadCache.Use(CacheKind.Modpacks, PackPath(v));
         string path;
         using (var job = DownloadManager.Begin(L.F("Downloading {0}", inst.Name)))
         {
             try { path = await DownloadPackAsync(v, progress, CancellationTokenSource.CreateLinkedTokenSource(ct, job.Token).Token); }
             catch { job.Fail(); throw; }
         }
-        return await ModpackImporter.UpdateAsync(inst, path, v, progress, ct);
+        var skipped = await ModpackImporter.UpdateAsync(inst, path, v, progress, ct);
+        cached.Installed();
+        return skipped;
     }
 }

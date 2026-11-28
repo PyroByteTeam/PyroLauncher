@@ -18,6 +18,7 @@ public static class ServerService
         try
         {
             await ServerInstaller.InstallAsync(pack, progress, cts.Token);
+            DownloadCache.InstallFinished();
             return true;
         }
         catch (OperationCanceledException) { job.Fail(); return false; }

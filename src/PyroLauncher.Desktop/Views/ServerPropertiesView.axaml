@@ -13,8 +13,9 @@
                     <StackPanel Orientation="Horizontal" Spacing="8"><TextBlock Classes="icon" Text="{i:I E72C}" FontSize="{l:F 13}"/><TextBlock Text="{l:T 'Reload'}"/></StackPanel>
                 </Button>
             </StackPanel>
-            <Grid MaxWidth="420" HorizontalAlignment="Left">
-                <TextBox Classes="search" Text="{Binding Search}" Watermark="{l:T 'Search settings'}" Width="420"/>
+            <Grid>
+                <Grid.ColumnDefinitions><ColumnDefinition Width="*" MaxWidth="420"/></Grid.ColumnDefinitions>
+                <TextBox Classes="search" Text="{Binding Search}" Watermark="{l:T 'Search settings'}"/>
                 <TextBlock Classes="icon" Text="{i:I E721}" Foreground="{StaticResource Fg3}" FontSize="{l:F 13}" Margin="12,0,0,0" IsHitTestVisible="False"/>
             </Grid>
         </DockPanel>
@@ -49,7 +50,7 @@
             <DockPanel>
                 <Button DockPanel.Dock="Right" Classes="primary" Command="{Binding SaveCommand}" Content="{l:T 'Save'}"/>
                 <Button DockPanel.Dock="Right" Command="{Binding LoadCommand}" Content="{l:T 'Discard'}" Margin="0,0,8,0"/>
-                <TextBlock Text="{l:T 'You have unsaved changes. They apply the next time the server starts.'}" VerticalAlignment="Center"/>
+                <TextBlock Text="{l:T 'You have unsaved changes. They apply the next time the server starts.'}" VerticalAlignment="Center" TextWrapping="Wrap" Margin="0,0,12,0"/>
             </DockPanel>
         </Border>
     </Grid>

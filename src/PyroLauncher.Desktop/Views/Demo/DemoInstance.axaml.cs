@@ -1,4 +1,5 @@
 using Avalonia.Controls;
+using PyroLauncher.Core;
 
 namespace PyroLauncher.Desktop.Views.Demo;
 
@@ -6,14 +7,10 @@ public partial class DemoInstance : UserControl
 {
     public DemoInstance() => InitializeComponent();
 
-    /// <summary>"tabs" (top navigation) or "grid" (section cards).</summary>
+    /// <summary>"tabs" (top bar) or "side" (side list).</summary>
     public string Variant
     {
-        set
-        {
-            Tabs.IsVisible = value != "grid";
-            Sections.IsVisible = value == "grid";
-        }
+        set => Menu.ForcedStyle = value == "side" ? SectionMenuStyle.SideList : SectionMenuStyle.TopBar;
     }
 
     public bool ModsAsGrid

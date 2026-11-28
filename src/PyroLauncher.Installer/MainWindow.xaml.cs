@@ -10,8 +10,6 @@ public partial class MainWindow : Window
 {
     private readonly InstalledInfo? _installed;
     private readonly Version? _payload;
-    /// <summary>Launcher data from an earlier install exists: the data folder is fixed here and changed in the launcher (Settings → Storage).</summary>
-    private readonly bool _dataLocked;
     private string? _launchDir;
     private bool _busy;
     private readonly List<(InstallerCore.DataCategory cat, CheckBox box, TextBlock desc)> _dataBoxes = [];
@@ -22,9 +20,11 @@ public partial class MainWindow : Window
         InitializeComponent();
         _installed = InstallerCore.GetInstalled();
         _payload = InstallerCore.HasPayload ? InstallerCore.PayloadVersion() : null;
-        _dataLocked = _installed != null || Storage.HasExistingData();
         PathBox.Text = _installed?.Path ?? InstallerCore.DefaultInstallDir;
-        DataBox.Text = Storage.InstancesDir;
+        // Installed: show where the data is. Fresh: a new data folder; kept data is offered through "Connect" (ticked when found).
+        DataBox.Text = _installed != null ? Storage.InstancesDir : InstallerCore.UserDataDir;
+        ConnectData.IsChecked = _installed == null && Storage.HasExistingData();
+        ExistingBox.Text = Storage.ExistingDataDir;
         BuildLanguageBar();
         BuildDataOptions();
         ApplyTexts();
@@ -69,9 +69,10 @@ public partial class MainWindow : Window
             box.Content = Loc.T(cat.Title);
             desc.Text = Loc.T(cat.Description);
         }
-        DataHint.Text = _dataLocked
+        DataHint.Text = _installed != null
             ? Loc.T("Your existing instances and settings are kept. To move instances and game files to another folder, use Settings → Storage in the launcher.")
             : Loc.F("Instances, game files, Java and caches - the large part. Settings and accounts always stay in {0}.", InstallerCore.UserDataDir);
+        DescribeExisting();
         if (!_busy && ProgressPage.Visibility != Visibility.Visible) SetupMain();
     }
 
@@ -103,8 +104,12 @@ public partial class MainWindow : Window
     {
         UninstallLink.Visibility = _installed != null ? Visibility.Visible : Visibility.Collapsed;
         LaunchButton.Visibility = _installed != null ? Visibility.Visible : Visibility.Collapsed;
-        DataBox.IsEnabled = BrowseData.IsEnabled = !_dataLocked;
-        ResetData.Visibility = _dataLocked ? Visibility.Collapsed : Visibility.Visible;
+        DataBox.IsEnabled = BrowseData.IsEnabled = _installed == null;
+        ResetData.Visibility = _installed == null ? Visibility.Visible : Visibility.Collapsed;
+        ConnectPanel.Visibility = _installed == null ? Visibility.Visible : Visibility.Collapsed;
+        var connect = _installed == null && ConnectData.IsChecked == true;
+        ExistingPanel.Visibility = connect ? Visibility.Visible : Visibility.Collapsed;
+        DataPanel.Visibility = connect ? Visibility.Collapsed : Visibility.Visible;
         var payload = _payload?.ToString(3);
 
         if (!InstallerCore.HasPayload)
@@ -147,6 +152,64 @@ public partial class MainWindow : Window
         }
     }
 
+    // ---- Connecting to existing data ----
+
+    private void ConnectData_Click(object sender, RoutedEventArgs e)
+    {
+        DescribeExisting();
+        SetupMain();
+    }
+
+    private void ExistingBox_TextChanged(object sender, TextChangedEventArgs e) => DescribeExisting();
+
+    private void BrowseExisting_Click(object sender, RoutedEventArgs e)
+    {
+        var dlg = new OpenFolderDialog { Title = Loc.T("Choose the folder with your PyroLauncher data") };
+        try { if (Directory.Exists(ExistingBox.Text)) dlg.InitialDirectory = ExistingBox.Text; } catch { }
+        if (dlg.ShowDialog(this) == true) ExistingBox.Text = Storage.FindDataDir(dlg.FolderName);
+    }
+
+    /// <summary>The typed folder as a full path, or null when it isn't one.</summary>
+    private static string? FullFolder(string text)
+    {
+        try
+        {
+            text = Environment.ExpandEnvironmentVariables(text.Trim());
+            return Path.IsPathFullyQualified(text) ? Path.TrimEndingDirectorySeparator(Path.GetFullPath(text)) : null;
+        }
+        catch { return null; }
+    }
+
+    /// <summary>Says what the launcher will find when connected to the chosen folder.</summary>
+    private void DescribeExisting()
+    {
+        var none = Loc.T("No PyroLauncher data found in that folder.");
+        if (FullFolder(ExistingBox.Text) is not { } dir || !Storage.CanConnect(dir))
+        {
+            ExistingHint.Text = none;
+            return;
+        }
+
+        var (instances, gameData) = Storage.Connect(dir);
+        var found = new List<string>();
+        var count = Storage.CountFolders(Path.Combine(instances, "instances"));
+        if (count > 0) found.Add(Loc.F("instances: {0}", count));
+        count = Storage.CountFolders(Path.Combine(instances, "servers"));
+        if (count > 0) found.Add(Loc.F("server packs: {0}", count));
+        if (Storage.GameDataSubfolders.Any(s => Storage.NonEmptyDir(Path.Combine(gameData, s)))) found.Add(Loc.T("game files"));
+        if (Storage.HasSettings()) found.Add(Loc.T("settings and accounts"));
+        if (found.Count == 0)
+        {
+            ExistingHint.Text = none;
+            return;
+        }
+
+        var text = Loc.F("Found {0}. Anything missing is created or downloaded again.", string.Join(", ", found));
+        if (!Storage.SamePath(instances, gameData))
+            text += "\n" + Loc.F("Instances: {0}\nGame files: {1}", instances, gameData);
+        ExistingHint.Text = text;
+    }
+
     private void ShowPage(FrameworkElement page)
     {
         MainPage.Visibility = page == MainPage ? Visibility.Visible : Visibility.Collapsed;
@@ -160,8 +223,12 @@ public partial class MainWindow : Window
         Bar.Value = p.pct;
     });
 
-    private MessageBoxResult Ask(string text, MessageBoxButton buttons, MessageBoxImage icon = MessageBoxImage.None) =>
-        MessageBox.Show(this, text, Loc.T("PyroLauncher Setup"), buttons, icon);
+    /// <summary>A message with only an OK button.</summary>
+    private void Tell(string text) => PromptWindow.Show(this, Loc.T("PyroLauncher Setup"), text, false, null, Loc.T("OK"));
+
+    /// <summary>A question with Cancel and one action. True: the action was chosen.</summary>
+    private bool Confirm(string title, string text, string action, bool warning = true) =>
+        PromptWindow.Show(this, title, text, warning, Loc.T("Cancel"), action) == 0;
 
     /// <summary>Lists what a non-empty folder holds and asks to delete it. False: the user said no.</summary>
     private bool ConfirmDeletion(string folder, IReadOnlyList<string> entries)
@@ -172,9 +239,10 @@ public partial class MainWindow : Window
         var count = Loc.Language == "ru"
             ? $"{files} {RuPlural(files, "файл", "файла", "файлов")}"
             : files == 1 ? "1 file" : $"{files} files";
-        return Ask(Loc.F("{0} isn't empty. It contains {1} ({2}):\n\n{3}\n\nEverything in it will be permanently deleted. This can't be undone.\n\nDelete these files and continue?",
+        return Confirm(Loc.T("Delete these files?"),
+            Loc.F("{0} isn't empty. It contains {1} ({2}):\n\n{3}\n\nEverything in it will be permanently deleted. This can't be undone.",
                 folder, count, Storage.FormatBytes(bytes), names),
-            MessageBoxButton.YesNo, MessageBoxImage.Warning) == MessageBoxResult.Yes;
+            Loc.T("Delete and continue"));
     }
 
     private static string RuPlural(long n, string one, string few, string many)
@@ -191,56 +259,67 @@ public partial class MainWindow : Window
         var dir = PathBox.Text.Trim();
         if (dir.Length == 0) return;
         try { dir = Path.TrimEndingDirectorySeparator(Path.GetFullPath(dir)); }
-        catch { Ask(Loc.T("That install location isn't valid."), MessageBoxButton.OK); return; }
+        catch { Tell(Loc.T("That install location isn't valid.")); return; }
 
         InstallerCore.DataChoice? data = null;
         if (fresh)
         {
-            if (Storage.ValidateFolder(dir) is { } err) { Ask(err, MessageBoxButton.OK, MessageBoxImage.Warning); return; }
+            if (Storage.ValidateFolder(dir) is { } err) { Tell(err); return; }
             if (Storage.IsInside(InstallerCore.UserDataDir, dir) || Storage.IsInside(dir, InstallerCore.UserDataDir))
             {
-                Ask(Loc.T("The install folder must be separate from the launcher's data folder."), MessageBoxButton.OK, MessageBoxImage.Warning);
+                Tell(Loc.T("The install folder must be separate from the launcher's data folder."));
                 return;
             }
 
-            if (!_dataLocked)
+            if (ConnectData.IsChecked == true)
+            {
+                if (FullFolder(ExistingBox.Text) is not { } existing) { Tell(Loc.T("That data folder isn't valid.")); return; }
+                if (Storage.ValidateDataFolder(existing, dir) is { } xerr) { Tell(xerr); return; }
+                if (!Storage.CanConnect(existing)) { Tell(Loc.T("No PyroLauncher data found in that folder.")); return; }
+                var (instances, gameData) = Storage.Connect(existing);
+                if (Storage.IsInside(instances, dir) || Storage.IsInside(gameData, dir))
+                {
+                    Tell(Loc.T("The data folder must be separate from the install folder."));
+                    return;
+                }
+                if (Storage.NonEmptyDir(dir) && !ConfirmDeletion(dir, Directory.EnumerateFileSystemEntries(dir).ToList())) return;
+                data = new InstallerCore.DataChoice(instances, gameData, [], Existing: true);
+            }
+            else
             {
                 var dataDir = DataBox.Text.Trim();
                 if (dataDir.Length == 0) dataDir = InstallerCore.UserDataDir;
                 try { dataDir = Path.TrimEndingDirectorySeparator(Path.GetFullPath(Environment.ExpandEnvironmentVariables(dataDir))); }
-                catch { Ask(Loc.T("That data folder isn't valid."), MessageBoxButton.OK); return; }
-                if (Storage.ValidateDataFolder(dataDir, dir) is { } derr) { Ask(derr, MessageBoxButton.OK, MessageBoxImage.Warning); return; }
+                catch { Tell(Loc.T("That data folder isn't valid.")); return; }
+                if (Storage.ValidateDataFolder(dataDir, dir) is { } derr) { Tell(derr); return; }
 
                 // Warn about the install folder first, then the data folder.
                 if (Storage.NonEmptyDir(dir) && !ConfirmDeletion(dir, Directory.EnumerateFileSystemEntries(dir).ToList())) return;
 
                 var delete = new List<string>();
-                if (!Storage.SamePath(dataDir, InstallerCore.UserDataDir))
+                var foreign = Storage.ForeignEntries(dataDir);
+                if (Storage.HasPyroData(dataDir))
                 {
-                    var foreign = Storage.ForeignEntries(dataDir);
-                    if (Storage.HasPyroData(dataDir))
-                    {
-                        // Data kept from an earlier install: offer to use it as it is.
-                        var r = Ask(Loc.F("{0} already has PyroLauncher instances or game files.\n\nUse them? Choose No to delete them and start fresh.", dataDir),
-                            MessageBoxButton.YesNoCancel, MessageBoxImage.Question);
-                        if (r == MessageBoxResult.Cancel) return;
-                        if (r == MessageBoxResult.No)
-                            foreach (var s in Storage.AllSubfolders)
-                            {
-                                var p = Path.Combine(dataDir, s);
-                                if (Directory.Exists(p)) delete.Add(p);
-                            }
-                    }
-                    delete.AddRange(foreign);
-                    if (delete.Count > 0 && !ConfirmDeletion(dataDir, delete)) return;
+                    // Data kept from an earlier install: offer to use it as it is.
+                    var r = PromptWindow.Show(this, Loc.T("Use the existing data?"),
+                        Loc.F("{0} already has PyroLauncher instances or game files.\n\nUse them, or delete them and start fresh?", dataDir),
+                        false, Loc.T("Cancel"), Loc.T("Use them"), Loc.T("Delete and start fresh"));
+                    if (r < 0) return;
+                    if (r == 1)
+                        foreach (var s in Storage.AllSubfolders)
+                        {
+                            var p = Path.Combine(dataDir, s);
+                            if (Directory.Exists(p)) delete.Add(p);
+                        }
                 }
-                data = new InstallerCore.DataChoice(dataDir, delete);
+                delete.AddRange(foreign);
+                if (delete.Count > 0 && !ConfirmDeletion(dataDir, delete)) return;
+                data = new InstallerCore.DataChoice(dataDir, dataDir, delete);
             }
-            else if (Storage.NonEmptyDir(dir) && !ConfirmDeletion(dir, Directory.EnumerateFileSystemEntries(dir).ToList())) return;
         }
 
         if (InstallerCore.IsLauncherRunning(dir) &&
-            Ask(Loc.T("PyroLauncher is running. Close it and continue?"), MessageBoxButton.OKCancel) != MessageBoxResult.OK)
+            !Confirm(Loc.T("PyroLauncher is running"), Loc.T("It has to be closed to continue."), Loc.T("Close and continue"), false))
             return;
 
         _busy = true;
@@ -253,8 +332,13 @@ public partial class MainWindow : Window
             _launchDir = dir;
             ProgressHeading.Text = Loc.T("All set");
             ProgressText.Text = Loc.F("PyroLauncher {0} is installed in {1}.", _payload?.ToString(3), dir);
-            if (data != null && !Storage.SamePath(data.Dir, InstallerCore.UserDataDir))
-                ProgressText.Text += "\n" + Loc.F("Instances and game files are stored in {0}.", data.Dir);
+            if (data != null)
+            {
+                var custom = new[] { data.InstancesDir, data.GameDataDir }.Distinct(StringComparer.OrdinalIgnoreCase)
+                    .Where(d => !Storage.SamePath(d, InstallerCore.UserDataDir)).ToList();
+                if (custom.Count > 0)
+                    ProgressText.Text += "\n" + Loc.F("Instances and game files are stored in {0}.", string.Join(", ", custom));
+            }
             LaunchAfter.Visibility = Visibility.Visible;
         }
         catch (Exception ex)
@@ -317,8 +401,9 @@ public partial class MainWindow : Window
         var selected = SelectedData;
         var folders = string.Join("\n", Storage.DataFolders());
         if (selected.Count > 0 &&
-            Ask(Loc.F("This permanently deletes:\n\n{0}\n\nfrom\n{1}\n\nContinue?", string.Join("\n", selected.Select(c => "• " + Loc.T(c.Title))), folders),
-                MessageBoxButton.YesNo, MessageBoxImage.Warning) != MessageBoxResult.Yes)
+            !Confirm(Loc.T("Delete this data?"),
+                Loc.F("This permanently deletes:\n\n{0}\n\nfrom\n{1}\n\nThis can't be undone.", string.Join("\n", selected.Select(c => "• " + Loc.T(c.Title))), folders),
+                Loc.T("Delete and uninstall")))
             return;
 
         _busy = true;

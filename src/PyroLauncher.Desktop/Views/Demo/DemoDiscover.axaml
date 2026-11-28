@@ -6,51 +6,81 @@
              x:Class="PyroLauncher.Desktop.Views.Demo.DemoDiscover">
     <StackPanel Margin="36,0,28,0">
         <TextBlock Classes="h1" Text="{l:T 'Discover'}"/>
-        <DockPanel Margin="0,16,0,16">
-            <StackPanel DockPanel.Dock="Right" Orientation="Horizontal" Spacing="6">
-                <RadioButton Classes="segment" Content="Modrinth" IsChecked="True"/>
+        <TextBlock Classes="muted" Text="{l:T 'Find modpacks on Modrinth and CurseForge and install them as new instances.'}" Margin="0,4,0,14"/>
+        <DockPanel Margin="0,0,0,14">
+            <StackPanel DockPanel.Dock="Right" Orientation="Horizontal" Spacing="6" Margin="12,0,0,0">
+                <RadioButton Classes="segment" Content="{l:T 'All'}" IsChecked="True"/>
+                <RadioButton Classes="segment" Content="Modrinth"/>
                 <RadioButton Classes="segment" Content="CurseForge"/>
             </StackPanel>
-            <Border Classes="row" Width="320" Padding="10,8" HorizontalAlignment="Left" Background="{StaticResource Bg2}" BorderBrush="{StaticResource Line}" BorderThickness="1">
+            <Border Classes="row" Padding="12,9" Background="{StaticResource Bg2}" BorderBrush="{StaticResource Line}" BorderThickness="1">
                 <StackPanel Orientation="Horizontal" Spacing="8"><TextBlock Classes="icon" Text="{i:I E721}" Foreground="{StaticResource Fg3}"/><TextBlock Classes="faint" Text="{l:T 'Search modpacks'}"/></StackPanel>
             </Border>
         </DockPanel>
+
+        <!-- Grid: picture, title and three numbers -->
         <ItemsControl x:Name="Cards" ItemsSource="{x:Static d:DemoData.Projects}">
             <ItemsControl.ItemsPanel><ItemsPanelTemplate><UniformGrid Columns="3"/></ItemsPanelTemplate></ItemsControl.ItemsPanel>
             <ItemsControl.ItemTemplate>
                 <DataTemplate>
                     <Border Classes="card" Margin="0,0,12,12" ClipToBounds="True">
                         <StackPanel>
-                            <Border Height="104" Background="{Binding Tint}" CornerRadius="11,11,0,0">
-                                <TextBlock Text="{Binding Initial}" FontSize="{l:F 44}" FontWeight="Bold" Foreground="#66FFFFFF" HorizontalAlignment="Center" VerticalAlignment="Center"/>
+                            <Grid Height="104">
+                                <Border Background="{Binding Tint}" CornerRadius="11,11,0,0">
+                                    <TextBlock Text="{Binding Initial}" FontSize="{l:F 44}" FontWeight="Bold" Foreground="#66FFFFFF" HorizontalAlignment="Center" VerticalAlignment="Center"/>
+                                </Border>
+                                <Border Classes="badge" Background="#E6000000" HorizontalAlignment="Right" VerticalAlignment="Top" Margin="8">
+                                    <TextBlock Classes="badgeText" Text="Modrinth" Foreground="{StaticResource Fg}"/>
+                                </Border>
+                            </Grid>
+                            <DockPanel Margin="12,10,12,0">
+                                <Border DockPanel.Dock="Left" Width="36" Height="36" CornerRadius="8" Background="{Binding Tint}" Margin="0,0,10,0"/>
+                                <StackPanel VerticalAlignment="Center">
+                                    <TextBlock Text="{Binding Name}" FontWeight="SemiBold" TextTrimming="CharacterEllipsis"/>
+                                    <TextBlock Classes="faint" Text="{Binding Author}"/>
+                                </StackPanel>
+                            </DockPanel>
+                            <TextBlock Classes="muted" Text="{Binding Sub}" TextWrapping="Wrap" MaxLines="2" Height="38" TextTrimming="CharacterEllipsis" Margin="12,8,12,0"/>
+                            <Border BorderBrush="{StaticResource Line}" BorderThickness="0,1,0,0" Margin="0,8,0,0" Padding="12,8">
+                                <UniformGrid Columns="3">
+                                    <StackPanel><TextBlock Classes="overline" Text="{l:T 'DOWNLOADS'}" FontSize="{l:F 10}"/><TextBlock Text="{Binding Extra}" FontWeight="SemiBold" FontSize="{l:F 13}"/></StackPanel>
+                                    <StackPanel><TextBlock Classes="overline" Text="{l:T 'UPDATED'}" FontSize="{l:F 10}"/><TextBlock Text="{Binding Updated}" FontWeight="SemiBold" FontSize="{l:F 13}"/></StackPanel>
+                                    <StackPanel><TextBlock Classes="overline" Text="{l:T 'RELEASED'}" FontSize="{l:F 10}"/><TextBlock Text="{Binding Released}" FontWeight="SemiBold" FontSize="{l:F 13}"/></StackPanel>
+                                </UniformGrid>
                             </Border>
-                            <StackPanel Margin="14,10,14,12">
-                                <TextBlock Text="{Binding Name}" FontWeight="SemiBold" TextTrimming="CharacterEllipsis"/>
-                                <TextBlock Classes="faint" Text="{Binding Sub}" TextWrapping="Wrap" MaxLines="2" Height="34" Margin="0,3,0,6"/>
-                                <StackPanel Orientation="Horizontal" Spacing="6"><TextBlock Classes="icon" Text="{i:I E896}" FontSize="{l:F 12}" Foreground="{StaticResource Fg3}"/><TextBlock Classes="faint" Text="{Binding Extra}"/></StackPanel>
-                            </StackPanel>
                         </StackPanel>
                     </Border>
                 </DataTemplate>
             </ItemsControl.ItemTemplate>
         </ItemsControl>
+
+        <!-- List: icon, description and badges, numbers on the right -->
         <ItemsControl x:Name="Rows" ItemsSource="{x:Static d:DemoData.Projects}" IsVisible="False">
             <ItemsControl.ItemTemplate>
                 <DataTemplate>
-                    <Border Classes="card" Padding="12" Margin="0,0,0,8">
-                        <DockPanel>
-                            <Border DockPanel.Dock="Left" Width="56" Height="56" CornerRadius="10" Background="{Binding Tint}" Margin="0,0,14,0">
-                                <TextBlock Text="{Binding Initial}" FontSize="{l:F 22}" FontWeight="Bold" Foreground="#66FFFFFF" HorizontalAlignment="Center" VerticalAlignment="Center"/>
+                    <Border Classes="card" Padding="14" Margin="0,0,0,10">
+                        <Grid ColumnDefinitions="Auto,*,Auto">
+                            <Border Width="72" Height="72" CornerRadius="12" Background="{Binding Tint}" Margin="0,0,16,0">
+                                <TextBlock Text="{Binding Initial}" FontSize="{l:F 28}" FontWeight="Bold" Foreground="#66FFFFFF" HorizontalAlignment="Center" VerticalAlignment="Center"/>
                             </Border>
-                            <Button DockPanel.Dock="Right" Classes="primary" Content="{l:T 'Install'}" VerticalAlignment="Center"/>
-                            <StackPanel DockPanel.Dock="Right" Orientation="Horizontal" Spacing="6" VerticalAlignment="Center" Margin="12,0,16,0">
-                                <TextBlock Classes="icon" Text="{i:I E896}" FontSize="{l:F 12}" Foreground="{StaticResource Fg3}"/><TextBlock Classes="faint" Text="{Binding Extra}"/>
+                            <StackPanel Grid.Column="1" VerticalAlignment="Center">
+                                <StackPanel Orientation="Horizontal">
+                                    <TextBlock Text="{Binding Name}" FontWeight="SemiBold" FontSize="{l:F 16}"/>
+                                    <TextBlock Classes="faint" Text="{Binding Author}" Margin="10,0,0,0" VerticalAlignment="Bottom"/>
+                                </StackPanel>
+                                <TextBlock Classes="muted" Text="{Binding Sub}" Margin="0,4,0,0" TextTrimming="CharacterEllipsis"/>
+                                <StackPanel Orientation="Horizontal" Spacing="6" Margin="0,8,0,0">
+                                    <Border Classes="badge"><TextBlock Classes="badgeText" Text="Modrinth"/></Border>
+                                    <Border Classes="badge"><TextBlock Classes="badgeText" Text="1.21.4"/></Border>
+                                    <Border Classes="badge"><TextBlock Classes="badgeText" Text="Fabric"/></Border>
+                                </StackPanel>
                             </StackPanel>
-                            <StackPanel VerticalAlignment="Center">
-                                <TextBlock Text="{Binding Name}" FontWeight="SemiBold"/>
-                                <TextBlock Classes="muted" Text="{Binding Sub}" TextTrimming="CharacterEllipsis" Margin="0,3,0,0"/>
+                            <StackPanel Grid.Column="2" Margin="20,0,4,0" VerticalAlignment="Center" MinWidth="150" Spacing="4">
+                                <StackPanel Orientation="Horizontal" Spacing="5"><TextBlock Classes="icon" Text="{i:I E896}" FontSize="{l:F 12}" Foreground="{StaticResource Fg3}"/><TextBlock Text="{Binding Extra}" FontWeight="SemiBold"/><TextBlock Classes="faint" Text="{l:T 'downloads'}"/></StackPanel>
+                                <StackPanel Orientation="Horizontal" Spacing="5"><TextBlock Classes="icon" Text="{i:I E895}" FontSize="{l:F 12}" Foreground="{StaticResource Fg3}"/><TextBlock Classes="faint" Text="{l:T 'Updated'}"/><TextBlock Text="{Binding Updated}"/></StackPanel>
+                                <StackPanel Orientation="Horizontal" Spacing="5"><TextBlock Classes="icon" Text="{i:I E787}" FontSize="{l:F 12}" Foreground="{StaticResource Fg3}"/><TextBlock Classes="faint" Text="{l:T 'Released'}"/><TextBlock Text="{Binding Released}"/></StackPanel>
                             </StackPanel>
-                        </DockPanel>
+                        </Grid>
                     </Border>
                 </DataTemplate>
             </ItemsControl.ItemTemplate>

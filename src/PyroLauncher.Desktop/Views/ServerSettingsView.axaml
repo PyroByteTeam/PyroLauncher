@@ -4,8 +4,13 @@
              xmlns:i="clr-namespace:PyroLauncher.Desktop"
              xmlns:c="clr-namespace:PyroLauncher.Desktop.Controls"
              x:Class="PyroLauncher.Desktop.Views.ServerSettingsView">
+    <UserControl.Styles>
+        <!-- Labels and descriptions wrap instead of being cut off in narrow windows. -->
+        <Style Selector="TextBlock.faint"><Setter Property="TextWrapping" Value="Wrap"/></Style>
+        <Style Selector="TextBlock.muted"><Setter Property="TextWrapping" Value="Wrap"/></Style>
+    </UserControl.Styles>
     <ScrollViewer>
-        <StackPanel MaxWidth="860" HorizontalAlignment="Left" Margin="0,0,8,24">
+        <StackPanel Margin="0,0,8,24">
             <TextBlock Classes="h2" Text="{l:T 'General'}" Margin="0,0,0,4"/>
             <Border Classes="settingRow">
                 <Grid ColumnDefinitions="*,320">

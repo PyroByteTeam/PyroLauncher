@@ -144,6 +144,7 @@ public static class LoaderService
         }
 
         var installer = Path.Combine(AppPaths.Cache, "installers", Path.GetFileName(new Uri(installerUrl).LocalPath));
+        using var cached = DownloadCache.Use(CacheKind.Installers, installer);
         progress?.Report(new TaskProgress(L.F("Downloading {0} installer…", label)));
         if (!File.Exists(installer)) await Downloader.DownloadOneAsync(new DownloadItem(installerUrl, installer), ct);
 
@@ -156,10 +157,18 @@ public static class LoaderService
         }
 
         if (profile.Obj("versionInfo") is { } versionInfo)
-            return await InstallLegacyForgeAsync(mc, installer, profile, versionInfo, ct);
+        {
+            var legacyId = await InstallLegacyForgeAsync(mc, installer, profile, versionInfo, ct);
+            cached.Installed();
+            return legacyId;
+        }
 
         var id = profile.Str("version") ?? throw new InvalidDataException(L.T("install_profile.json has no version id"));
-        if (IsInstalled(id)) return id;
+        if (IsInstalled(id))
+        {
+            cached.Installed();
+            return id;
+        }
 
         var profiles = Path.Combine(AppPaths.Meta, "launcher_profiles.json");
         if (!File.Exists(profiles)) await File.WriteAllTextAsync(profiles, "{\"profiles\":{},\"selectedProfile\":null}", ct);

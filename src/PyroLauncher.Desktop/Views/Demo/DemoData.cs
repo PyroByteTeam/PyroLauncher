@@ -8,9 +8,14 @@ public record DemoItem(string Name, string Sub, string Extra, string Color, bool
 {
     public string Initial => Name[..1];
     public IBrush Tint { get; } = new SolidColorBrush(Avalonia.Media.Color.Parse(Color));
+    // Discover projects only.
+    public string Author { get; init; } = "";
+    public string Updated { get; init; } = "";
+    public string Released { get; init; } = "";
+    // Server packs only.
+    public string Players { get; init; } = "";
+    public string Memory { get; init; } = "";
 }
-
-public record DemoSection(string Name, string Glyph, string Count);
 
 public static class DemoData
 {
@@ -34,19 +39,19 @@ public static class DemoData
 
     public static readonly DemoItem[] Projects =
     [
-        new("Fabulously Optimized", "Improve your graphics and performance with this simple modpack.", "8.4M", "#FF3E7CA8"),
-        new("Cobblemon Official", "Explore the world, catch and battle creatures with friends.", "3.1M", "#FFB0483E"),
-        new("Adrenaserver", "Lightweight, fast server-side optimisation pack.", "1.9M", "#FF5A8A3E"),
-        new("Better Adventures", "Exploration focused pack with new dungeons and biomes.", "1.2M", "#FF8A5AA8"),
-        new("Create Astral", "Space themed tech progression built around Create.", "960k", "#FF2E6F8A"),
-        new("Prominence II", "Big RPG pack with quests, bosses and magic.", "740k", "#FF9A7B3E"),
+        new("Fabulously Optimized", "Improve your graphics and performance with this simple modpack.", "8.4M", "#FF3E7CA8") { Author = "by robotkoer", Updated = "2 Nov", Released = "2020" },
+        new("Cobblemon Official", "Explore the world, catch and battle creatures with friends.", "3.1M", "#FFB0483E") { Author = "by Cobblemon", Updated = "18 Oct", Released = "2023" },
+        new("Adrenaserver", "Lightweight, fast server-side optimisation pack.", "1.9M", "#FF5A8A3E") { Author = "by skywardmc", Updated = "9 Nov", Released = "2022" },
+        new("Better Adventures", "Exploration focused pack with new dungeons and biomes.", "1.2M", "#FF8A5AA8") { Author = "by Wanderer", Updated = "27 Sep", Released = "2023" },
+        new("Create Astral", "Space themed tech progression built around Create.", "960k", "#FF2E6F8A") { Author = "by Laskyyy", Updated = "4 Aug", Released = "2022" },
+        new("Prominence II", "Big RPG pack with quests, bosses and magic.", "740k", "#FF9A7B3E") { Author = "by Lunar", Updated = "12 Nov", Released = "2023" },
     ];
 
     public static readonly DemoItem[] Servers =
     [
-        new("Survival SMP", "1.21.4 · Fabric", "Running · 3/20 players", "#FF3E7C4F", true),
-        new("Create server", "1.20.1 · Forge", "Stopped", "#FF8A5A2E", false),
-        new("Minigames", "1.21.1 · Paper", "Stopped", "#FF3A5F8F", false),
+        new("Survival SMP", "1.21.4 · Fabric", "Running", "#FF3E7C4F", true) { Players = "3/20", Memory = "4 GB" },
+        new("Create server", "1.20.1 · Forge", "Stopped", "#FF8A5A2E", false) { Players = "0/10", Memory = "6 GB" },
+        new("Minigames", "1.21.1 · Paper", "Stopped", "#FF3A5F8F", false) { Players = "0/40", Memory = "2 GB" },
     ];
 
     public static readonly DemoItem[] Presets =
@@ -61,12 +66,5 @@ public static class DemoData
         new("Create: Steam 'n' Rails", "Downloading mods · 84 / 212", "40", "#FF8A5A2E"),
         new("Java 21 (Adoptium)", "Extracting", "85", "#FF3A5F8F"),
         new("Iris Shaders 1.8.8", "Done", "100", "#FF7A5AB0"),
-    ];
-
-    /// <summary>Section cards of the grid instance menu: name, icon (Segoe code point) and item count.</summary>
-    public static DemoSection[] Sections =>
-    [
-        new(L.T("Mods"), "", "48"), new(L.T("Resource Packs"), "", "3"), new(L.T("Shaders"), "", "2"),
-        new(L.T("Screenshots"), "", "126"), new(L.T("Servers"), "", "4"), new(L.T("Logs"), "", "9"),
     ];
 }

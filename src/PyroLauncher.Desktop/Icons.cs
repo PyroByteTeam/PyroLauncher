@@ -69,6 +69,7 @@ public static class Icons
         [(char)0xE923] = (char)0xE09E, // copy
         [(char)0xEDA2] = (char)0xE0ED, // hard-drive
         [(char)0xEB05] = (char)0xE06B, // chart-pie
+        [(char)0xE767] = (char)0xE1AB, // volume-2
     };
 
     /// <summary>Replaces Segoe glyphs in <paramref name="text"/> with their Lucide equivalents.</summary>

@@ -36,7 +36,7 @@
                                  IsChecked="{Binding Nav, Converter={StaticResource Eq}, ConverterParameter=presets}"/>
                     <RadioButton Classes="nav" Content="{l:T 'Downloads'}" Tag="{i:I E896}" GroupName="nav"
                                  IsChecked="{Binding Nav, Converter={StaticResource Eq}, ConverterParameter=downloads}"/>
-                    <RadioButton Classes="nav" Content="{l:T 'LAN'}" ToolTip.Tip="{l:T 'LAN (beta)'}" Tag="{i:I E125}" GroupName="nav"
+                    <RadioButton Classes="nav" Content="{l:T 'LAN'}" Tag="{i:I E125}" GroupName="nav"
                                  IsChecked="{Binding Nav, Converter={StaticResource Eq}, ConverterParameter=lan}"/>
                     <RadioButton Classes="nav" Content="{l:T 'Settings'}" Tag="{i:I E713}" GroupName="nav"
                                  IsChecked="{Binding Nav, Converter={StaticResource Eq}, ConverterParameter=settings}"/>

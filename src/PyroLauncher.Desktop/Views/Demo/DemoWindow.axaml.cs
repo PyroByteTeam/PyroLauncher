@@ -4,7 +4,7 @@ using Avalonia.Controls;
 namespace PyroLauncher.Desktop.Views.Demo;
 
 /// <summary>Non-interactive demo of the launcher used by onboarding. <see cref="Page"/> picks what it shows, e.g.
-/// "home", "instance-tabs", "instance-grid", "content-grid", "discover-grid", "discover-list", "servers-cards",
+/// "home", "instance-tabs", "instance-side", "content-grid", "discover-grid", "discover-list", "servers-cards",
 /// "servers-list", "profile", "presets", "downloads", "settings".</summary>
 public partial class DemoWindow : UserControl
 {
@@ -31,12 +31,13 @@ public partial class DemoWindow : UserControl
         Host.Content = area switch
         {
             "instance" => new DemoInstance { Variant = variant },
-            "content" => new DemoInstance { Variant = "tabs", ModsAsGrid = variant == "grid" },
+            "content" => new DemoInstance { ModsAsGrid = variant == "grid" }, // keeps the menu style just picked
             "discover" => new DemoDiscover { Variant = variant },
             "servers" => new DemoServers { Variant = variant },
             "profile" => new DemoProfile(),
             "presets" => new DemoPresets(),
             "downloads" => new DemoDownloads(),
+            "lan" => new DemoLan(),
             "settings" => new DemoSettings(),
             _ => new DemoHome(),
         };
@@ -47,6 +48,7 @@ public partial class DemoWindow : UserControl
             "profile" => NavProfile,
             "presets" => NavPresets,
             "downloads" => NavDownloads,
+            "lan" => NavLan,
             "settings" => NavSettings,
             _ => NavHome,
         };

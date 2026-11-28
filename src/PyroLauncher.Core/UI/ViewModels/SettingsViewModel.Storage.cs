@@ -7,7 +7,43 @@ using PyroLauncher.Instances;
 
 namespace PyroLauncher.UI.ViewModels;
 
-/// <summary>Settings → Storage: where instances and game files live, moving them, and disk usage.</summary>
+/// <summary>One kind of downloaded files on Settings → Storage: its size, the auto-delete switch and the delete button.</summary>
+public partial class CacheRow(CacheKind kind) : ObservableObject
+{
+    public CacheKind Kind { get; } = kind;
+
+    public string Title => Kind switch
+    {
+        CacheKind.Installers => L.T("Installers"),
+        CacheKind.Modpacks => L.T("Modpack archives"),
+        _ => L.T("Images"),
+    };
+
+    public string Description => Kind switch
+    {
+        CacheKind.Installers => L.T("Forge and NeoForge installers, and Java archives."),
+        CacheKind.Modpacks => L.T("Downloaded modpacks (.mrpack, .zip) and server packs."),
+        _ => L.T("Pictures from Modrinth and CurseForge, and icons read from your mods."),
+    };
+
+    [ObservableProperty] private long? _bytes;
+    public string SizeText => Bytes is { } b ? DownloadManager.FormatBytes(b) : "…";
+    public bool CanDelete => Bytes > 0;
+
+    partial void OnBytesChanged(long? value)
+    {
+        OnPropertyChanged(nameof(SizeText));
+        OnPropertyChanged(nameof(CanDelete));
+    }
+
+    public bool AutoDelete
+    {
+        get => DownloadCache.AutoDelete(Kind);
+        set { DownloadCache.SetAutoDelete(Kind, value); OnPropertyChanged(); }
+    }
+}
+
+/// <summary>Settings → Storage: where instances and game files live, moving them, disk usage and the download cache.</summary>
 public partial class SettingsViewModel
 {
     public string InstancesFolder => StorageLocations.Get(StorageRole.Instances);
@@ -26,6 +62,8 @@ public partial class SettingsViewModel
     [ObservableProperty] private double _migrationProgress;
     private CancellationTokenSource? _migrationCts;
     private CancellationTokenSource? _measureCts;
+
+    public IReadOnlyList<CacheRow> CacheRows { get; } = [new(CacheKind.Installers), new(CacheKind.Modpacks), new(CacheKind.Images)];
 
     public bool ShowStorageBreakdown
     {
@@ -67,12 +105,35 @@ public partial class SettingsViewModel
         IsMeasuring = true;
         try
         {
+            var sizes = await Task.Run(() => CacheRows.Select(r => DownloadCache.Size(r.Kind)).ToList(), cts.Token);
+            if (!cts.IsCancellationRequested)
+                for (var i = 0; i < sizes.Count; i++) CacheRows[i].Bytes = sizes[i];
             var report = await StorageUsage.MeasureAsync(cts.Token);
             if (!cts.IsCancellationRequested) Usage = report;
         }
         catch (OperationCanceledException) { }
         catch (Exception ex) { Log.Error("Measuring storage failed", ex); }
         finally { if (_measureCts == cts) IsMeasuring = false; }
+    }
+
+    [RelayCommand]
+    private async Task DeleteCache(CacheRow row)
+    {
+        var size = DownloadManager.FormatBytes(await Task.Run(() => DownloadCache.Size(row.Kind)));
+        var message = row.Kind switch
+        {
+            CacheKind.Installers => L.F("All downloaded installers and Java archives ({0}) will be permanently deleted. Installed loaders and Java stay, and an installer is downloaded again when it's needed.", size),
+            CacheKind.Modpacks => L.F("All downloaded modpack and server pack archives ({0}) will be permanently deleted. Your instances and server packs stay as they are.", size),
+            _ => L.F("All cached images and mod icons ({0}) will be permanently deleted. They are loaded again when you next see them. Screenshots are not touched.", size),
+        };
+        if (!await Dialogs.ConfirmAsync(L.F("Delete {0}?", row.Title.ToLower()), message, L.T("Delete"), true)) return;
+
+        var (freed, skipped) = await DownloadCache.ClearAsync(row.Kind);
+        Log.Info($"Cleared {row.Kind} cache: {freed} bytes freed, {skipped} files skipped");
+        if (skipped > 0)
+            Dialogs.Toast(L.F("Freed {0}. Some files are in use and were kept.", DownloadManager.FormatBytes(freed)), true);
+        else Dialogs.Toast(L.F("Freed {0}", DownloadManager.FormatBytes(freed)));
+        await RefreshUsage();
     }
 
     private static string RoleName(StorageRole role) => role == StorageRole.Instances ? L.T("Instances folder") : L.T("Game files and cache folder");
