@@ -47,18 +47,9 @@
     </UserControl.Styles>
 
     <Grid Margin="36,0,20,0" RowDefinitions="Auto,*">
-        <!-- Header: title, beta badge, early-development note, and the on/off switch once LAN is on -->
-        <Grid ColumnDefinitions="*,Auto" Margin="0,0,36,18" MaxWidth="836" HorizontalAlignment="Left">
-            <StackPanel>
-                <StackPanel Orientation="Horizontal" Spacing="10">
-                    <TextBlock Classes="h1" Text="{l:T 'LAN'}"/>
-                    <Border Classes="badge" VerticalAlignment="Center" BorderBrush="{StaticResource LogWarn}">
-                        <TextBlock Classes="badgeText" Text="{l:T 'Beta'}" Foreground="{StaticResource LogWarn}"/>
-                    </Border>
-                </StackPanel>
-                <TextBlock Classes="faint" TextWrapping="Wrap" Margin="0,4,0,0"
-                           Text="{l:T 'This feature is in an early stage of development. Expect rough edges and report problems you run into.'}"/>
-            </StackPanel>
+        <!-- Header: title and the on/off switch once LAN is on -->
+        <Grid ColumnDefinitions="*,Auto" Margin="0,0,36,18">
+            <TextBlock Classes="h1" Text="{l:T 'LAN'}" VerticalAlignment="Center"/>
             <StackPanel Grid.Column="1" Orientation="Horizontal" Spacing="8" VerticalAlignment="Center" IsVisible="{Binding ShowHeaderToggle}" Margin="24,0,0,0">
                 <TextBlock Classes="muted" Text="{l:T 'Enable LAN'}" VerticalAlignment="Center"/>
                 <ToggleSwitch IsChecked="{Binding LanEnabled}" OnContent="" OffContent="" VerticalAlignment="Center"/>
@@ -67,8 +58,7 @@
 
         <ScrollViewer Grid.Row="1">
             <Grid Margin="0,0,16,24">
-                <Grid.ColumnDefinitions><ColumnDefinition Width="*" MaxWidth="820"/></Grid.ColumnDefinitions>
-                <Panel>
+                                <Panel>
 
                     <!-- ===== Off ===== -->
                     <Border Classes="card" Padding="24,22" IsVisible="{Binding IsOffStep}" VerticalAlignment="Top">

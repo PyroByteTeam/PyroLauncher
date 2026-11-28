@@ -10,8 +10,6 @@ public record DemoItem(string Name, string Sub, string Extra, string Color, bool
     public IBrush Tint { get; } = new SolidColorBrush(Avalonia.Media.Color.Parse(Color));
 }
 
-public record DemoSection(string Name, string Glyph, string Count);
-
 public static class DemoData
 {
     public static readonly DemoItem[] Instances =
@@ -61,12 +59,5 @@ public static class DemoData
         new("Create: Steam 'n' Rails", "Downloading mods · 84 / 212", "40", "#FF8A5A2E"),
         new("Java 21 (Adoptium)", "Extracting", "85", "#FF3A5F8F"),
         new("Iris Shaders 1.8.8", "Done", "100", "#FF7A5AB0"),
-    ];
-
-    /// <summary>Section cards of the grid instance menu: name, icon (Segoe code point) and item count.</summary>
-    public static DemoSection[] Sections =>
-    [
-        new(L.T("Mods"), "", "48"), new(L.T("Resource Packs"), "", "3"), new(L.T("Shaders"), "", "2"),
-        new(L.T("Screenshots"), "", "126"), new(L.T("Servers"), "", "4"), new(L.T("Logs"), "", "9"),
     ];
 }

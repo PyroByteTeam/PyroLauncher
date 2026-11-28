@@ -160,8 +160,12 @@ public partial class MainWindow : Window
         Bar.Value = p.pct;
     });
 
-    private MessageBoxResult Ask(string text, MessageBoxButton buttons, MessageBoxImage icon = MessageBoxImage.None) =>
-        MessageBox.Show(this, text, Loc.T("PyroLauncher Setup"), buttons, icon);
+    /// <summary>A message with only an OK button.</summary>
+    private void Tell(string text) => PromptWindow.Show(this, Loc.T("PyroLauncher Setup"), text, false, null, Loc.T("OK"));
+
+    /// <summary>A question with Cancel and one action. True: the action was chosen.</summary>
+    private bool Confirm(string title, string text, string action, bool warning = true) =>
+        PromptWindow.Show(this, title, text, warning, Loc.T("Cancel"), action) == 0;
 
     /// <summary>Lists what a non-empty folder holds and asks to delete it. False: the user said no.</summary>
     private bool ConfirmDeletion(string folder, IReadOnlyList<string> entries)
@@ -172,9 +176,10 @@ public partial class MainWindow : Window
         var count = Loc.Language == "ru"
             ? $"{files} {RuPlural(files, "файл", "файла", "файлов")}"
             : files == 1 ? "1 file" : $"{files} files";
-        return Ask(Loc.F("{0} isn't empty. It contains {1} ({2}):\n\n{3}\n\nEverything in it will be permanently deleted. This can't be undone.\n\nDelete these files and continue?",
+        return Confirm(Loc.T("Delete these files?"),
+            Loc.F("{0} isn't empty. It contains {1} ({2}):\n\n{3}\n\nEverything in it will be permanently deleted. This can't be undone.",
                 folder, count, Storage.FormatBytes(bytes), names),
-            MessageBoxButton.YesNo, MessageBoxImage.Warning) == MessageBoxResult.Yes;
+            Loc.T("Delete and continue"));
     }
 
     private static string RuPlural(long n, string one, string few, string many)
@@ -191,15 +196,15 @@ public partial class MainWindow : Window
         var dir = PathBox.Text.Trim();
         if (dir.Length == 0) return;
         try { dir = Path.TrimEndingDirectorySeparator(Path.GetFullPath(dir)); }
-        catch { Ask(Loc.T("That install location isn't valid."), MessageBoxButton.OK); return; }
+        catch { Tell(Loc.T("That install location isn't valid.")); return; }
 
         InstallerCore.DataChoice? data = null;
         if (fresh)
         {
-            if (Storage.ValidateFolder(dir) is { } err) { Ask(err, MessageBoxButton.OK, MessageBoxImage.Warning); return; }
+            if (Storage.ValidateFolder(dir) is { } err) { Tell(err); return; }
             if (Storage.IsInside(InstallerCore.UserDataDir, dir) || Storage.IsInside(dir, InstallerCore.UserDataDir))
             {
-                Ask(Loc.T("The install folder must be separate from the launcher's data folder."), MessageBoxButton.OK, MessageBoxImage.Warning);
+                Tell(Loc.T("The install folder must be separate from the launcher's data folder."));
                 return;
             }
 
@@ -208,8 +213,8 @@ public partial class MainWindow : Window
                 var dataDir = DataBox.Text.Trim();
                 if (dataDir.Length == 0) dataDir = InstallerCore.UserDataDir;
                 try { dataDir = Path.TrimEndingDirectorySeparator(Path.GetFullPath(Environment.ExpandEnvironmentVariables(dataDir))); }
-                catch { Ask(Loc.T("That data folder isn't valid."), MessageBoxButton.OK); return; }
-                if (Storage.ValidateDataFolder(dataDir, dir) is { } derr) { Ask(derr, MessageBoxButton.OK, MessageBoxImage.Warning); return; }
+                catch { Tell(Loc.T("That data folder isn't valid.")); return; }
+                if (Storage.ValidateDataFolder(dataDir, dir) is { } derr) { Tell(derr); return; }
 
                 // Warn about the install folder first, then the data folder.
                 if (Storage.NonEmptyDir(dir) && !ConfirmDeletion(dir, Directory.EnumerateFileSystemEntries(dir).ToList())) return;
@@ -221,10 +226,11 @@ public partial class MainWindow : Window
                     if (Storage.HasPyroData(dataDir))
                     {
                         // Data kept from an earlier install: offer to use it as it is.
-                        var r = Ask(Loc.F("{0} already has PyroLauncher instances or game files.\n\nUse them? Choose No to delete them and start fresh.", dataDir),
-                            MessageBoxButton.YesNoCancel, MessageBoxImage.Question);
-                        if (r == MessageBoxResult.Cancel) return;
-                        if (r == MessageBoxResult.No)
+                        var r = PromptWindow.Show(this, Loc.T("Use the existing data?"),
+                            Loc.F("{0} already has PyroLauncher instances or game files.\n\nUse them, or delete them and start fresh?", dataDir),
+                            false, Loc.T("Cancel"), Loc.T("Use them"), Loc.T("Delete and start fresh"));
+                        if (r < 0) return;
+                        if (r == 1)
                             foreach (var s in Storage.AllSubfolders)
                             {
                                 var p = Path.Combine(dataDir, s);
@@ -240,7 +246,7 @@ public partial class MainWindow : Window
         }
 
         if (InstallerCore.IsLauncherRunning(dir) &&
-            Ask(Loc.T("PyroLauncher is running. Close it and continue?"), MessageBoxButton.OKCancel) != MessageBoxResult.OK)
+            !Confirm(Loc.T("PyroLauncher is running"), Loc.T("It has to be closed to continue."), Loc.T("Close and continue"), false))
             return;
 
         _busy = true;
@@ -317,8 +323,9 @@ public partial class MainWindow : Window
         var selected = SelectedData;
         var folders = string.Join("\n", Storage.DataFolders());
         if (selected.Count > 0 &&
-            Ask(Loc.F("This permanently deletes:\n\n{0}\n\nfrom\n{1}\n\nContinue?", string.Join("\n", selected.Select(c => "• " + Loc.T(c.Title))), folders),
-                MessageBoxButton.YesNo, MessageBoxImage.Warning) != MessageBoxResult.Yes)
+            !Confirm(Loc.T("Delete this data?"),
+                Loc.F("This permanently deletes:\n\n{0}\n\nfrom\n{1}\n\nThis can't be undone.", string.Join("\n", selected.Select(c => "• " + Loc.T(c.Title))), folders),
+                Loc.T("Delete and uninstall")))
             return;
 
         _busy = true;

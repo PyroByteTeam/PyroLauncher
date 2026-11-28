@@ -73,7 +73,7 @@ form for every `server.properties` setting, and player management (whitelist, op
 modpack's published server files can be turned into a server pack in one click, and linked
 instances get a start/stop button right next to Play.
 
-**LAN over the internet (beta).** Open a single-player world to LAN, start a lobby, and send
+**LAN over the internet.** Open a single-player world to LAN, start a lobby, and send
 friends an invite code: your world shows up under *LAN worlds* in their Minecraft, as if you
 were on the same network. Players connect directly to the host, with no server in between, and
 everything is encrypted. See [Playing over LAN](#playing-over-lan).

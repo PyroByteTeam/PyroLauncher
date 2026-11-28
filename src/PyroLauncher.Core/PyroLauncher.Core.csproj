@@ -5,14 +5,17 @@
     <Nullable>enable</Nullable>
     <ImplicitUsings>enable</ImplicitUsings>
     <RootNamespace>PyroLauncher</RootNamespace>
-    <Version>1.9.5</Version>
+    <Version>2.0.0</Version>
   </PropertyGroup>
 
   <ItemGroup>
     <EmbeddedResource Include="Lang/*.json" LogicalName="Lang.%(Filename).json" />
+    <EmbeddedResource Include="Sounds/**/*.wav" LogicalName="Sounds/%(RecursiveDir)%(Filename).wav" />
     <PackageReference Include="CommunityToolkit.Mvvm" Version="8.4.2" />
     <PackageReference Include="Markdig" Version="1.6.0" />
     <PackageReference Include="Microsoft.Data.Sqlite" Version="11.0.0" />
+    <PackageReference Include="NLayer" Version="3.0.1" />
+    <PackageReference Include="NVorbis" Version="0.10.5" />
     <PackageReference Include="System.Security.Cryptography.ProtectedData" Version="11.0.0" />
   </ItemGroup>
 

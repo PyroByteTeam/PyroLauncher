@@ -192,7 +192,8 @@ public static class ThemeService
 
     private static void ApplyBackground(LauncherTheme t)
     {
-        var path = t.HasBackground ? t.BackgroundPath : null;
+        var video = t.HasVideoBackground ? t.BackgroundPath : null;
+        var path = t.HasBackground && video == null ? t.BackgroundPath : null;
         if (path != _backgroundPath)
         {
             var old = _background;
@@ -216,6 +217,6 @@ public static class ThemeService
         SetBrush("SidebarBg", WithAlpha(C(t, "Bg1"), 1 - transparency * 0.8));
 
         if (MainWindow.Current is { } w)
-            w.SetBackdrop(_background, transparency > 0 && _background == null, bg0);
+            w.SetBackdrop(_background, video, transparency > 0 && _background == null && video == null, bg0);
     }
 }

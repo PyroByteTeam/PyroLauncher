@@ -22,6 +22,7 @@ public partial class SettingsViewModel : ObservableObject
 
     [ObservableProperty] private string _section = "launcher";
     public ThemesViewModel Themes { get; } = new();
+    public SoundsViewModel Sounds { get; } = new();
     public ObservableCollection<JavaRuntime> JavaRuntimes { get; } = [];
     [ObservableProperty] private string? _javaStatus;
     [ObservableProperty] private bool _installingJava;
@@ -77,9 +78,8 @@ public partial class SettingsViewModel : ObservableObject
     }
 
     public List<ContentListStyle> ListStyles { get; } = [ContentListStyle.List, ContentListStyle.Grid];
-    public List<InstanceMenuStyle> MenuStyles { get; } = [InstanceMenuStyle.TopNavigation, InstanceMenuStyle.Grid];
     public ContentListStyle ContentListStyle { get => S.ContentListStyle; set { S.ContentListStyle = value; Changed(); SettingsService.NotifyAppearance(); } }
-    public InstanceMenuStyle InstanceMenuStyle { get => S.InstanceMenuStyle; set { S.InstanceMenuStyle = value; Changed(); SettingsService.NotifyAppearance(); } }
+    public SectionMenuStyle MenuStyle { get => S.MenuStyle; set { S.MenuStyle = value; Changed(); SettingsService.NotifyAppearance(); } }
     public ContentListStyle DiscoverStyle { get => S.DiscoverStyle; set { S.DiscoverStyle = value; Changed(); SettingsService.NotifyAppearance(); } }
     public ContentListStyle ServerListStyle { get => S.ServerListStyle; set { S.ServerListStyle = value; Changed(); SettingsService.NotifyAppearance(); } }
 

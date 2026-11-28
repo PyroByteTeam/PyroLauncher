@@ -43,7 +43,8 @@ public class GameSettings
 
 public enum LaunchBehavior { KeepOpen, Minimize, Close }
 public enum ContentListStyle { List, Grid }
-public enum InstanceMenuStyle { TopNavigation, Grid }
+/// <summary>How the sections of the Settings, instance and server pack pages are switched.</summary>
+public enum SectionMenuStyle { TopBar, SideList }
 
 public class LauncherSettings
 {
@@ -74,7 +75,7 @@ public class LauncherSettings
     public bool StartFullscreen { get; set; }
     public NotificationSettings Notifications { get; set; } = new();
     public ContentListStyle ContentListStyle { get; set; } = ContentListStyle.List;
-    public InstanceMenuStyle InstanceMenuStyle { get; set; } = InstanceMenuStyle.TopNavigation;
+    public SectionMenuStyle MenuStyle { get; set; } = SectionMenuStyle.TopBar;
     public ContentListStyle DiscoverStyle { get; set; } = ContentListStyle.List;
     public ContentListStyle ServerListStyle { get; set; } = ContentListStyle.List;
 
@@ -84,13 +85,15 @@ public class LauncherSettings
     public string? ExportFolder { get; set; }
     public string ExportFormat { get; set; } = "Modrinth";
     public string? ExportAuthor { get; set; }
-    /// <summary>Order of the section cards in the grid instance menu.</summary>
-    public List<string> SectionOrder { get; set; } = [];
 
     /// <summary>Settings → Storage: show the size of every instance below the usage bar.</summary>
     public bool ShowStorageBreakdown { get; set; }
     /// <summary>Settings → Storage: show what the launcher keeps on each disk.</summary>
     public bool ShowStorageByDisk { get; set; }
+    /// <summary>Settings → Storage: delete this kind of download once an install has finished (see DownloadCache).</summary>
+    public bool AutoDeleteInstallers { get; set; }
+    public bool AutoDeleteModpacks { get; set; }
+    public bool AutoDeleteImages { get; set; }
 
     /// <summary>Playtime of deleted instances, so the total never goes down.</summary>
     public long DeletedPlaytimeSeconds { get; set; }
@@ -99,6 +102,30 @@ public class LauncherSettings
 
     /// <summary>LAN page (internet play that looks like LAN to Minecraft).</summary>
     public LanSettings Lan { get; set; } = new();
+
+    /// <summary>Settings → Sounds.</summary>
+    public SoundSettings Sounds { get; set; } = new();
+}
+
+public class SoundSettings
+{
+    /// <summary>Off by default: the launcher stays silent until the user turns sounds on.</summary>
+    public bool Enabled { get; set; }
+    /// <summary>0-100, applied on top of each event's own volume.</summary>
+    public int MasterVolume { get; set; } = 60;
+    /// <summary>Choice per event, keyed by the event's name in lower case.</summary>
+    public Dictionary<string, SoundChoice> Events { get; set; } = [];
+}
+
+public class SoundChoice
+{
+    /// <summary>Id of a built-in pack, or "custom" for the uploaded file.</summary>
+    public string Pack { get; set; } = "soft";
+    public int Volume { get; set; } = 100;
+    /// <summary>File name inside &lt;data&gt;/sounds.</summary>
+    public string? CustomFile { get; set; }
+    /// <summary>Name the file had when it was uploaded.</summary>
+    public string? CustomName { get; set; }
 }
 
 public class LanBan
@@ -164,6 +191,8 @@ public static class SettingsService
         Current.Presets ??= [];
         Current.Lan ??= new LanSettings();
         Current.Lan.Bans ??= [];
+        Current.Sounds ??= new SoundSettings();
+        Current.Sounds.Events ??= [];
         Downloader.Concurrency = Current.ConcurrentDownloads;
     }
 

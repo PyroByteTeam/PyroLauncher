@@ -4,6 +4,7 @@ using Avalonia.Input;
 using Avalonia.Media;
 using Avalonia.Media.Imaging;
 using PyroLauncher.Core;
+using PyroLauncher.Desktop.Controls;
 using PyroLauncher.UI;
 using PyroLauncher.UI.ViewModels;
 
@@ -15,6 +16,7 @@ public partial class MainWindow : Window
 
     /// <summary>The state to go back to after being minimized or hidden (Normal, Maximized or FullScreen).</summary>
     public WindowState RestoreState { get; private set; } = WindowState.Normal;
+    private VideoPlayer? _video;
     /// <summary>The state to go back to when leaving fullscreen.</summary>
     private WindowState _beforeFullscreen = WindowState.Normal;
 
@@ -33,6 +35,7 @@ public partial class MainWindow : Window
     protected override void OnPropertyChanged(AvaloniaPropertyChangedEventArgs change)
     {
         base.OnPropertyChanged(change);
+        if (change.Property == IsVisibleProperty || change.Property == WindowStateProperty) PauseHiddenVideo();
         if (change.Property != WindowStateProperty) return;
         var state = change.GetNewValue<WindowState>();
         var old = change.GetOldValue<WindowState>();
@@ -75,11 +78,12 @@ public partial class MainWindow : Window
         if (WindowState == WindowState.FullScreen) ToggleFullscreen();
     }
 
-    /// <summary>Called by ThemeService: shows the theme's background image, or lets the desktop show through (acrylic).</summary>
-    public void SetBackdrop(Bitmap? image, bool desktopShowsThrough, Color background)
+    /// <summary>Called by ThemeService: shows the theme's background image or video, or lets the desktop show through (acrylic).</summary>
+    public void SetBackdrop(Bitmap? image, string? video, bool desktopShowsThrough, Color background)
     {
-        BackdropImage.Source = image;
-        BackdropImage.IsVisible = image != null;
+        SetVideo(video);
+        if (video == null) BackdropImage.Source = image;
+        BackdropImage.IsVisible = image != null || video != null;
         if (desktopShowsThrough)
         {
             TransparencyLevelHint = [WindowTransparencyLevel.AcrylicBlur, WindowTransparencyLevel.Blur, WindowTransparencyLevel.Transparent];
@@ -90,6 +94,46 @@ public partial class MainWindow : Window
             TransparencyLevelHint = [WindowTransparencyLevel.None];
             Background = new SolidColorBrush(background);
         }
+    }
+
+    /// <summary>Starts, replaces or stops the background video. Without FFmpeg nothing plays until it is downloaded.</summary>
+    private void SetVideo(string? path)
+    {
+        if (_video?.Path == path) return;
+        if (_video != null)
+        {
+            BackdropImage.Source = null;
+            _video.Dispose();
+            _video = null;
+        }
+        if (path == null || FFmpeg.Find() is not { } ffmpeg) return;
+        BackdropImage.Source = null;
+        try
+        {
+            _video = new VideoPlayer(ffmpeg, path, frame =>
+            {
+                BackdropImage.Source = frame;
+                BackdropImage.InvalidateVisual();
+            });
+            PauseHiddenVideo();
+        }
+        catch (Exception ex)
+        {
+            Log.Error($"Starting the background video {path} failed", ex);
+            Dialogs.Toast(L.T("Couldn't play the background video."), true);
+        }
+    }
+
+    /// <summary>No decoding while nobody can see it, e.g. minimized while the game runs.</summary>
+    private void PauseHiddenVideo()
+    {
+        if (_video != null) _video.Paused = !IsVisible || WindowState == WindowState.Minimized;
+    }
+
+    protected override void OnClosed(EventArgs e)
+    {
+        SetVideo(null);
+        base.OnClosed(e);
     }
 
     private void TitleBar_PointerPressed(object? sender, PointerPressedEventArgs e)

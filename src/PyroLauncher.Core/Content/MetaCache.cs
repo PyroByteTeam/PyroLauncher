@@ -76,6 +76,14 @@ public static class MetaCache
         Interlocked.Exchange(ref _dirty, 1);
     }
 
+    /// <summary>Called before cache/icons is cleared: drops the entries that point at an icon file, so those mods are scanned again.</summary>
+    public static void ForgetIcons()
+    {
+        foreach (var (key, entry) in Entries)
+            if (entry.IconHash != null && Entries.TryRemove(key, out _)) Interlocked.Exchange(ref _dirty, 1);
+        Flush();
+    }
+
     private static object? GetIcon(string hash) => Icons.GetOrAdd(hash, h =>
     {
         var path = Path.Combine(IconDir, h + ".png");

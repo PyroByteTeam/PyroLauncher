@@ -4,7 +4,7 @@ using Avalonia.Controls;
 namespace PyroLauncher.Desktop.Views.Demo;
 
 /// <summary>Non-interactive demo of the launcher used by onboarding. <see cref="Page"/> picks what it shows, e.g.
-/// "home", "instance-tabs", "instance-grid", "content-grid", "discover-grid", "discover-list", "servers-cards",
+/// "home", "instance-tabs", "instance-side", "content-grid", "discover-grid", "discover-list", "servers-cards",
 /// "servers-list", "profile", "presets", "downloads", "settings".</summary>
 public partial class DemoWindow : UserControl
 {

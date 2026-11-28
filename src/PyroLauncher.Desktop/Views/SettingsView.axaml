@@ -19,30 +19,92 @@
             <Setter Property="ToolTip.Placement" Value="Right"/>
             <Setter Property="ToolTip.ShowDelay" Value="150"/>
         </Style>
+        <!-- Labels and descriptions wrap instead of being cut off in narrow windows. -->
+        <Style Selector="TextBlock.faint"><Setter Property="TextWrapping" Value="Wrap"/></Style>
+        <Style Selector="TextBlock.muted"><Setter Property="TextWrapping" Value="Wrap"/></Style>
+        <Style Selector="TextBlock.rowTitle"><Setter Property="TextWrapping" Value="Wrap"/></Style>
     </UserControl.Styles>
 
-    <Grid Margin="36,0,20,0" RowDefinitions="Auto,Auto,*">
+    <Grid Margin="36,0,20,0" RowDefinitions="Auto,*">
         <StackPanel Margin="0,0,0,18">
             <TextBlock Classes="h1" Text="{l:T 'Settings'}"/>
             <TextBlock Classes="muted" Text="{l:T 'Changes are saved automatically.'}" Margin="0,4,0,0"/>
         </StackPanel>
 
-        <Border Grid.Row="1" BorderBrush="{StaticResource Line}" BorderThickness="0,0,0,1" Margin="0,0,16,18">
-            <StackPanel Orientation="Horizontal">
-                <RadioButton Classes="tab" Content="{l:T 'Launcher'}" Tag="{i:I E8B7}" GroupName="stab" IsChecked="{Binding Section, Converter={StaticResource Eq}, ConverterParameter=launcher}"/>
-                <RadioButton Classes="tab" Content="{l:T 'Appearance'}" Tag="{i:I E1C1}" GroupName="stab" IsChecked="{Binding Section, Converter={StaticResource Eq}, ConverterParameter=appearance}"/>
-                <RadioButton Classes="tab" Content="{l:T 'Themes'}" Tag="{i:I E790}" GroupName="stab" IsChecked="{Binding Section, Converter={StaticResource Eq}, ConverterParameter=themes}"/>
-                <RadioButton Classes="tab" Content="{l:T 'Minecraft (all instances)'}" Tag="{i:I E7FC}" GroupName="stab" IsChecked="{Binding Section, Converter={StaticResource Eq}, ConverterParameter=minecraft}"/>
-                <RadioButton Classes="tab" Content="{l:T 'Storage'}" Tag="{i:I EDA2}" GroupName="stab" IsChecked="{Binding Section, Converter={StaticResource Eq}, ConverterParameter=storage}"/>
-                <RadioButton Classes="tab" Content="{l:T 'About'}" Tag="{i:I E946}" GroupName="stab" IsChecked="{Binding Section, Converter={StaticResource Eq}, ConverterParameter=about}"/>
-            </StackPanel>
-        </Border>
+        <c:SectionShell Grid.Row="1">
+            <c:SectionMenu Selected="{Binding Section}" BarInset="16">
+                <c:SectionItem Key="launcher" Title="{l:T 'Launcher'}" Glyph="{i:I E8B7}" Group="{l:T 'General'}"/>
+                <c:SectionItem Key="appearance" Title="{l:T 'Appearance'}" Glyph="{i:I E1C1}" Group="{l:T 'General'}"/>
+                <c:SectionItem Key="themes" Title="{l:T 'Themes'}" Glyph="{i:I E790}" Group="{l:T 'General'}"/>
+                <c:SectionItem Key="sounds" Title="{l:T 'Sounds'}" Glyph="{i:I E767}" Group="{l:T 'General'}"/>
+                <c:SectionItem Key="minecraft" Title="{l:T 'Minecraft (all instances)'}" Glyph="{i:I E7FC}" Group="{l:T 'Game'}"/>
+                <c:SectionItem Key="storage" Title="{l:T 'Storage'}" Glyph="{i:I EDA2}" Group="{l:T 'System'}"/>
+                <c:SectionItem Key="about" Title="{l:T 'About'}" Glyph="{i:I E946}" Group="{l:T 'System'}"/>
+            </c:SectionMenu>
 
-        <ScrollViewer Grid.Row="2">
-            <!-- Up to 820px wide, narrower in small windows (never cropped), always left-aligned.
-                 The spacing is a Margin on the content: ScrollViewer Padding is not part of the scrollable extent. -->
+        <ScrollViewer>
+            <!-- The spacing is a Margin on the content: ScrollViewer Padding is not part of the scrollable extent. -->
             <Grid Margin="0,0,16,24">
-                <Grid.ColumnDefinitions><ColumnDefinition Width="*" MaxWidth="820"/></Grid.ColumnDefinitions>
+                <StackPanel Classes="section" IsVisible="{Binding Section, Converter={StaticResource Eq}, ConverterParameter=sounds}">
+                    <StackPanel DataContext="{Binding Sounds}">
+                        <TextBlock Classes="h2" Text="{l:T 'Sounds'}" Margin="0,0,0,4"/>
+                        <Border Classes="settingRow">
+                            <DockPanel>
+                                <ToggleSwitch DockPanel.Dock="Right" IsChecked="{Binding Enabled}" VerticalAlignment="Center"/>
+                                <StackPanel>
+                                    <TextBlock Classes="rowTitle" Text="{l:T 'Launcher sounds'}"/>
+                                    <TextBlock Classes="faint" Text="{l:T 'Short sounds for clicks, messages and game events.'}" Margin="0,3,16,0"/>
+                                </StackPanel>
+                            </DockPanel>
+                        </Border>
+                        <Border Classes="settingRow">
+                            <Grid ColumnDefinitions="*,300,56">
+                                <TextBlock Classes="rowTitle" Text="{l:T 'Master volume'}" VerticalAlignment="Center"/>
+                                <Slider Grid.Column="1" Minimum="0" Maximum="100" Value="{Binding MasterVolume}" VerticalAlignment="Center"/>
+                                <TextBlock Grid.Column="2" Text="{Binding MasterVolumeText}" HorizontalAlignment="Right" VerticalAlignment="Center"/>
+                            </Grid>
+                        </Border>
+                        <Border Classes="settingRow" BorderThickness="0">
+                            <DockPanel>
+                                <ComboBox DockPanel.Dock="Right" Width="180" ItemsSource="{Binding PackOptions}" SelectedItem="{Binding PackForAll}"
+                                          PlaceholderText="{l:T 'Mixed'}" VerticalAlignment="Center"/>
+                                <StackPanel VerticalAlignment="Center">
+                                    <TextBlock Classes="rowTitle" Text="{l:T 'Use one pack everywhere'}"/>
+                                    <TextBlock Classes="faint" Text="{l:T 'Sets every sound below to the same pack. Each one can still be changed on its own.'}" Margin="0,3,16,0"/>
+                                </StackPanel>
+                            </DockPanel>
+                        </Border>
+
+                        <ItemsControl ItemsSource="{Binding Events}" Margin="0,10,0,0">
+                            <ItemsControl.ItemTemplate>
+                                <DataTemplate>
+                                    <Border Classes="card" CornerRadius="10" Padding="16,12" Margin="0,0,0,8">
+                                        <StackPanel Spacing="8">
+                                            <StackPanel>
+                                                <TextBlock Classes="h3" Text="{Binding Title}"/>
+                                                <TextBlock Classes="faint" Text="{Binding Description}" Margin="0,2,0,0"/>
+                                            </StackPanel>
+                                            <Grid ColumnDefinitions="*,Auto,Auto,Auto">
+                                                <ComboBox ItemsSource="{Binding Options}" SelectedItem="{Binding Selected}" HorizontalAlignment="Stretch"/>
+                                                <Button Grid.Column="1" Classes="icon" Content="{i:I E768}" FontSize="{l:F 14}" Margin="6,0,0,0"
+                                                        ToolTip.Tip="{l:T 'Play'}" Command="{Binding PlayCommand}" l:Sfx.Silent="True"/>
+                                                <Button Grid.Column="2" Margin="6,0,0,0" Content="{l:T 'Upload…'}" ToolTip.Tip="{l:T 'Use your own MP3 or OGG file (the first 5 seconds are played)'}"
+                                                        Command="{Binding UploadCommand}"/>
+                                                <Button Grid.Column="3" Classes="icon" Content="{i:I E74D}" FontSize="{l:F 14}" Margin="6,0,0,0"
+                                                        ToolTip.Tip="{l:T 'Remove the uploaded file'}" Command="{Binding RemoveCustomCommand}" IsVisible="{Binding HasCustom}"/>
+                                            </Grid>
+                                            <Grid ColumnDefinitions="Auto,*,56">
+                                                <TextBlock Classes="muted" Text="{l:T 'Volume'}" VerticalAlignment="Center" Margin="0,0,14,0"/>
+                                                <Slider Grid.Column="1" Minimum="0" Maximum="100" Value="{Binding Volume}" VerticalAlignment="Center"/>
+                                                <TextBlock Grid.Column="2" Text="{Binding VolumeText}" HorizontalAlignment="Right" VerticalAlignment="Center"/>
+                                            </Grid>
+                                        </StackPanel>
+                                    </Border>
+                                </DataTemplate>
+                            </ItemsControl.ItemTemplate>
+                        </ItemsControl>
+                    </StackPanel>
+                </StackPanel>
                 <StackPanel Classes="section" IsVisible="{Binding Section, Converter={StaticResource Eq}, ConverterParameter=launcher}">
                     <TextBlock Classes="h2" Text="{l:T 'Services'}" Margin="0,0,0,4"/>
                     <Border Classes="settingRow">
@@ -67,7 +129,7 @@
                     </Border>
 
                     <TextBlock Classes="h2" Text="{l:T 'Java runtimes'}" Margin="0,28,0,2"/>
-                    <TextBlock Classes="muted" Text="{l:T 'Eclipse Temurin builds from Adoptium, downloaded automatically when an instance needs them.'}" Margin="0,0,0,10"/>
+                    <TextBlock Classes="muted" Text="{l:T 'Eclipse Temurin builds from Adoptium, downloaded automatically when an instance needs them.'}" Margin="0,0,0,10" TextWrapping="Wrap"/>
                     <ItemsControl ItemsSource="{Binding JavaRuntimes}">
                         <ItemsControl.ItemTemplate>
                             <DataTemplate>
@@ -247,6 +309,34 @@
                             </StackPanel>
                         </Border>
 
+                        <!-- Download cache: size, delete after install, delete now -->
+                        <TextBlock Classes="h2" Text="{l:T 'Downloaded files'}" Margin="0,28,0,2"/>
+                        <TextBlock Classes="muted" TextWrapping="Wrap" Margin="0,0,0,6"
+                                   Text="{l:T 'Kept so they don’t have to be downloaded again. With auto-delete on, they are removed once an install has finished.'}"/>
+                        <ItemsControl ItemsSource="{Binding CacheRows}">
+                            <ItemsControl.ItemTemplate>
+                                <DataTemplate>
+                                    <Border Classes="settingRow">
+                                        <DockPanel>
+                                            <StackPanel DockPanel.Dock="Right" Orientation="Horizontal" Spacing="12" VerticalAlignment="Center">
+                                                <ToggleSwitch IsChecked="{Binding AutoDelete}" OnContent="{l:T 'Auto-delete'}" OffContent="{l:T 'Auto-delete'}"
+                                                              ToolTip.Tip="{l:T 'Delete automatically after an install finishes'}" VerticalAlignment="Center"/>
+                                                <Button Content="{l:T 'Delete'}" IsEnabled="{Binding CanDelete}" VerticalAlignment="Center"
+                                                        Command="{Binding $parent[UserControl].DataContext.DeleteCacheCommand}" CommandParameter="{Binding}"/>
+                                            </StackPanel>
+                                            <StackPanel VerticalAlignment="Center" Margin="0,0,12,0">
+                                                <StackPanel Orientation="Horizontal" Spacing="10">
+                                                    <TextBlock Classes="rowTitle" Text="{Binding Title}"/>
+                                                    <Border Classes="badge"><TextBlock Classes="badgeText" Text="{Binding SizeText}" Foreground="{StaticResource Fg}"/></Border>
+                                                </StackPanel>
+                                                <TextBlock Classes="faint" Text="{Binding Description}" Margin="0,3,0,0" TextWrapping="Wrap"/>
+                                            </StackPanel>
+                                        </DockPanel>
+                                    </Border>
+                                </DataTemplate>
+                            </ItemsControl.ItemTemplate>
+                        </ItemsControl>
+
                         <!-- Locations -->
                         <TextBlock Classes="h2" Text="{l:T 'Locations'}" Margin="0,28,0,2"/>
                         <TextBlock Classes="muted" TextWrapping="Wrap" Margin="0,0,0,6"
@@ -423,8 +513,8 @@
                                     <Border Classes="settingRow">
                                         <Grid ColumnDefinitions="*,300,56">
                                             <StackPanel>
-                                                <TextBlock Classes="rowTitle" Text="{l:T 'Top menu size'}"/>
-                                                <TextBlock Classes="faint" Text="{l:T 'The tabs at the top of instance, server pack and settings pages.'}" Margin="0,3,16,0" TextWrapping="Wrap"/>
+                                                <TextBlock Classes="rowTitle" Text="{l:T 'Section menu size'}"/>
+                                                <TextBlock Classes="faint" Text="{l:T 'The section menu of instance, server pack and settings pages.'}" Margin="0,3,16,0" TextWrapping="Wrap"/>
                                             </StackPanel>
                                             <Slider Grid.Column="1" Minimum="80" Maximum="150" TickFrequency="5" IsSnapToTickEnabled="True" Value="{Binding TopMenuPercent}" VerticalAlignment="Center"/>
                                             <TextBlock Grid.Column="2" Text="{Binding TopMenuPercentText}" HorizontalAlignment="Right" VerticalAlignment="Center"/>
@@ -433,12 +523,13 @@
                                     <Border Classes="settingRow">
                                         <DockPanel>
                                             <StackPanel DockPanel.Dock="Right" Orientation="Horizontal" Spacing="6" VerticalAlignment="Center">
-                                                <Button Content="{l:T 'Choose image…'}" Command="{Binding ChooseBackgroundCommand}"/>
+                                                <Button Content="{l:T 'Download video player'}" Command="{Binding DownloadPlayerCommand}" IsVisible="{Binding NeedsVideoPlayer}" IsEnabled="{Binding !IsDownloadingPlayer}"/>
+                                                <Button Content="{l:T 'Choose file…'}" Command="{Binding ChooseBackgroundCommand}"/>
                                                 <Button Content="{l:T 'Remove'}" Command="{Binding RemoveBackgroundCommand}" IsVisible="{Binding HasBackground}"/>
                                             </StackPanel>
                                             <StackPanel>
-                                                <TextBlock Classes="rowTitle" Text="{l:T 'Background image'}"/>
-                                                <TextBlock Classes="faint" Text="{l:T 'Shown behind the whole window. PNG, JPEG, WebP, BMP or GIF.'}" Margin="0,3,16,0" TextWrapping="Wrap"/>
+                                                <TextBlock Classes="rowTitle" Text="{l:T 'Background image or video'}"/>
+                                                <TextBlock Classes="faint" Text="{l:T 'Shown behind the whole window. PNG, JPEG, WebP, BMP or GIF, or a muted looping video (MP4, WebM, MOV or MKV).'}" Margin="0,3,16,0" TextWrapping="Wrap"/>
                                             </StackPanel>
                                         </DockPanel>
                                     </Border>
@@ -446,7 +537,7 @@
                                         <Grid ColumnDefinitions="*,300,56">
                                             <StackPanel>
                                                 <TextBlock Classes="rowTitle" Text="{l:T 'Background transparency'}"/>
-                                                <TextBlock Classes="faint" Text="{l:T 'How much of the background image shows through. Without an image, the desktop shows through (blurred where supported).'}"
+                                                <TextBlock Classes="faint" Text="{l:T 'How much of the background shows through. Without one, the desktop shows through (blurred where supported).'}"
                                                            Margin="0,3,16,0" TextWrapping="Wrap"/>
                                             </StackPanel>
                                             <Slider Grid.Column="1" Minimum="0" Maximum="95" Value="{Binding TransparencyPercent}" VerticalAlignment="Center"/>
@@ -494,51 +585,55 @@
                     <Border Classes="settingRow">
                         <DockPanel>
                             <StackPanel DockPanel.Dock="Right" Orientation="Horizontal" VerticalAlignment="Center" Spacing="6">
-                                <RadioButton Classes="segment preview" Content="{l:T 'Top navigation'}" GroupName="menu"
-                                             IsChecked="{Binding InstanceMenuStyle, Converter={StaticResource Eq}, ConverterParameter=TopNavigation}">
+                                <RadioButton Classes="segment preview" Content="{l:T 'Top bar'}" GroupName="menu"
+                                             IsChecked="{Binding MenuStyle, Converter={StaticResource Eq}, ConverterParameter=TopBar}">
                                     <ToolTip.Tip>
                                         <StackPanel>
-                                            <TextBlock Text="{l:T 'Top navigation'}" FontWeight="SemiBold" Margin="0,0,0,6"/>
+                                            <TextBlock Text="{l:T 'Top bar'}" FontWeight="SemiBold" Margin="0,0,0,6"/>
                                             <Border Classes="mockFrame">
                                                 <StackPanel>
                                                     <Border Classes="mockBar hi" Width="90" Height="8"/>
-                                                    <StackPanel Orientation="Horizontal" Margin="0,10,0,0" Spacing="8">
-                                                        <Border Classes="mockBar hi" Width="24"/><Border Classes="mockBar" Width="34"/><Border Classes="mockBar" Width="24"/><Border Classes="mockBar" Width="30"/>
-                                                    </StackPanel>
-                                                    <Border Height="1" Background="#FF2E2E2E" Margin="0,6,0,8"/>
+                                                    <Border Classes="mockCard" Margin="0,10,0,8" Padding="5">
+                                                        <StackPanel Orientation="Horizontal" Spacing="16">
+                                                            <Border Classes="mockBar hi" Width="44" Height="12"/>
+                                                            <Border Classes="mockBar" Width="12" Height="12"/><Border Classes="mockBar" Width="12" Height="12"/>
+                                                            <Border Classes="mockBar" Width="12" Height="12"/><Border Classes="mockBar" Width="12" Height="12"/>
+                                                        </StackPanel>
+                                                    </Border>
                                                     <Border Classes="mockCard" Height="16" Margin="0,0,0,5"/><Border Classes="mockCard" Height="16" Margin="0,0,0,5"/><Border Classes="mockCard" Height="16" Margin="0,0,0,5"/><Border Classes="mockCard" Height="16" Margin="0"/>
                                                 </StackPanel>
                                             </Border>
-                                            <TextBlock Classes="faint" Text="{l:T 'Sections are tabs across the top of the instance page.'}" Margin="0,6,0,0" Width="236" TextWrapping="Wrap"/>
+                                            <TextBlock Classes="faint" Text="{l:T 'A bar across the top; in narrow windows unselected sections shrink to icons.'}" Margin="0,6,0,0" Width="236" TextWrapping="Wrap"/>
                                         </StackPanel>
                                     </ToolTip.Tip>
                                 </RadioButton>
-                                <RadioButton Classes="segment preview" Content="{l:T 'Grid'}" GroupName="menu"
-                                             IsChecked="{Binding InstanceMenuStyle, Converter={StaticResource Eq}, ConverterParameter=Grid}">
+                                <RadioButton Classes="segment preview" Content="{l:T 'Side list'}" GroupName="menu"
+                                             IsChecked="{Binding MenuStyle, Converter={StaticResource Eq}, ConverterParameter=SideList}">
                                     <ToolTip.Tip>
                                         <StackPanel>
-                                            <TextBlock Text="{l:T 'Grid'}" FontWeight="SemiBold" Margin="0,0,0,6"/>
+                                            <TextBlock Text="{l:T 'Side list'}" FontWeight="SemiBold" Margin="0,0,0,6"/>
                                             <Border Classes="mockFrame">
                                                 <StackPanel>
                                                     <Border Classes="mockBar hi" Width="90" Height="8" Margin="0,0,0,10"/>
-                                                    <UniformGrid Columns="3" Rows="2" Height="104">
-                                                        <Border Classes="mockCard"><Border Classes="mockBar hi" Width="30" Margin="5" VerticalAlignment="Top"/></Border>
-                                                        <Border Classes="mockCard"><Border Classes="mockBar hi" Width="36" Margin="5" VerticalAlignment="Top"/></Border>
-                                                        <Border Classes="mockCard"><Border Classes="mockBar hi" Width="26" Margin="5" VerticalAlignment="Top"/></Border>
-                                                        <Border Classes="mockCard"><Border Classes="mockBar hi" Width="32" Margin="5" VerticalAlignment="Top"/></Border>
-                                                        <Border Classes="mockCard"><Border Classes="mockBar hi" Width="24" Margin="5" VerticalAlignment="Top"/></Border>
-                                                        <Border Classes="mockCard"><Border Classes="mockBar hi" Width="28" Margin="5" VerticalAlignment="Top"/></Border>
-                                                    </UniformGrid>
+                                                    <Grid ColumnDefinitions="58,*">
+                                                        <StackPanel Spacing="9" Margin="0,2,0,0">
+                                                            <Border Classes="mockBar hi" Width="44"/><Border Classes="mockBar" Width="38"/><Border Classes="mockBar" Width="46"/>
+                                                            <Border Classes="mockBar" Width="30"/><Border Classes="mockBar" Width="40"/><Border Classes="mockBar" Width="34"/>
+                                                        </StackPanel>
+                                                        <StackPanel Grid.Column="1" Margin="8,0,0,0">
+                                                            <Border Classes="mockCard" Height="22" Margin="0,0,0,5"/><Border Classes="mockCard" Height="22" Margin="0,0,0,5"/><Border Classes="mockCard" Height="22" Margin="0,0,0,5"/><Border Classes="mockCard" Height="22" Margin="0"/>
+                                                        </StackPanel>
+                                                    </Grid>
                                                 </StackPanel>
                                             </Border>
-                                            <TextBlock Classes="faint" Text="{l:T 'An overview of section cards; drag them to rearrange.'}" Margin="0,6,0,0" Width="236" TextWrapping="Wrap"/>
+                                            <TextBlock Classes="faint" Text="{l:T 'A list of sections with names beside the content.'}" Margin="0,6,0,0" Width="236" TextWrapping="Wrap"/>
                                         </StackPanel>
                                     </ToolTip.Tip>
                                 </RadioButton>
                             </StackPanel>
                             <StackPanel>
-                                <TextBlock Classes="rowTitle" Text="{l:T 'Instance menu'}"/>
-                                <TextBlock Classes="faint" Text="{l:T 'Tabs across the top, or an overview grid of section cards you can drag to rearrange.'}" Margin="0,3,16,0" TextWrapping="Wrap"/>
+                                <TextBlock Classes="rowTitle" Text="{l:T 'Section menu'}"/>
+                                <TextBlock Classes="faint" Text="{l:T 'How the sections of settings, instance and server pack pages are switched.'}" Margin="0,3,16,0" TextWrapping="Wrap"/>
                             </StackPanel>
                         </DockPanel>
                     </Border>
@@ -828,18 +923,20 @@
                         <DockPanel><TextBlock DockPanel.Dock="Right" Text="{Binding RuntimeText}" Foreground="{StaticResource Fg2}"/><TextBlock Classes="rowTitle" Text="{l:T 'Runtime'}"/></DockPanel>
                     </Border>
                     <Border Classes="settingRow">
-                        <DockPanel><TextBlock DockPanel.Dock="Right" Text="{Binding DataFolder}" Foreground="{StaticResource Fg2}" TextTrimming="CharacterEllipsis" MaxWidth="520"/><TextBlock Classes="rowTitle" Text="{l:T 'Data folder'}"/></DockPanel>
+                        <Grid ColumnDefinitions="Auto,*"><TextBlock Classes="rowTitle" Text="{l:T 'Data folder'}"/><TextBlock Grid.Column="1" Text="{Binding DataFolder}" Foreground="{StaticResource Fg2}" TextTrimming="CharacterEllipsis" HorizontalAlignment="Right" Margin="16,0,0,0"/></Grid>
                     </Border>
                     <Border Classes="settingRow" BorderThickness="0">
                         <StackPanel>
                             <TextBlock Classes="rowTitle" Text="{l:T 'Thanks to'}"/>
                             <TextBlock Classes="faint" Text="{l:T 'Modrinth and CurseForge for their APIs, Adoptium for Java builds, Fabric, Forge and NeoForge for the mod loaders.'}" TextWrapping="Wrap" Margin="0,3,0,0"/>
                             <TextBlock Classes="faint" Text="{l:T 'Icons: Lucide (ISC license).'}" TextWrapping="Wrap" Margin="0,3,0,0"/>
+                            <TextBlock Classes="faint" Text="{l:T 'Audio decoding: NLayer and NVorbis (MIT license).'}" TextWrapping="Wrap" Margin="0,3,0,0"/>
                             <TextBlock Classes="faint" Text="{l:T 'Not an official Minecraft product. Not approved by or associated with Mojang or Microsoft.'}" TextWrapping="Wrap" Margin="0,8,0,0"/>
                         </StackPanel>
                     </Border>
                 </StackPanel>
             </Grid>
         </ScrollViewer>
+        </c:SectionShell>
     </Grid>
 </UserControl>

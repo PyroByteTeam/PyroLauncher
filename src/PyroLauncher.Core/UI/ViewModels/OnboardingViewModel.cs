@@ -173,11 +173,11 @@ public partial class OnboardingViewModel : ObservableObject
     {
         Questions =
         [
-            new("instance-tabs", "instance-grid", L.T("How should an instance page be organised?"),
-                L.T("Top navigation"), L.T("Sections are tabs across the top of the instance page."),
-                L.T("Grid"), L.T("An overview of section cards; drag them to rearrange."),
-                S.InstanceMenuStyle == InstanceMenuStyle.TopNavigation,
-                a => S.InstanceMenuStyle = a ? InstanceMenuStyle.TopNavigation : InstanceMenuStyle.Grid),
+            new("instance-tabs", "instance-side", L.T("How should page sections be switched?"),
+                L.T("Top bar"), L.T("A bar across the top; in narrow windows unselected sections shrink to icons."),
+                L.T("Side list"), L.T("A list of sections with names beside the content."),
+                S.MenuStyle == SectionMenuStyle.TopBar,
+                a => S.MenuStyle = a ? SectionMenuStyle.TopBar : SectionMenuStyle.SideList),
             new("content-list", "content-grid", L.T("How should mods and packs of an instance be listed?"),
                 L.T("List"), L.T("Compact rows: more items on screen, easy to scan."),
                 L.T("Grid"), L.T("Cards with bigger icons."),

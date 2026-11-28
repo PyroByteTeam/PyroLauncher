@@ -124,6 +124,7 @@ public static class JavaManager
         var fileName = pkg.Str("name") ?? $"java{major}.zip";
         var checksum = pkg.Str("checksum");
         var zipPath = Path.Combine(AppPaths.Cache, "java", fileName);
+        using var cached = DownloadCache.Use(CacheKind.Installers, zipPath);
 
         var dlProgress = new Progress<(long done, long total)>(p =>
             progress?.Report(new TaskProgress(L.F("Downloading Java {0}… {1} MB", major, p.done / 1048576), p.total > 0 ? (double)p.done / p.total : -1)));

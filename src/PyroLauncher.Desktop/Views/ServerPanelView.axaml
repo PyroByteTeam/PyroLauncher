@@ -26,14 +26,14 @@
                 <StackPanel>
                     <TextBlock Classes="overline" Text="{l:T 'CPU'}"/>
                     <TextBlock Classes="statValue" Text="{Binding Pack.CpuText}"/>
-                    <ProgressBar Margin="0,8,0,0" Maximum="100" Value="{Binding Pack.CpuPercent}"/>
+                    <ProgressBar Margin="0,8,0,0" MinWidth="0" Maximum="100" Value="{Binding Pack.CpuPercent}"/>
                 </StackPanel>
             </Border>
             <Border Grid.Column="1" Classes="stat">
                 <StackPanel>
                     <TextBlock Classes="overline" Text="{l:T 'MEMORY'}"/>
                     <TextBlock Classes="statValue"><Run Text="{Binding Pack.MemoryUsageText}"/><Run Text=" / " Foreground="{StaticResource Fg3}"/><Run Text="{Binding Pack.MemoryText}" Foreground="{StaticResource Fg3}"/></TextBlock>
-                    <ProgressBar Margin="0,8,0,0" Maximum="1" Value="{Binding Pack.MemoryUsageFraction}"/>
+                    <ProgressBar Margin="0,8,0,0" MinWidth="0" Maximum="1" Value="{Binding Pack.MemoryUsageFraction}"/>
                 </StackPanel>
             </Border>
             <Border Grid.Column="2" Classes="stat">

@@ -52,6 +52,8 @@ public static class LaunchService
             inst.Save();
             inst.Refresh();
 
+            SoundService.Play(SoundKind.Launch);
+
             var behavior = SettingsService.Current.OnLaunch;
             if (behavior == LaunchBehavior.Minimize) Ui.Platform.MainWindow(WindowAction.Minimize);
             else if (behavior == LaunchBehavior.Close) Ui.Platform.MainWindow(WindowAction.Hide);
@@ -121,6 +123,7 @@ public static class LaunchService
             inst.AppendLog($"[PyroLauncher] Installing {inst.Name} ({inst.VersionText})");
             await GameLauncher.InstallAsync(inst, progress, cts.Token);
             inst.AppendLog("[PyroLauncher] Install finished");
+            DownloadCache.InstallFinished();
             Dialogs.Toast(L.F("{0} is installed and ready to play", inst.Name));
             Notifications.Notify(L.T("Instance installed"), L.F("{0} is installed and ready to play", inst.Name), NotifyKind.Instance);
         }

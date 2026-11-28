@@ -2,18 +2,20 @@
              xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
              xmlns:l="clr-namespace:PyroLauncher.Desktop"
              xmlns:i="clr-namespace:PyroLauncher.Desktop"
+             xmlns:c="clr-namespace:PyroLauncher.Desktop.Controls"
              x:Class="PyroLauncher.Desktop.Views.Demo.DemoSettings">
     <StackPanel Margin="36,0,28,0">
         <TextBlock Classes="h1" Text="{l:T 'Settings'}"/>
         <TextBlock Classes="muted" Text="{l:T 'Changes are saved automatically.'}" Margin="0,4,0,18"/>
-        <Border BorderBrush="{StaticResource Line}" BorderThickness="0,0,0,1" Margin="0,0,0,18">
-            <StackPanel Orientation="Horizontal">
-                <RadioButton Classes="tab" Content="{l:T 'Launcher'}" Tag="{i:I E8B7}"/>
-                <RadioButton Classes="tab" Content="{l:T 'Appearance'}" Tag="{i:I E790}" IsChecked="True"/>
-                <RadioButton Classes="tab" Content="{l:T 'Minecraft (all instances)'}" Tag="{i:I E7FC}"/>
-                <RadioButton Classes="tab" Content="{l:T 'About'}" Tag="{i:I E946}"/>
-            </StackPanel>
-        </Border>
+        <c:SectionShell>
+        <c:SectionMenu Selected="appearance">
+            <c:SectionItem Key="launcher" Title="{l:T 'Launcher'}" Glyph="{i:I E8B7}" Group="{l:T 'General'}"/>
+            <c:SectionItem Key="appearance" Title="{l:T 'Appearance'}" Glyph="{i:I E1C1}" Group="{l:T 'General'}"/>
+            <c:SectionItem Key="sounds" Title="{l:T 'Sounds'}" Glyph="{i:I E767}" Group="{l:T 'General'}"/>
+            <c:SectionItem Key="minecraft" Title="{l:T 'Minecraft (all instances)'}" Glyph="{i:I E7FC}" Group="{l:T 'Game'}"/>
+            <c:SectionItem Key="about" Title="{l:T 'About'}" Glyph="{i:I E946}" Group="{l:T 'System'}"/>
+        </c:SectionMenu>
+        <StackPanel>
         <TextBlock Classes="h2" Text="{l:T 'Theme'}" Margin="0,0,0,10"/>
         <StackPanel Orientation="Horizontal" Spacing="10">
             <Border Classes="card" Width="130" Height="70" BorderBrush="{StaticResource Accent}" BorderThickness="2"><Ellipse Width="16" Height="16" Fill="{StaticResource Accent}" HorizontalAlignment="Right" VerticalAlignment="Bottom" Margin="10"/></Border>
@@ -39,5 +41,7 @@
                 <TextBlock FontWeight="SemiBold" Text="{l:T 'Separate game console window'}" VerticalAlignment="Center"/>
             </DockPanel>
         </Border>
+        </StackPanel>
+        </c:SectionShell>
     </StackPanel>
 </UserControl>

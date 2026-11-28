@@ -17,6 +17,7 @@ public partial class App : Application
     {
         Ui.Platform = new AvaloniaPlatform();
         Controls.AnimatedBitmap.Install();
+        Sfx.Install();
         AppPaths.Ensure();
         Log.Info($"PyroLauncher {Http.AppVersion} starting on {System.Runtime.InteropServices.RuntimeInformation.OSDescription}");
 
