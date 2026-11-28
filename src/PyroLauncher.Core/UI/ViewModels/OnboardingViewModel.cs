@@ -11,6 +11,14 @@ public partial class LanguageChoice(string value, string label) : ObservableObje
     [ObservableProperty] private bool _isSelected;
 }
 
+/// <summary>A built-in sound pack offered on the sounds step.</summary>
+public partial class SoundPackChoice(string id, string name) : ObservableObject
+{
+    public string Id { get; } = id;
+    public string Name { get; } = name;
+    [ObservableProperty] private bool _isSelected;
+}
+
 /// <summary>One page of the welcome tour. Glyph is a Segoe Fluent code point (shown with the Icon converter).</summary>
 public record TourSlide(string Glyph, string Title, string Text, string DemoPage);
 
@@ -31,14 +39,14 @@ public partial class LayoutQuestion(string demoA, string demoB, string title, st
     public void Apply() => apply(IsA);
 }
 
-/// <summary>First-run welcome: language → short tour of the pages (skippable after 10 s) → layout preferences.</summary>
+/// <summary>First-run welcome: language → short tour of the pages (skippable after 10 s) → layout preferences → theme → sounds.</summary>
 public partial class OnboardingViewModel : ObservableObject
 {
     private const int SkipDelaySeconds = 10;
     private static LauncherSettings S => SettingsService.Current;
     private readonly DispatcherTimer _skipTimer;
 
-    /// <summary>"language", "tour", "layout" or "done".</summary>
+    /// <summary>"language", "tour", "layout", "theme", "sounds" or "done".</summary>
     [ObservableProperty] private string _step = "language";
 
     public OnboardingViewModel()
@@ -51,17 +59,22 @@ public partial class OnboardingViewModel : ObservableObject
         };
     }
 
-    public int StepNumber => Step switch { "language" => 1, "tour" => 2, _ => 3 };
+    public int StepNumber => Step switch { "language" => 1, "tour" => 2, "layout" => 3, "theme" => 4, _ => 5 };
     public bool ReachedTour => StepNumber >= 2;
     public bool ReachedLayout => StepNumber >= 3;
+    public bool ReachedTheme => StepNumber >= 4;
+    public bool ReachedSounds => StepNumber >= 5;
 
     partial void OnStepChanged(string value)
     {
         OnPropertyChanged(nameof(StepNumber));
         OnPropertyChanged(nameof(ReachedTour));
         OnPropertyChanged(nameof(ReachedLayout));
+        OnPropertyChanged(nameof(ReachedTheme));
+        OnPropertyChanged(nameof(ReachedSounds));
         if (value == "tour") StartTour();
         if (value == "layout") StartLayout();
+        if (value == "sounds") IsPickingPack = false;
     }
 
     // ---------- Language ----------
@@ -127,7 +140,8 @@ public partial class OnboardingViewModel : ObservableObject
             new("", L.T("Profile"), L.T("Sign in with your Microsoft account, then change your skin and cape. Use the button at the bottom of the sidebar to switch accounts."), "profile"),
             new("", L.T("Presets"), L.T("Save a set of mods as a preset and apply it to any instance, so your favourite mods are one click away."), "presets"),
             new("", L.T("Downloads"), L.T("Everything the launcher downloads shows up here. A progress pill also appears at the top of the window while something is downloading."), "downloads"),
-            new("", L.T("Settings"), L.T("Java, memory, language and themes. You can make your own themes with colors, font size and a background image. Everything you choose next can be changed here later."), "settings"),
+            new("", L.T("LAN"), L.T("Play with friends over the internet as if you were on the same network: host a lobby or join one with an invite code. It stays off until you turn it on."), "lan"),
+            new("", L.T("Settings"), L.T("Java, memory, language, themes and sounds. You can make your own themes with colors, font size and a background image. Everything you choose next can be changed here later."), "settings"),
         ];
         SlideIndex = 0;
         SkipCountdown = SkipDelaySeconds;
@@ -180,7 +194,7 @@ public partial class OnboardingViewModel : ObservableObject
                 a => S.MenuStyle = a ? SectionMenuStyle.TopBar : SectionMenuStyle.SideList),
             new("content-list", "content-grid", L.T("How should mods and packs of an instance be listed?"),
                 L.T("List"), L.T("Compact rows: more items on screen, easy to scan."),
-                L.T("Grid"), L.T("Cards with bigger icons."),
+                L.T("Grid"), L.T("Compact icon tiles (or two letters when there's no icon)."),
                 S.ContentListStyle == ContentListStyle.List,
                 a => S.ContentListStyle = a ? ContentListStyle.List : ContentListStyle.Grid),
             new("discover-list", "discover-grid", L.T("How should Discover show search results?"),
@@ -205,12 +219,76 @@ public partial class OnboardingViewModel : ObservableObject
         q.Apply();
         SettingsService.NotifyAppearance();
         if (QuestionIndex < Questions.Count - 1) QuestionIndex++;
-        else Step = "done";
+        else Step = "theme";
     }
 
     [RelayCommand] private void PreviousQuestion() { if (CanGoBackQuestion) QuestionIndex--; }
 
     [RelayCommand] private void BackToLayout() { Step = "layout"; QuestionIndex = Questions.Count - 1; }
+
+    // ---------- Theme ----------
+
+    public List<LauncherTheme> ThemeOptions { get; } = ThemeManager.Themes.Where(t => t.IsBuiltIn).ToList();
+
+    /// <summary>Applies at once, so the welcome screens themselves preview the theme.</summary>
+    [RelayCommand] private void ChooseTheme(LauncherTheme theme) => ThemeManager.Switch(theme);
+
+    [RelayCommand] private void ContinueFromTheme() => Step = "sounds";
+
+    // ---------- Sounds ----------
+
+    /// <summary>False while asking whether to have sounds, true while picking the pack.</summary>
+    [ObservableProperty] private bool _isPickingPack;
+    [ObservableProperty][NotifyPropertyChangedFor(nameof(HasPack))] private SoundPackChoice? _selectedPack;
+
+    public bool HasPack => SelectedPack != null;
+
+    public List<SoundPackChoice> PackOptions { get; } = SoundService.Packs.Select(p => new SoundPackChoice(p.Id, L.T(p.Name))).ToList();
+
+    [RelayCommand] private void WantSounds() => IsPickingPack = true;
+
+    /// <summary>"No" to the question, and "Cancel" while picking a pack.</summary>
+    [RelayCommand]
+    private void DeclineSounds()
+    {
+        S.Sounds.Enabled = false;
+        SettingsService.Save();
+        SelectPack(null);
+        Step = "done";
+    }
+
+    /// <summary>Selects a pack and lets the user hear it; nothing is saved until it is confirmed.</summary>
+    [RelayCommand]
+    private void ChoosePack(SoundPackChoice pack)
+    {
+        SelectPack(pack);
+        SoundService.PreviewPack(pack.Id, SoundKind.Success);
+    }
+
+    private void SelectPack(SoundPackChoice? pack)
+    {
+        foreach (var o in PackOptions) o.IsSelected = o == pack;
+        SelectedPack = pack;
+    }
+
+    [RelayCommand]
+    private void ConfirmPack()
+    {
+        if (SelectedPack is not { } pack) return;
+        foreach (var kind in Enum.GetValues<SoundKind>()) SoundService.Choice(kind).Pack = pack.Id;
+        S.Sounds.Enabled = true;
+        SettingsService.Save();
+        Step = "done";
+    }
+
+    [RelayCommand]
+    private void BackFromSounds()
+    {
+        if (IsPickingPack) IsPickingPack = false;
+        else Step = "theme";
+    }
+
+    [RelayCommand] private void BackToSounds() => Step = "sounds";
 
     // ---------- Done ----------
 

@@ -3,41 +3,44 @@
              xmlns:l="clr-namespace:PyroLauncher.Desktop"
              x:Class="PyroLauncher.Desktop.Views.Demo.DemoProfile">
     <StackPanel Margin="36,0,28,0">
-        <TextBlock Classes="h1" Text="{l:T 'Profile'}" Margin="0,0,0,20"/>
-        <Grid ColumnDefinitions="300,*">
-            <Border Classes="card" Height="440" Padding="20">
-                <Grid RowDefinitions="Auto,*">
+        <TextBlock Classes="h1" Text="{l:T 'Profile'}"/>
+        <TextBlock Classes="muted" Text="{l:T 'Switch accounts, preview your skin and change capes.'}" Margin="0,4,0,20"/>
+        <Grid ColumnDefinitions="230,20,*,20,230" Height="460">
+            <StackPanel>
+                <TextBlock Classes="overline" Text="{l:T 'ACCOUNTS'}" Margin="2,0,0,10"/>
+                <Border Classes="card" Padding="10,9" BorderBrush="{StaticResource Fg}" Margin="0,0,0,14">
                     <StackPanel Orientation="Horizontal" Spacing="10">
-                        <Border Width="40" Height="40" CornerRadius="8" Background="#FF6E4E37"/>
+                        <Border Width="34" Height="34" CornerRadius="7" Background="#FF6E4E37"/>
                         <StackPanel VerticalAlignment="Center"><TextBlock Text="Steve" FontWeight="SemiBold"/><TextBlock Classes="faint" Text="Microsoft"/></StackPanel>
                     </StackPanel>
-                    <!-- simple blocky player -->
-                    <StackPanel Grid.Row="1" HorizontalAlignment="Center" VerticalAlignment="Center">
-                        <Border Width="64" Height="64" Background="#FF6E4E37" HorizontalAlignment="Center"/>
-                        <StackPanel Orientation="Horizontal" HorizontalAlignment="Center">
-                            <Border Width="32" Height="96" Background="#FF2FA3A3"/><Border Width="64" Height="96" Background="#FF33B3B3"/><Border Width="32" Height="96" Background="#FF2FA3A3"/>
-                        </StackPanel>
-                        <StackPanel Orientation="Horizontal" HorizontalAlignment="Center">
-                            <Border Width="32" Height="96" Background="#FF3B3B9A"/><Border Width="32" Height="96" Background="#FF34348A"/>
-                        </StackPanel>
+                </Border>
+                <Button Content="{l:T 'Sign in with Microsoft'}" HorizontalAlignment="Stretch" HorizontalContentAlignment="Center"/>
+            </StackPanel>
+            <Border Grid.Column="2" Classes="card">
+                <!-- simple blocky player -->
+                <StackPanel HorizontalAlignment="Center" VerticalAlignment="Center">
+                    <Border Width="64" Height="64" Background="#FF6E4E37" HorizontalAlignment="Center"/>
+                    <StackPanel Orientation="Horizontal" HorizontalAlignment="Center">
+                        <Border Width="32" Height="96" Background="#FF2FA3A3"/><Border Width="64" Height="96" Background="#FF33B3B3"/><Border Width="32" Height="96" Background="#FF2FA3A3"/>
                     </StackPanel>
-                </Grid>
+                    <StackPanel Orientation="Horizontal" HorizontalAlignment="Center">
+                        <Border Width="32" Height="96" Background="#FF3B3B9A"/><Border Width="32" Height="96" Background="#FF34348A"/>
+                    </StackPanel>
+                </StackPanel>
             </Border>
-            <StackPanel Grid.Column="1" Margin="20,0,0,0">
-                <DockPanel Margin="0,0,0,12">
-                    <Button DockPanel.Dock="Right" Classes="primary" Content="{l:T 'Upload skin'}"/>
-                    <TextBlock Classes="h2" Text="{l:T 'Skins'}" VerticalAlignment="Center"/>
-                </DockPanel>
-                <UniformGrid Columns="4">
-                    <Border Classes="card" Height="150" Margin="0,0,10,10" BorderBrush="{StaticResource Accent}" BorderThickness="2"><Border Width="34" Height="90" Background="#FF33B3B3" VerticalAlignment="Center"/></Border>
-                    <Border Classes="card" Height="150" Margin="0,0,10,10"><Border Width="34" Height="90" Background="#FFB34A4A" VerticalAlignment="Center"/></Border>
-                    <Border Classes="card" Height="150" Margin="0,0,10,10"><Border Width="34" Height="90" Background="#FF4A8A4A" VerticalAlignment="Center"/></Border>
-                    <Border Classes="card" Height="150" Margin="0,0,10,10"><Border Width="34" Height="90" Background="#FF8A7A4A" VerticalAlignment="Center"/></Border>
-                </UniformGrid>
-                <TextBlock Classes="h2" Text="{l:T 'Capes'}" Margin="0,14,0,12"/>
-                <StackPanel Orientation="Horizontal" Spacing="10">
-                    <Border Classes="card" Width="70" Height="100"><Border Width="34" Height="56" Background="#FFB03E3E"/></Border>
-                    <Border Classes="card" Width="70" Height="100"><Border Width="34" Height="56" Background="#FF3E6FB0"/></Border>
+            <StackPanel Grid.Column="4">
+                <TextBlock Classes="overline" Text="{l:T 'SKIN'}" Margin="2,0,0,10"/>
+                <Button Content="{l:T 'Choose skin file…'}" HorizontalAlignment="Stretch" HorizontalContentAlignment="Center"/>
+                <TextBlock Classes="overline" Text="{l:T 'MY SKINS'}" Margin="2,22,0,10"/>
+                <StackPanel Orientation="Horizontal" Spacing="8">
+                    <Border Classes="card" Width="68" Height="92" BorderBrush="{StaticResource Accent}"><Border Width="28" Height="60" Background="#FF33B3B3"/></Border>
+                    <Border Classes="card" Width="68" Height="92"><Border Width="28" Height="60" Background="#FFB34A4A"/></Border>
+                    <Border Classes="card" Width="68" Height="92"><Border Width="28" Height="60" Background="#FF4A8A4A"/></Border>
+                </StackPanel>
+                <TextBlock Classes="overline" Text="{l:T 'CAPES'}" Margin="2,22,0,10"/>
+                <StackPanel Orientation="Horizontal" Spacing="8">
+                    <Border Classes="card" Width="68" Height="92"><Border Width="28" Height="46" Background="#FFB03E3E"/></Border>
+                    <Border Classes="card" Width="68" Height="92"><Border Width="28" Height="46" Background="#FF3E6FB0"/></Border>
                 </StackPanel>
             </StackPanel>
         </Grid>

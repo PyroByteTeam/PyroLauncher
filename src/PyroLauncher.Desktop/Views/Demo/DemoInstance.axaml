@@ -30,6 +30,7 @@
                 <c:SectionItem Key="resourcepacks" Title="{l:T 'Resource Packs'}" Glyph="{i:I E790}" Group="{l:T 'Content'}"/>
                 <c:SectionItem Key="shaders" Title="{l:T 'Shaders'}" Glyph="{i:I E706}" Group="{l:T 'Content'}"/>
                 <c:SectionItem Key="screenshots" Title="{l:T 'Screenshots'}" Glyph="{i:I EB9F}" Group="{l:T 'World'}"/>
+                <c:SectionItem Key="servers" Title="{l:T 'Servers'}" Glyph="{i:I E774}" Group="{l:T 'World'}"/>
                 <c:SectionItem Key="logs" Title="{l:T 'Logs'}" Glyph="{i:I E9D9}" Group="{l:T 'Manage'}"/>
                 <c:SectionItem Key="settings" Title="{l:T 'Settings'}" Glyph="{i:I E713}" Group="{l:T 'Manage'}"/>
             </c:SectionMenu>
@@ -68,18 +69,20 @@
                 <ItemsControl.ItemsPanel><ItemsPanelTemplate><WrapPanel/></ItemsPanelTemplate></ItemsControl.ItemsPanel>
                 <ItemsControl.ItemTemplate>
                     <DataTemplate>
-                        <Border Classes="card" Width="208" Padding="14" Margin="0,0,10,10">
-                            <StackPanel>
-                                <DockPanel>
-                                    <ToggleSwitch DockPanel.Dock="Right" IsChecked="{Binding On}" VerticalAlignment="Top"/>
-                                    <Border Width="52" Height="52" CornerRadius="10" Background="{Binding Tint}" HorizontalAlignment="Left">
-                                        <TextBlock Text="{Binding Initial}" FontSize="{l:F 22}" FontWeight="Bold" Foreground="#99FFFFFF" HorizontalAlignment="Center" VerticalAlignment="Center"/>
+                        <!-- Same compact tile as the real mod grid -->
+                        <Border Classes="card" Width="96" Height="108" CornerRadius="10" Margin="0,0,8,8">
+                            <Grid>
+                                <StackPanel Margin="6,10,6,6">
+                                    <Border Width="52" Height="52" CornerRadius="10" Background="{Binding Tint}" HorizontalAlignment="Center">
+                                        <TextBlock Text="{Binding Initial}" FontSize="{l:F 18}" FontWeight="Bold" Foreground="#99FFFFFF" HorizontalAlignment="Center" VerticalAlignment="Center"/>
                                     </Border>
-                                </DockPanel>
-                                <TextBlock Text="{Binding Name}" FontWeight="SemiBold" Margin="0,10,0,0" TextTrimming="CharacterEllipsis"/>
-                                <TextBlock Classes="faint" Text="{Binding Sub}"/>
-                                <Border Classes="badge" HorizontalAlignment="Left" Margin="0,8,0,0"><TextBlock Classes="badgeText" Text="{Binding Extra}"/></Border>
-                            </StackPanel>
+                                    <TextBlock Text="{Binding Name}" FontSize="{l:F 12.5}" Margin="0,7,0,0" TextAlignment="Center" TextWrapping="Wrap" TextTrimming="CharacterEllipsis" MaxHeight="30"/>
+                                </StackPanel>
+                                <Ellipse Width="8" Height="8" Fill="{StaticResource Accent}" HorizontalAlignment="Right" VerticalAlignment="Bottom" Margin="0,0,7,34" IsVisible="{Binding Highlight}"/>
+                                <Border Classes="badge" HorizontalAlignment="Right" VerticalAlignment="Top" Margin="5" Padding="4,0" IsVisible="{Binding !On}">
+                                    <TextBlock Classes="badgeText" Text="{l:T 'OFF'}" FontSize="{l:F 10}"/>
+                                </Border>
+                            </Grid>
                         </Border>
                     </DataTemplate>
                 </ItemsControl.ItemTemplate>

@@ -46,26 +46,30 @@ public static class SoundService
 
     // ---------- playing ----------
 
-    /// <summary>Plays the sound of an event, if sounds are on. Safe to call from any thread.</summary>
+    /// <summary>Plays the sound of an event, if sounds and that event are on. Safe to call from any thread.</summary>
     public static void Play(SoundKind kind)
     {
-        if (!S.Enabled) return;
+        if (!S.Enabled || !Choice(kind).Enabled) return;
         var now = Environment.TickCount64;
         if (now - Interlocked.Exchange(ref LastPlayed[(int)kind], now) < RepeatGapMs) return;
         Start(kind);
     }
 
-    /// <summary>Plays it even while sounds are off: the play button on the Sounds page.</summary>
+    /// <summary>Plays it even while it is turned off: the play button on the Sounds page.</summary>
     public static void Preview(SoundKind kind) => Start(kind);
 
-    private static void Start(SoundKind kind)
+    /// <summary>Plays an event's sound from a built-in pack without choosing that pack (onboarding).</summary>
+    public static void PreviewPack(string pack, SoundKind kind) => Start(kind, pack);
+
+    private static void Start(SoundKind kind, string? packOverride = null)
     {
         var choice = Choice(kind);
         // A gentle curve, so the lower half of the sliders stays usable.
         var gain = Math.Pow(Math.Clamp(S.MasterVolume, 0, 100) / 100.0 * (Math.Clamp(choice.Volume, 0, 100) / 100.0), 1.5);
         if (gain <= 0) return;
-        var custom = choice.Pack == CustomId ? CustomPath(kind) : null;
-        var pack = Packs.Any(p => p.Id == choice.Pack) ? choice.Pack : Packs[0].Id;
+        var id = packOverride ?? choice.Pack;
+        var custom = id == CustomId ? CustomPath(kind) : null;
+        var pack = Packs.Any(p => p.Id == id) ? id : Packs[0].Id;
         Task.Run(() =>
         {
             try { AudioOutput.Play(Load(kind, pack, custom).Scaled(gain)); }
@@ -112,9 +116,11 @@ public static class SoundService
     /// <summary>
     /// For messages and results. One event often reports itself twice (a toast and an OS notification), so calls close
     /// together play only the most specific sound: lobby, then error, then success, then plain notification.
+    /// Events that are turned off don't take part, so they can't silence one that is on.
     /// </summary>
     public static void Feedback(SoundKind kind)
     {
+        if (!Choice(kind).Enabled) return;
         var rank = Rank(kind);
         lock (FeedbackGate)
         {

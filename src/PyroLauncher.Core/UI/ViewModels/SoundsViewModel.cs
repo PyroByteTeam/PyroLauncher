@@ -5,7 +5,7 @@ using PyroLauncher.Core;
 
 namespace PyroLauncher.UI.ViewModels;
 
-/// <summary>One event on Settings → Sounds: its sound and its volume.</summary>
+/// <summary>One event on Settings → Sounds: whether it plays, its sound and its volume.</summary>
 public partial class SoundEventItem : ObservableObject
 {
     private readonly SoundsViewModel _owner;
@@ -26,6 +26,18 @@ public partial class SoundEventItem : ObservableObject
     }
 
     private SoundChoice C => SoundService.Choice(Kind);
+
+    public bool Enabled
+    {
+        get => C.Enabled;
+        set
+        {
+            if (value == C.Enabled) return;
+            C.Enabled = value;
+            _owner.Save();
+            OnPropertyChanged();
+        }
+    }
 
     public Choice<string>? Selected
     {

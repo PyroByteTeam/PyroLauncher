@@ -48,6 +48,8 @@
                 <Border Classes="stepPill on"/>
                 <Border Classes="stepPill" Classes.on="{Binding ReachedTour}"/>
                 <Border Classes="stepPill" Classes.on="{Binding ReachedLayout}"/>
+                <Border Classes="stepPill" Classes.on="{Binding ReachedTheme}"/>
+                <Border Classes="stepPill" Classes.on="{Binding ReachedSounds}"/>
             </StackPanel>
         </Border>
 
@@ -142,17 +144,87 @@
             <Button Grid.Row="2" Content="{l:T 'Back'}" HorizontalAlignment="Center" Command="{Binding PreviousQuestionCommand}" IsVisible="{Binding CanGoBackQuestion}"/>
         </Grid>
 
-        <!-- 4. Done -->
+        <!-- 4. Theme: the built-in ones, applied as soon as they are clicked -->
+        <StackPanel Grid.Row="1" Width="640" HorizontalAlignment="Center" VerticalAlignment="Center" Margin="0,0,0,56"
+                    IsVisible="{Binding Step, Converter={StaticResource Eq}, ConverterParameter=theme}">
+            <TextBlock Classes="h1" Text="{l:T 'Choose a theme'}" HorizontalAlignment="Center" Margin="0,0,0,6"/>
+            <TextBlock Classes="muted" Text="{l:T 'You can change it or make your own later in Settings → Themes.'}" HorizontalAlignment="Center" Margin="0,0,0,24"/>
+            <ItemsControl ItemsSource="{Binding ThemeOptions}">
+                <ItemsControl.ItemsPanel><ItemsPanelTemplate><UniformGrid Columns="2"/></ItemsPanelTemplate></ItemsControl.ItemsPanel>
+                <ItemsControl.ItemTemplate>
+                    <DataTemplate>
+                        <Button Classes="choice" Margin="6" Padding="12" Classes.active="{Binding IsActive}"
+                                Command="{Binding $parent[ItemsControl].DataContext.ChooseThemeCommand}" CommandParameter="{Binding}">
+                            <StackPanel Spacing="10">
+                                <Border Height="110" CornerRadius="8" Padding="14" Background="{Binding SwatchBg, Converter={StaticResource HexColor}}">
+                                    <Grid>
+                                        <Border Width="150" HorizontalAlignment="Left" CornerRadius="6" Padding="12" Background="{Binding SwatchCard, Converter={StaticResource HexColor}}">
+                                            <StackPanel Spacing="8">
+                                                <Border Height="7" Width="96" CornerRadius="3" HorizontalAlignment="Left" Background="{Binding SwatchText, Converter={StaticResource HexColor}}"/>
+                                                <Border Height="7" Width="66" CornerRadius="3" HorizontalAlignment="Left" Opacity="0.5" Background="{Binding SwatchText, Converter={StaticResource HexColor}}"/>
+                                            </StackPanel>
+                                        </Border>
+                                        <Ellipse Width="24" Height="24" HorizontalAlignment="Right" VerticalAlignment="Bottom" Fill="{Binding SwatchAccent, Converter={StaticResource HexColor}}"/>
+                                    </Grid>
+                                </Border>
+                                <TextBlock Classes="h3" Text="{Binding Name}" HorizontalAlignment="Center"/>
+                            </StackPanel>
+                        </Button>
+                    </DataTemplate>
+                </ItemsControl.ItemTemplate>
+            </ItemsControl>
+            <StackPanel Orientation="Horizontal" HorizontalAlignment="Center" Spacing="8" Margin="0,20,0,0">
+                <Button Content="{l:T 'Back'}" Command="{Binding BackToLayoutCommand}"/>
+                <Button Classes="primary" Content="{l:T 'Continue'}" Padding="28,9" Command="{Binding ContinueFromThemeCommand}"/>
+            </StackPanel>
+        </StackPanel>
+
+        <!-- 5. Sounds: yes or no, and with yes a pack -->
+        <Panel Grid.Row="1" Width="460" HorizontalAlignment="Center" VerticalAlignment="Center" Margin="0,0,0,56"
+               IsVisible="{Binding Step, Converter={StaticResource Eq}, ConverterParameter=sounds}">
+            <StackPanel IsVisible="{Binding !IsPickingPack}">
+                <TextBlock Classes="h1" Text="{l:T 'Do you want launcher sounds?'}" TextWrapping="Wrap" TextAlignment="Center" Margin="0,0,0,6"/>
+                <TextBlock Classes="muted" Text="{l:T 'Short sounds for clicks, messages and game events.'}" TextWrapping="Wrap" TextAlignment="Center" Margin="0,0,0,24"/>
+                <Button Classes="choice" Padding="18,14" Margin="0,0,0,8" Command="{Binding WantSoundsCommand}">
+                    <TextBlock Text="{l:T 'Yes, turn sounds on'}" FontSize="{l:F 15}" FontWeight="SemiBold"/>
+                </Button>
+                <Button Classes="choice" Padding="18,14" Command="{Binding DeclineSoundsCommand}">
+                    <TextBlock Text="{l:T 'No, keep it quiet'}" FontSize="{l:F 15}" FontWeight="SemiBold"/>
+                </Button>
+                <Button Content="{l:T 'Back'}" HorizontalAlignment="Center" Margin="0,20,0,0" Command="{Binding BackFromSoundsCommand}"/>
+            </StackPanel>
+            <StackPanel IsVisible="{Binding IsPickingPack}">
+                <TextBlock Classes="h1" Text="{l:T 'Choose a sound pack'}" TextWrapping="Wrap" TextAlignment="Center" Margin="0,0,0,6"/>
+                <TextBlock Classes="muted" Text="{l:T 'Click a pack to hear it. Each sound can be changed later in Settings → Sounds.'}" TextWrapping="Wrap" TextAlignment="Center" Margin="0,0,0,24"/>
+                <ItemsControl ItemsSource="{Binding PackOptions}">
+                    <ItemsControl.ItemTemplate>
+                        <DataTemplate>
+                            <Button Classes="choice" Margin="0,0,0,8" Padding="18,14" Classes.active="{Binding IsSelected}" l:Sfx.Silent="True"
+                                    Command="{Binding $parent[ItemsControl].DataContext.ChoosePackCommand}" CommandParameter="{Binding}">
+                                <TextBlock Text="{Binding Name}" FontSize="{l:F 15}" FontWeight="SemiBold"/>
+                            </Button>
+                        </DataTemplate>
+                    </ItemsControl.ItemTemplate>
+                </ItemsControl>
+                <StackPanel Orientation="Horizontal" HorizontalAlignment="Center" Spacing="8" Margin="0,12,0,0">
+                    <Button Content="{l:T 'Back'}" Command="{Binding BackFromSoundsCommand}"/>
+                    <Button Content="{l:T 'Cancel'}" ToolTip.Tip="{l:T 'Continue without sounds'}" Command="{Binding DeclineSoundsCommand}"/>
+                    <Button Classes="primary" Content="{l:T 'Use this pack'}" Padding="22,8" IsEnabled="{Binding HasPack}" Command="{Binding ConfirmPackCommand}"/>
+                </StackPanel>
+            </StackPanel>
+        </Panel>
+
+        <!-- 6. Done -->
         <StackPanel Grid.Row="1" Width="480" HorizontalAlignment="Center" VerticalAlignment="Center" Margin="0,0,0,56"
                     IsVisible="{Binding Step, Converter={StaticResource Eq}, ConverterParameter=done}">
             <Border Width="80" Height="80" CornerRadius="40" Background="{StaticResource Accent}" HorizontalAlignment="Center">
                 <TextBlock Classes="icon" Text="{i:I E73E}" FontSize="{l:F 34}" Foreground="{StaticResource AccentFg}" HorizontalAlignment="Center"/>
             </Border>
             <TextBlock Classes="h1" Text="{l:T 'You are all set'}" HorizontalAlignment="Center" Margin="0,22,0,8"/>
-            <TextBlock Classes="muted" Text="{l:T 'Layout, themes, font and menu sizes can be changed any time in Settings → Appearance and Settings → Themes.'}"
+            <TextBlock Classes="muted" Text="{l:T 'Layout, themes, sounds, font and menu sizes can be changed any time in Settings.'}"
                        TextWrapping="Wrap" TextAlignment="Center" FontSize="{l:F 14}"/>
             <StackPanel Orientation="Horizontal" HorizontalAlignment="Center" Spacing="8" Margin="0,26,0,0">
-                <Button Content="{l:T 'Back'}" Command="{Binding BackToLayoutCommand}"/>
+                <Button Content="{l:T 'Back'}" Command="{Binding BackToSoundsCommand}"/>
                 <Button Classes="primary" Content="{l:T 'Start using PyroLauncher'}" Padding="22,8" Command="{Binding FinishCommand}"/>
             </StackPanel>
         </StackPanel>

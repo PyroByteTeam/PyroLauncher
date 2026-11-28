@@ -119,6 +119,8 @@ public class SoundSettings
 
 public class SoundChoice
 {
+    /// <summary>Off silences this event only.</summary>
+    public bool Enabled { get; set; } = true;
     /// <summary>Id of a built-in pack, or "custom" for the uploaded file.</summary>
     public string Pack { get; set; } = "soft";
     public int Volume { get; set; } = 100;

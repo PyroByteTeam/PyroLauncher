@@ -22,6 +22,7 @@
                         <RadioButton x:Name="NavProfile" Classes="nav" Content="{l:T 'Profile'}" Tag="{i:I E77B}"/>
                         <RadioButton x:Name="NavPresets" Classes="nav" Content="{l:T 'Presets'}" Tag="{i:I E8FD}"/>
                         <RadioButton x:Name="NavDownloads" Classes="nav" Content="{l:T 'Downloads'}" Tag="{i:I E896}"/>
+                        <RadioButton x:Name="NavLan" Classes="nav" Content="{l:T 'LAN'}" Tag="{i:I E125}"/>
                         <RadioButton x:Name="NavSettings" Classes="nav" Content="{l:T 'Settings'}" Tag="{i:I E713}"/>
                     </StackPanel>
                     <Border DockPanel.Dock="Bottom" Width="{l:S 36}" Height="{l:S 36}" CornerRadius="8" Background="{StaticResource Bg3}" Margin="0,0,0,20">

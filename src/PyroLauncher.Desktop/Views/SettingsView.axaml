@@ -80,10 +80,13 @@
                                 <DataTemplate>
                                     <Border Classes="card" CornerRadius="10" Padding="16,12" Margin="0,0,0,8">
                                         <StackPanel Spacing="8">
-                                            <StackPanel>
-                                                <TextBlock Classes="h3" Text="{Binding Title}"/>
-                                                <TextBlock Classes="faint" Text="{Binding Description}" Margin="0,2,0,0"/>
-                                            </StackPanel>
+                                            <DockPanel>
+                                                <ToggleSwitch DockPanel.Dock="Right" IsChecked="{Binding Enabled}" VerticalAlignment="Center"/>
+                                                <StackPanel>
+                                                    <TextBlock Classes="h3" Text="{Binding Title}"/>
+                                                    <TextBlock Classes="faint" Text="{Binding Description}" Margin="0,2,16,0"/>
+                                                </StackPanel>
+                                            </DockPanel>
                                             <Grid ColumnDefinitions="*,Auto,Auto,Auto">
                                                 <ComboBox ItemsSource="{Binding Options}" SelectedItem="{Binding Selected}" HorizontalAlignment="Stretch"/>
                                                 <Button Grid.Column="1" Classes="icon" Content="{i:I E768}" FontSize="{l:F 14}" Margin="6,0,0,0"
