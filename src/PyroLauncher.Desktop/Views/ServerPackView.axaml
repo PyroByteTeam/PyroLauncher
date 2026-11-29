@@ -56,7 +56,7 @@
                 <c:SectionItem Key="logs" Title="{l:T 'Logs'}" Glyph="{i:I E9D9}" Group="{l:T 'Manage'}"/>
                 <c:SectionItem Key="settings" Title="{l:T 'Settings'}" Glyph="{i:I E713}" Group="{l:T 'Manage'}"/>
             </c:SectionMenu>
-            <ContentControl Content="{Binding CurrentTab}"/>
+            <c:TabHost Current="{Binding CurrentTab}"/>
         </c:SectionShell>
     </Grid>
 </UserControl>
