@@ -9,8 +9,7 @@ using PyroLauncher.Instances;
 
 namespace PyroLauncher.UI.ViewModels;
 
-/// <summary>Decoded screenshot thumbnails: recent ones stay in memory so galleries reopen instantly, without keeping
-/// every screenshot ever viewed for the whole session.</summary>
+/// <summary>Decoded screenshot thumbnails: recent ones stay in memory so galleries reopen instantly.</summary>
 public static class ThumbnailCache
 {
     // ~360 KB per 400px thumbnail: about 30 MB held strongly at most.

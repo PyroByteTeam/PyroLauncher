@@ -48,8 +48,7 @@ public partial class ContentTabView : UserControl
     }
 
     /// <summary>
-    /// One context menu built on right-click instead of a menu per row: with hundreds of mods the per-row menus
-    /// were a large share of the time it took to show the list.
+    /// One context menu built on right-click instead of a menu per row, which would slow down showing hundreds of mods.
     /// </summary>
     private void Item_ContextRequested(object? sender, ContextRequestedEventArgs e)
     {

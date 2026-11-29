@@ -28,7 +28,6 @@ public partial class MainWindow : Window
         ThemeService.Apply(ThemeManager.Active);
         // Caption buttons sit top-right on Windows and Linux.
         HeaderRight.Margin = new Thickness(0, 0, OperatingSystem.IsMacOS() ? 12 : 150, 0);
-        // Launcher fullscreen is windowed (maximized): caption buttons and the taskbar stay visible.
         if (SettingsService.Current.StartFullscreen) WindowState = WindowState.Maximized;
     }
 

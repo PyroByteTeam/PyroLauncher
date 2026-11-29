@@ -3,7 +3,7 @@ using System.Text;
 namespace PyroLauncher.Desktop;
 
 /// <summary>
-/// The shared code and older views use Segoe Fluent Icons code points (Windows-only font). This maps them to the bundled
+/// The shared code and the views use Segoe Fluent Icons code points (Windows-only font). This maps them to the bundled
 /// Lucide icon font so icons look the same on Windows, macOS and Linux.
 /// </summary>
 public static class Icons

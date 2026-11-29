@@ -278,6 +278,8 @@ public partial class ServerPackViewModel : ObservableObject
     public ServerPackViewModel(ServerPack pack, string? tab)
     {
         Pack = pack;
+        // Start scanning the mods folder now (in the background, shared and cached), so the Mods tab opens ready.
+        if (pack.Instance.Config.Loader != ModLoader.Vanilla) ContentStore.Get(pack.Instance, ContentType.Mod);
         _tab = tab ?? "panel";
         CurrentTab = GetTab(_tab);
         Pack.PropertyChanged += OnPackChanged;

@@ -13,7 +13,6 @@ namespace PyroLauncher.Desktop.Controls;
 /// </summary>
 public class RemoteImage : AvaloniaObject
 {
-    // Recent icons stay decoded (lists reopen without flicker); browsing many Discover pages no longer keeps every icon forever.
     private static readonly ImageCache<IImage> Memory = new(600);
     private static readonly SemaphoreSlim Throttle = new(8);
 

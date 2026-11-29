@@ -71,7 +71,7 @@ public class LauncherSettings
     public LaunchBehavior OnLaunch { get; set; } = LaunchBehavior.Minimize;
     /// <summary>Separate game console window on launch / crash. When off, logs are only on the Logs tab.</summary>
     public bool OpenConsoleOnLaunch { get; set; } = true;
-    /// <summary>Open the launcher window in fullscreen instead of a normal window.</summary>
+    /// <summary>Open the launcher window maximized (windowed fullscreen).</summary>
     public bool StartFullscreen { get; set; }
     public NotificationSettings Notifications { get; set; } = new();
     public ContentListStyle ContentListStyle { get; set; } = ContentListStyle.List;

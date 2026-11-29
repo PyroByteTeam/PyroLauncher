@@ -17,7 +17,7 @@
   <ItemGroup>
     <Resource Include="pyro.ico" />
     <Resource Include="logo.png" />
-    <!-- Produced by build-installer.ps1: the published launcher, zipped, plus version.txt inside. -->
+    <!-- Produced by build.ps1: the published launcher, zipped, plus version.txt inside. -->
     <EmbeddedResource Include="Lang/*.json" LogicalName="Lang.%(Filename).json" />
     <EmbeddedResource Include="payload.zip" Condition="Exists('payload.zip')" LogicalName="payload.zip" />
   </ItemGroup>

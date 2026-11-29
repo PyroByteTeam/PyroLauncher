@@ -2,7 +2,7 @@ namespace PyroLauncher.Core;
 
 /// <summary>
 /// Decoded-image cache: the most recently used images are held strongly (so pages reopen without flicker), older ones only
-/// weakly - still reused while nothing else needed the memory, otherwise freed instead of growing for the whole session.
+/// weakly - still reused while nothing else needed the memory, otherwise freed.
 /// </summary>
 public sealed class ImageCache<T>(int capacity) where T : class
 {
@@ -37,7 +37,6 @@ public sealed class ImageCache<T>(int capacity) where T : class
         return false;
     }
 
-    /// <summary>Caches an image as recently used.</summary>
     public void Set(string key, T value)
     {
         lock (_lock) AddStrong(key, value);

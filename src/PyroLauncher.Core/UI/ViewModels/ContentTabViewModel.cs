@@ -286,8 +286,8 @@ public partial class ContentTabViewModel : ObservableObject
     public bool IsServer => Instance.IsServer;
     public int ClientOnlyCount => Installed.Count(i => i.IsClientOnly && i.IsEnabled);
 
-    /// <summary>On server packs, flags mods that only belong on the client. Items are cached with the list, so only
-    /// mods whose side isn't known yet are looked up (reading every jar on each visit made the page lag).</summary>
+    /// <summary>On server packs, flags mods that only belong on the client. Items are cached with the list, so only mods whose
+    /// side isn't known yet are looked up.</summary>
     private async void MarkClientOnly()
     {
         if (!Instance.IsServer || Type != ContentType.Mod) return;

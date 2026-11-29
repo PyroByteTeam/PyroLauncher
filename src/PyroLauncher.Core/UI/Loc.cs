@@ -26,7 +26,7 @@ public sealed class Loc : INotifyPropertyChanged
 
     public string this[string key] => _map.TryGetValue(key, out var v) && v.Length > 0 ? v : key;
 
-    /// <summary>"auto" (or null) follows the Windows display language.</summary>
+    /// <summary>"auto" (or null) follows the system display language.</summary>
     public static string Resolve(string? code) =>
         string.IsNullOrEmpty(code) || code == "auto"
             ? (CultureInfo.CurrentUICulture.TwoLetterISOLanguageName == "ru" ? "ru" : "en")

@@ -23,7 +23,6 @@ public static class ModSides
         await Lock.WaitAsync(ct);
         try
         {
-            // Reading the jars (and the cache file) happens off the UI thread.
             var cache = _cache ??= await Task.Run(() => JsonUtil.Load<Dictionary<string, ModSide>>(CachePath) ?? []);
             var meta = await Task.Run(() => mods.ToDictionary(m => m, m => FromMetadata(m.FilePath)), ct);
             var before = cache.Count;

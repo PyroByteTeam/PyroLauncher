@@ -99,7 +99,7 @@ public partial class ContentList : ObservableObject
 
             if (!merged.SequenceEqual(Items))
             {
-                // One notification for the whole list - per-item adds made every listener re-filter hundreds of times.
+                // One notification for the whole list: per-item adds would make every listener re-filter hundreds of times.
                 foreach (var i in Items) i.PropertyChanged -= OnItemChanged;
                 foreach (var i in merged) i.PropertyChanged += OnItemChanged;
                 Items.ReplaceAll(merged);
