@@ -138,6 +138,14 @@ public static class ThemeService
 
     private static Bitmap? _background;
     private static string? _backgroundPath;
+    // Whether a background moves is read from the file, so it's remembered: themes are re-applied on every slider step.
+    private static (string? Path, bool Animated) _animation;
+
+    private static bool IsAnimated(string path)
+    {
+        if (_animation.Path != path) _animation = (path, Controls.AnimationPlayer.IsAnimated(path));
+        return _animation.Animated;
+    }
 
     public static void Init()
     {
@@ -192,7 +200,8 @@ public static class ThemeService
 
     private static void ApplyBackground(LauncherTheme t)
     {
-        var video = t.HasVideoBackground ? t.BackgroundPath : null;
+        // A video or an animated picture: both are played rather than loaded as one image.
+        var video = t.HasBackground && (t.HasVideoBackground || IsAnimated(t.BackgroundPath!)) ? t.BackgroundPath : null;
         var path = t.HasBackground && video == null ? t.BackgroundPath : null;
         if (path != _backgroundPath)
         {

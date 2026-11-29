@@ -56,6 +56,8 @@ public partial class App : Application
             window.Opened += (_, _) =>
             {
                 UI.ViewModels.MainViewModel.Instance.CheckForUpdatesOnStartup();
+                if (AppPaths.UnavailableRoot is { } missing)
+                    Dialogs.Toast(L.F("{0} isn't available, so the default folder is used until it's back: {1}", L.T("Settings folder"), missing), true);
                 foreach (var (role, dir) in StorageLocations.Unavailable)
                     Dialogs.Toast(L.F("{0} isn't available, so the default folder is used until it's back: {1}",
                         role == StorageRole.Instances ? L.T("Instances folder") : L.T("Game files and cache folder"), dir), true);

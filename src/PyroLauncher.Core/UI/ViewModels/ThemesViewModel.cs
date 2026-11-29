@@ -107,6 +107,8 @@ public partial class ThemesViewModel : ObservableObject
     /// <summary>The theme has a video background but there is nothing to decode it with yet.</summary>
     public bool NeedsVideoPlayer => Theme.HasVideoBackground && FFmpeg.Find() == null;
     [ObservableProperty] private bool _isDownloadingPlayer;
+    /// <summary>A background is being copied or packed; the page is disabled meanwhile.</summary>
+    [ObservableProperty] private bool _isCopying;
 
     internal void SetColor(string key, string hex)
     {
@@ -161,13 +163,15 @@ public partial class ThemesViewModel : ObservableObject
         var suggested = ThemeManager.UniqueName(Theme.IsBuiltIn ? L.F("{0} (custom)", Theme.Name) : Theme.Name);
         if (await Dialogs.PromptAsync(L.T("New theme"), L.T("Name"), suggested, L.T("Create")) is not { } name) return;
         FlushSave();
+        IsCopying = true;
         try
         {
-            var theme = ThemeManager.Create(name, Theme);
+            var theme = await ThemeManager.CreateAsync(name, Theme);
             ThemeManager.Switch(theme);
             Reload();
         }
         catch (Exception ex) { Dialogs.Toast(L.F("Couldn't create the theme: {0}", ex.Message), true); }
+        finally { IsCopying = false; }
     }
 
     [RelayCommand]
@@ -196,14 +200,16 @@ public partial class ThemesViewModel : ObservableObject
             [new FileFilter(L.T("Themes"), "*" + ThemeManager.FileExtension, "*.zip", "*.json")]);
         if (path == null) return;
         FlushSave();
+        IsCopying = true;
         try
         {
-            var theme = ThemeManager.Import(path);
+            var theme = await ThemeManager.ImportAsync(path);
             ThemeManager.Switch(theme);
             Reload();
             Dialogs.Toast(L.F("Theme \"{0}\" imported", theme.Name));
         }
         catch (Exception ex) { Dialogs.Toast(L.F("Couldn't import the theme: {0}", ex.Message), true); }
+        finally { IsCopying = false; }
     }
 
     [RelayCommand]
@@ -212,12 +218,15 @@ public partial class ThemesViewModel : ObservableObject
         var path = await Ui.Platform.SaveFileAsync(L.T("Export theme"), AppPaths.SanitizeFileName(Theme.Name) + ThemeManager.FileExtension, [ThemeFilter]);
         if (path == null) return;
         FlushSave();
+        IsCopying = true;
         try
         {
-            ThemeManager.Export(Theme, path);
+            var theme = Theme;
+            await Task.Run(() => ThemeManager.Export(theme, path));
             Dialogs.Toast(L.F("Theme exported to {0}", Path.GetFileName(path)));
         }
         catch (Exception ex) { Dialogs.Toast(L.F("Couldn't export the theme: {0}", ex.Message), true); }
+        finally { IsCopying = false; }
     }
 
     [RelayCommand]
@@ -229,9 +238,10 @@ public partial class ThemesViewModel : ObservableObject
              new FileFilter(L.T("Images"), ThemeManager.ImageExtensions.Select(e => "*" + e).ToArray()),
              new FileFilter(L.T("Videos"), ThemeManager.VideoExtensions.Select(e => "*" + e).ToArray())]);
         if (path == null) return;
+        IsCopying = true;
         try
         {
-            ThemeManager.SetBackground(Theme, path);
+            await ThemeManager.SetBackgroundAsync(Theme, path);
             // A solid background would hide the new image completely.
             if (Theme.BackgroundTransparency < 0.05) Theme.BackgroundTransparency = 0.6;
             Edited();
@@ -239,6 +249,7 @@ public partial class ThemesViewModel : ObservableObject
             OnPropertyChanged(nameof(NeedsVideoPlayer));
         }
         catch (Exception ex) { Dialogs.Toast(ex.Message, true); return; }
+        finally { IsCopying = false; }
         if (NeedsVideoPlayer && await Dialogs.ConfirmAsync(L.T("Download video player"),
                 L.T("Video backgrounds need FFmpeg, a free video decoder. Download it now (about 30 MB, from github.com/eugeneware/ffmpeg-static)?"),
                 L.T("Download")))
@@ -269,10 +280,10 @@ public partial class ThemesViewModel : ObservableObject
     }
 
     [RelayCommand]
-    private void RemoveBackground()
+    private async Task RemoveBackground()
     {
         if (!IsEditable) return;
-        ThemeManager.SetBackground(Theme, null);
+        await ThemeManager.SetBackgroundAsync(Theme, null);
         Edited();
         OnPropertyChanged(nameof(HasBackground));
         OnPropertyChanged(nameof(NeedsVideoPlayer));

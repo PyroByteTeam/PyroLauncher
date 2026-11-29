@@ -115,19 +115,50 @@ public class SoundSettings
     public int MasterVolume { get; set; } = 60;
     /// <summary>Choice per event, keyed by the event's name in lower case.</summary>
     public Dictionary<string, SoundChoice> Events { get; set; } = [];
+    /// <summary>The user's own sounds; any event can use any of them.</summary>
+    public List<CustomSound> Library { get; set; } = [];
+    public List<UserSoundPack> Packs { get; set; } = [];
+    /// <summary>The user pack the event choices belong to, so changes to them are saved into it.</summary>
+    public string? ActivePackId { get; set; }
+    /// <summary>The built-in pack in use when no user pack is; volume changes are remembered for it.</summary>
+    public string? BuiltInId { get; set; }
+    /// <summary>Event volumes of each built-in pack (user packs keep their own).</summary>
+    public Dictionary<string, Dictionary<string, int>> BuiltInVolumes { get; set; } = [];
 }
 
 public class SoundChoice
 {
     /// <summary>Off silences this event only.</summary>
     public bool Enabled { get; set; } = true;
-    /// <summary>Id of a built-in pack, or "custom" for the uploaded file.</summary>
+    /// <summary>Id of a built-in pack, or "custom:&lt;id&gt;" for a sound from the library.</summary>
     public string Pack { get; set; } = "soft";
     public int Volume { get; set; } = 100;
-    /// <summary>File name inside &lt;data&gt;/sounds.</summary>
+    // Up to 2.0.1 each event had its own single upload; SoundService.Migrate moves those into the library.
     public string? CustomFile { get; set; }
-    /// <summary>Name the file had when it was uploaded.</summary>
     public string? CustomName { get; set; }
+}
+
+public class CustomSound
+{
+    public string Id { get; set; } = "";
+    /// <summary>File name inside &lt;data&gt;/sounds.</summary>
+    public string File { get; set; } = "";
+    /// <summary>Name the file had when it was added.</summary>
+    public string Name { get; set; } = "";
+}
+
+/// <summary>A pack the user made: the sound and volume of each event.</summary>
+public class UserSoundPack
+{
+    public string Id { get; set; } = "";
+    public string Name { get; set; } = "";
+    public Dictionary<string, PackSound> Events { get; set; } = [];
+}
+
+public class PackSound
+{
+    public string Pack { get; set; } = "soft";
+    public int Volume { get; set; } = 100;
 }
 
 public class LanBan
@@ -195,6 +226,10 @@ public static class SettingsService
         Current.Lan.Bans ??= [];
         Current.Sounds ??= new SoundSettings();
         Current.Sounds.Events ??= [];
+        Current.Sounds.Library ??= [];
+        Current.Sounds.Packs ??= [];
+        Current.Sounds.BuiltInVolumes ??= [];
+        PyroLauncher.UI.SoundService.Migrate();
         Downloader.Concurrency = Current.ConcurrentDownloads;
     }
 

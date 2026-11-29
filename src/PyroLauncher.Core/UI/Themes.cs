@@ -109,14 +109,13 @@ public static class ThemeManager
 {
     public const string FileExtension = ".pyrotheme";
     private const string ThemeJson = "theme.json";
-    private const long MaxImageBytes = 30 * 1024 * 1024;
-    private const long MaxVideoBytes = 200 * 1024 * 1024;
+    // Backgrounds have no size limit: a video is streamed from disk and an image is decoded at a fixed width.
+    // Copying, packing and unpacking them happens off the UI thread, because they can be large.
     public static readonly string[] ImageExtensions = [".png", ".jpg", ".jpeg", ".webp", ".bmp", ".gif"];
     public static readonly string[] VideoExtensions = [".mp4", ".webm", ".mov", ".mkv", ".m4v"];
     public static readonly string[] BackgroundExtensions = [.. ImageExtensions, .. VideoExtensions];
 
     public static bool IsVideo(string path) => VideoExtensions.Contains(Path.GetExtension(path).ToLowerInvariant());
-    private static long MaxBytesFor(string path) => IsVideo(path) ? MaxVideoBytes : MaxImageBytes;
 
     public static readonly IReadOnlyDictionary<string, string> DefaultColors = new Dictionary<string, string>(StringComparer.OrdinalIgnoreCase)
     {
@@ -242,17 +241,25 @@ public static class ThemeManager
     }
 
     /// <summary>Creates a new user theme as a copy of <paramref name="source"/> (including its background).</summary>
-    public static LauncherTheme Create(string name, LauncherTheme source)
+    public static async Task<LauncherTheme> CreateAsync(string name, LauncherTheme source)
     {
         var theme = source.Clone(UniqueName(name));
         var folder = NewFolder(theme.Name);
         if (source.HasBackground)
         {
-            var file = "background" + Path.GetExtension(source.BackgroundPath!).ToLowerInvariant();
-            File.Copy(source.BackgroundPath!, Path.Combine(folder, file), true);
+            var from = source.BackgroundPath!;
+            var file = "background" + Path.GetExtension(from).ToLowerInvariant();
+            try { await Task.Run(() => File.Copy(from, Path.Combine(folder, file), true)); }
+            catch { TryDeleteFolder(folder); throw; }
             theme.BackgroundImage = file;
         }
         return Add(theme, folder);
+    }
+
+    private static void TryDeleteFolder(string folder)
+    {
+        try { Directory.Delete(folder, true); }
+        catch (Exception ex) { Log.Warn($"Deleting {folder} failed: {ex.Message}"); }
     }
 
     public static void Rename(LauncherTheme theme, string name)
@@ -272,7 +279,7 @@ public static class ThemeManager
     }
 
     /// <summary>Copies an image or video into the theme folder and uses it as the background; null removes it.</summary>
-    public static void SetBackground(LauncherTheme theme, string? imagePath)
+    public static async Task SetBackgroundAsync(LauncherTheme theme, string? imagePath)
     {
         if (theme.IsBuiltIn || theme.Folder == null) return;
         string? file = null;
@@ -280,11 +287,15 @@ public static class ThemeManager
         {
             var ext = Path.GetExtension(imagePath).ToLowerInvariant();
             if (!BackgroundExtensions.Contains(ext)) throw new InvalidOperationException(L.T("Unsupported background format."));
-            if (new FileInfo(imagePath).Length > MaxBytesFor(imagePath))
-                throw new InvalidOperationException(IsVideo(imagePath) ? L.T("The video is too large (200 MB max).") : L.T("The image is too large (30 MB max)."));
             // A new name each time, so the old file isn't locked by a bitmap that is still on screen.
             file = $"background-{DateTime.UtcNow:yyyyMMddHHmmss}{ext}";
-            File.Copy(imagePath, Path.Combine(theme.Folder, file), true);
+            var target = Path.Combine(theme.Folder, file);
+            try { await Task.Run(() => File.Copy(imagePath, target, true)); }
+            catch
+            {
+                try { File.Delete(target); } catch { /* nothing was written */ }
+                throw;
+            }
         }
         var old = theme.BackgroundPath;
         theme.BackgroundImage = file;
@@ -299,22 +310,32 @@ public static class ThemeManager
     {
         var copy = theme.Clone(theme.Name);
         var tmp = destination + ".tmp";
-        using (var zip = ZipFile.Open(tmp, ZipArchiveMode.Create))
+        File.Delete(tmp);
+        try
         {
-            if (theme.HasBackground)
+            using (var zip = ZipFile.Open(tmp, ZipArchiveMode.Create))
             {
-                copy.BackgroundImage = "background" + Path.GetExtension(theme.BackgroundPath!).ToLowerInvariant();
-                zip.CreateEntryFromFile(theme.BackgroundPath!, copy.BackgroundImage);
+                if (theme.HasBackground)
+                {
+                    copy.BackgroundImage = "background" + Path.GetExtension(theme.BackgroundPath!).ToLowerInvariant();
+                    // Pictures and videos are compressed already; deflating them again only takes time.
+                    zip.CreateEntryFromFile(theme.BackgroundPath!, copy.BackgroundImage, CompressionLevel.NoCompression);
+                }
+                var entry = zip.CreateEntry(ThemeJson);
+                using var s = entry.Open();
+                JsonSerializer.Serialize(s, copy, JsonUtil.Options);
             }
-            var entry = zip.CreateEntry(ThemeJson);
-            using var s = entry.Open();
-            JsonSerializer.Serialize(s, copy, JsonUtil.Options);
+            File.Move(tmp, destination, true);
         }
-        File.Move(tmp, destination, true);
+        catch
+        {
+            try { File.Delete(tmp); } catch { /* leftover */ }
+            throw;
+        }
     }
 
     /// <summary>Imports a .pyrotheme / .zip file or a bare theme .json as a new user theme.</summary>
-    public static LauncherTheme Import(string path)
+    public static async Task<LauncherTheme> ImportAsync(string path)
     {
         LauncherTheme? theme;
         if (Path.GetExtension(path).Equals(".json", StringComparison.OrdinalIgnoreCase))
@@ -338,9 +359,10 @@ public static class ThemeManager
         theme.BackgroundImage = null;
         // Only the referenced background is extracted, by its bare file name and with an allowed extension.
         if (image != null && BackgroundExtensions.Contains(Path.GetExtension(image).ToLowerInvariant())
-            && zip.GetEntry(image) is { } entry && entry.Length <= MaxBytesFor(image))
+            && zip.GetEntry(image) is { } entry)
         {
-            entry.ExtractToFile(Path.Combine(folder, image), true);
+            try { await Task.Run(() => entry.ExtractToFile(Path.Combine(folder, image), true)); }
+            catch { TryDeleteFolder(folder); throw; }
             theme.BackgroundImage = image;
         }
         return Add(theme, folder);

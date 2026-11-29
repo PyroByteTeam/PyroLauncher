@@ -152,11 +152,12 @@ public static class StorageLocations
 
         if (Path.GetPathRoot(full) is { } root && SamePath(full, root))
             return L.T("Pick a folder, not the root of a drive.");
-        if (SamePath(full, AppPaths.Root)) return null;
+        // Data may share the folder of the settings or of the program: only its own subfolders are touched there.
+        if (SamePath(full, AppPaths.Root) || IsProgramFolder(full)) return null;
 
         // The new folder must not contain the launcher home or the other storage folder (their files would be "foreign" and deleted),
         // and must not be inside one of this role's own subfolders.
-        if (IsInside(AppPaths.Root, full)) return L.T("That folder contains the launcher's own data folder. Pick an empty folder or a new one.");
+        if (IsInside(AppPaths.Root, full)) return L.T("That folder contains the settings folder. Pick an empty folder or a new one.");
         var other = Get(role == StorageRole.Instances ? StorageRole.GameData : StorageRole.Instances);
         if (!SamePath(other, full) && IsInside(other, full)) return L.T("That folder contains another PyroLauncher storage folder. Pick an empty folder or a new one.");
         var current = Get(role);
@@ -166,7 +167,7 @@ public static class StorageLocations
         if (!SamePath(other, full) && IsInside(full, AppPaths.Root) && !SamePath(full, AppPaths.Root))
             foreach (var sub in Subfolders(StorageRole.Instances).Concat(Subfolders(StorageRole.GameData)))
                 if (IsInside(full, Path.Combine(AppPaths.Root, sub)))
-                    return L.T("The new folder can't be inside the launcher's own data folders.");
+                    return L.T("The new folder can't be inside the folders the launcher already uses.");
 
         foreach (var p in ProtectedFolders())
         {
@@ -182,16 +183,22 @@ public static class StorageLocations
         return null;
     }
 
+    /// <summary>The folder the Windows launcher runs from. The setup leaves data in it alone on update and uninstall.
+    /// Not on macOS, where an update replaces the whole app bundle.</summary>
+    private static bool IsProgramFolder(string dir) =>
+        OperatingSystem.IsWindows() && Path.GetDirectoryName(Environment.ProcessPath ?? "") is { Length: > 0 } app && SamePath(dir, app);
+
     /// <summary>
     /// Entries in <paramref name="dir"/> that would be deleted to make room for <paramref name="role"/>.
-    /// Inside the launcher home or the other storage folder only this role's own subfolders count; anywhere else, everything does.
+    /// In the settings folder, the program folder or the other storage folder only this role's own subfolders count;
+    /// anywhere else, everything does.
     /// </summary>
     public static List<string> ConflictingEntries(StorageRole role, string dir)
     {
         var list = new List<string>();
         if (!Directory.Exists(dir)) return list;
         var other = Get(role == StorageRole.Instances ? StorageRole.GameData : StorageRole.Instances);
-        if (SamePath(dir, AppPaths.Root) || SamePath(dir, other))
+        if (SamePath(dir, AppPaths.Root) || SamePath(dir, other) || IsProgramFolder(dir))
         {
             foreach (var sub in Subfolders(role))
             {
@@ -244,7 +251,7 @@ public static class StorageLocations
                 if (subs.Contains(name, StringComparer.OrdinalIgnoreCase) && Directory.Exists(e)) { hasData |= Directory.EnumerateFileSystemEntries(e).Any(); continue; }
                 // Other PyroLauncher folders (the other role, launcher home files) may share the folder.
                 if (Subfolders(role == StorageRole.Instances ? StorageRole.GameData : StorageRole.Instances).Contains(name, StringComparer.OrdinalIgnoreCase)) continue;
-                if (SamePath(dir, AppPaths.Root)) continue;
+                if (SamePath(dir, AppPaths.Root) || IsProgramFolder(dir)) continue;
                 return false;
             }
             return hasData;

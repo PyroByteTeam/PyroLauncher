@@ -14,7 +14,7 @@ namespace PyroLauncher.Desktop.Controls;
 /// A muted, endlessly looping video, decoded by an FFmpeg process that writes BMP frames to its standard output.
 /// Frames are paced here, not by FFmpeg: while <see cref="Paused"/> nothing is read, the pipe fills and FFmpeg waits.
 /// </summary>
-public sealed class VideoPlayer : IDisposable
+public sealed class VideoPlayer : IBackgroundPlayer
 {
     private const int Fps = 30;
     private const int MaxWidth = 1280;
