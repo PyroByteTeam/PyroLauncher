@@ -8,15 +8,15 @@ namespace PyroLauncher.Content;
 /// <summary>How a selected file gets to the target instance.</summary>
 public enum TransferKind
 {
-    /// <summary>The file itself is moved: it works on the target.</summary>
+    /// <summary>The file itself is copied over: it works on the target.</summary>
     AsIs,
     /// <summary>Not made for the target, and no other version has been found (yet).</summary>
     Unavailable,
-    /// <summary>Another version of the same project is downloaded into the target and the original is removed.</summary>
+    /// <summary>Another version of the same project is downloaded into the target.</summary>
     Replacement,
 }
 
-/// <summary>One selected file and what moving it would do.</summary>
+/// <summary>One selected file and what copying or moving it would do.</summary>
 public class TransferItem(LocalItem item)
 {
     public LocalItem Item { get; } = item;
@@ -33,10 +33,10 @@ public class TransferItem(LocalItem item)
     public List<LocalItem> Existing { get; set; } = [];
 }
 
-/// <summary>Moves mods / resource packs / shader packs from one instance or server pack to another.</summary>
+/// <summary>Copies or moves mods / resource packs / shader packs from one instance or server pack to another.</summary>
 public static class ContentTransfer
 {
-    /// <summary>Why files can't be moved out of or into <paramref name="inst"/> right now, or null.</summary>
+    /// <summary>Why files can't be taken out of or put into <paramref name="inst"/> right now, or null.</summary>
     public static string? BusyReason(Instance inst)
     {
         if (inst.IsServer)
@@ -62,7 +62,7 @@ public static class ContentTransfer
         && (type != ContentType.Mod || source.Config.Loader == target.Config.Loader);
 
     /// <summary>
-    /// Decides for every file whether it can be moved as it is. When the setups differ, a file only counts as fitting if
+    /// Decides for every file whether it can be used as it is. When the setups differ, a file only counts as fitting if
     /// Modrinth or CurseForge list exactly that file for the target's game version (and loader).
     /// </summary>
     public static async Task<List<TransferItem>> CheckAsync(Instance source, ContentType type, IList<LocalItem> items, Instance target, CancellationToken ct)
@@ -215,10 +215,10 @@ public static class ContentTransfer
     }
 
     /// <summary>
-    /// Moves one file into the target, replacing what it already has of the same thing. The original is removed only once the
-    /// target has its copy. Must be called on the UI thread.
+    /// Puts one file into the target, replacing what it already has of the same thing. With <paramref name="removeOriginal"/>
+    /// it's a move: the original is removed, but only once the target has its copy. Must be called on the UI thread.
     /// </summary>
-    public static async Task MoveAsync(Instance source, ContentType type, TransferItem t, Instance target, CancellationToken ct)
+    public static async Task TransferAsync(Instance source, ContentType type, TransferItem t, Instance target, bool removeOriginal, CancellationToken ct)
     {
         if (BusyReason(source) is { } a) throw new InvalidOperationException(a);
         if (BusyReason(target) is { } b) throw new InvalidOperationException(b);
@@ -228,22 +228,26 @@ public static class ContentTransfer
 
         if (t.Kind == TransferKind.AsIs) await CopyAsync(source, type, t, target, ct);
         else if (t.Kind == TransferKind.Replacement) await DownloadAsync(type, t, target, ct);
-        else throw new InvalidOperationException(t.Problem ?? L.T("Nothing to move."));
+        else throw new InvalidOperationException(t.Problem ?? L.T("Nothing to copy."));
 
-        // A pack that is switched on has to leave the source's game options too.
-        if (type != ContentType.Mod && item.IsEnabled) item.IsEnabled = false;
         var settings = item.FilePath + ".txt";
-        try { ContentService.Delete(source, item); }
-        catch (Exception ex) { throw new IOException(L.F("It's in the target now, but the original couldn't be removed: {0}", ex.Message), ex); }
+        if (removeOriginal)
+        {
+            // A pack that is switched on has to leave the source's game options too.
+            if (type != ContentType.Mod && item.IsEnabled) item.IsEnabled = false;
+            try { ContentService.Delete(source, item); }
+            catch (Exception ex) { throw new IOException(L.F("It's in the target now, but the original couldn't be removed: {0}", ex.Message), ex); }
+        }
         // Shader settings live next to the pack and only make sense for the same file.
-        if (type == ContentType.ShaderPack && File.Exists(settings))
+        if (type == ContentType.ShaderPack && t.Kind == TransferKind.AsIs && File.Exists(settings))
         {
             try
             {
-                if (t.Kind == TransferKind.AsIs)
-                    File.Move(settings, Path.Combine(target.GameDir, type.Folder(), Path.GetFileName(settings)), true);
+                var dest = Path.Combine(target.GameDir, type.Folder(), Path.GetFileName(settings));
+                if (removeOriginal) File.Move(settings, dest, true);
+                else File.Copy(settings, dest, true);
             }
-            catch (Exception ex) { Log.Warn($"Could not move shader settings: {ex.Message}"); }
+            catch (Exception ex) { Log.Warn($"Could not transfer shader settings: {ex.Message}"); }
         }
     }
 

@@ -86,8 +86,8 @@
                         <Button Content="{l:T 'Turn off'}" Padding="10,5" Margin="6,0,0,0" Command="{Binding BulkEnableCommand}" CommandParameter="false"/>
                         <Button Padding="10,5" Margin="6,0,0,0" Command="{Binding BulkUpdateCommand}"
                                 Content="{Binding CheckedUpdates, Converter={StaticResource Format}, ConverterParameter='Update ({0})'}"/>
-                        <Button Content="{l:T 'Move to…'}" Padding="10,5" Margin="6,0,0,0" Command="{Binding BulkMoveCommand}"
-                                ToolTip.Tip="{l:T 'Move the selected files to another instance or server pack'}"/>
+                        <Button Content="{l:T 'Copy to…'}" Padding="10,5" Margin="6,0,0,0" Command="{Binding BulkMoveCommand}"
+                                ToolTip.Tip="{l:T 'Copy or move the selected files to another instance or server pack'}"/>
                         <Button Content="{l:T 'Delete'}" Padding="10,5" Margin="6,0,0,0" Command="{Binding BulkDeleteCommand}"/>
                         <Button Classes="icon" Content="{i:I E8BB}" FontSize="{l:F 12}" Width="28" Height="28" Margin="6,0,0,0" ToolTip.Tip="{l:T 'Clear selection'}" Command="{Binding ClearCheckedCommand}"/>
                     </WrapPanel>

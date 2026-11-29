@@ -42,9 +42,16 @@
                         </ItemsControl.ItemTemplate>
                     </ItemsControl>
                 </ScrollViewer>
+                <DockPanel Margin="0,10,0,0">
+                    <ToggleSwitch DockPanel.Dock="Right" IsChecked="{Binding RemoveOriginal}" MinWidth="0" Margin="12,0,0,0" VerticalAlignment="Center"/>
+                    <StackPanel VerticalAlignment="Center">
+                        <TextBlock Text="{l:T 'Remove from origin (move)'}" FontWeight="SemiBold"/>
+                        <TextBlock Classes="faint" Text="{l:T 'Off: the files are copied and stay here too.'}" TextWrapping="Wrap" Margin="0,2,0,0"/>
+                    </StackPanel>
+                </DockPanel>
             </StackPanel>
 
-            <!-- Busy: checking, searching, moving -->
+            <!-- Busy: checking, searching, copying or moving -->
             <StackPanel IsVisible="{Binding IsWorking}" Margin="0,16,0,0">
                 <TextBlock Classes="muted" Text="{Binding ProgressText}" TextTrimming="CharacterEllipsis"/>
                 <ProgressBar Margin="0,12,0,0" Maximum="1" Value="{Binding Progress}" IsIndeterminate="{Binding ProgressUnknown}"/>
@@ -112,7 +119,7 @@
 
             <StackPanel Orientation="Horizontal" Spacing="8" HorizontalAlignment="Right" Margin="0,18,0,0">
                 <Button Content="{l:T 'Cancel'}" Command="{Binding CancelCommand}" IsVisible="{Binding ShowCancel}" IsEnabled="{Binding !IsCancelling}"/>
-                <Button Classes="primary" Content="{l:T 'Move'}" Command="{Binding ContinueCommand}" IsVisible="{Binding IsTargetStep}" IsEnabled="{Binding CanContinue}"/>
+                <Button Classes="primary" Content="{Binding ContinueText}" Command="{Binding ContinueCommand}" IsVisible="{Binding IsTargetStep}" IsEnabled="{Binding CanContinue}"/>
                 <Button Classes="primary" Content="{l:T 'Find matching versions'}" Command="{Binding SearchCommand}" IsVisible="{Binding IsMismatch}"/>
                 <Button Classes="primary" Content="{Binding ApplyText}" Command="{Binding ApplyCommand}" IsVisible="{Binding IsReview}" IsEnabled="{Binding CanApply}"/>
                 <Button Classes="primary" Content="{l:T 'Close'}" Command="{Binding CloseCommand}" IsVisible="{Binding IsDone}"/>
