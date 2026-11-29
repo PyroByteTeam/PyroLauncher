@@ -113,8 +113,6 @@
                         </Flyout>
                     </Button.Flyout>
                 </Button>
-                <Button x:Name="ExitFullscreenButton" Classes="icon" Content="{i:I E11B}" FontSize="{l:F 14}" IsVisible="False"
-                        Click="ExitFullscreen_Click" ToolTip.Tip="{l:T 'Exit fullscreen (F11)'}"/>
             </StackPanel>
 
             <ContentControl Grid.Row="1" Content="{Binding CurrentPage}" Focusable="False"/>

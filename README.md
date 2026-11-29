@@ -42,7 +42,7 @@ Release packages are built with `./build.ps1` (PowerShell 7) into `artifacts/`.
 ## AI usage
 
 Large parts of the code were written with Claude (Opus 5.5) for speeding up the process, alongside hand-written code.
-Every change is reviewed, nothing is pushed blindlyt, tested and edited by the PyroByte team (mainly LynxarA) before merging.
+Every change is reviewed, nothing is pushed blindly, tested and edited by the PyroByte team (mainly LynxarA) before merging.
 
 ## Contributing
 

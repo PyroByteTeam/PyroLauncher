@@ -14,11 +14,9 @@ public partial class MainWindow : Window
 {
     public static MainWindow? Current { get; private set; }
 
-    /// <summary>The state to go back to after being minimized or hidden (Normal, Maximized or FullScreen).</summary>
+    /// <summary>The state to go back to after being minimized or hidden (Normal or Maximized).</summary>
     public WindowState RestoreState { get; private set; } = WindowState.Normal;
     private IBackgroundPlayer? _video;
-    /// <summary>The state to go back to when leaving fullscreen.</summary>
-    private WindowState _beforeFullscreen = WindowState.Normal;
 
     public MainWindow()
     {
@@ -28,32 +26,34 @@ public partial class MainWindow : Window
         // macOS draws its traffic-light buttons over the top-left corner: push the sidebar content down.
         if (OperatingSystem.IsMacOS()) Sidebar.Margin = new Thickness(0, 26, 0, 0);
         ThemeService.Apply(ThemeManager.Active);
-        if (SettingsService.Current.StartFullscreen) WindowState = WindowState.FullScreen;
-        UpdateHeader();
+        // Caption buttons sit top-right on Windows and Linux.
+        HeaderRight.Margin = new Thickness(0, 0, OperatingSystem.IsMacOS() ? 12 : 150, 0);
+        // Launcher fullscreen is windowed (maximized): caption buttons and the taskbar stay visible.
+        if (SettingsService.Current.StartFullscreen) WindowState = WindowState.Maximized;
     }
 
     protected override void OnPropertyChanged(AvaloniaPropertyChangedEventArgs change)
     {
         base.OnPropertyChanged(change);
-        if (change.Property == IsVisibleProperty || change.Property == WindowStateProperty) PauseHiddenVideo();
+        if (change.Property == IsVisibleProperty || change.Property == WindowStateProperty)
+        {
+            PauseHiddenVideo();
+            MemoryTrim.OnBackground(!IsVisible || WindowState == WindowState.Minimized);
+        }
         if (change.Property != WindowStateProperty) return;
         var state = change.GetNewValue<WindowState>();
-        var old = change.GetOldValue<WindowState>();
-        if (state == WindowState.FullScreen && old is WindowState.Normal or WindowState.Maximized) _beforeFullscreen = old;
+        // No borderless fullscreen (it hides the caption buttons and the taskbar), e.g. from the macOS green button.
+        if (state == WindowState.FullScreen)
+        {
+            WindowState = WindowState.Maximized;
+            return;
+        }
         if (state != WindowState.Minimized) RestoreState = state;
-        UpdateHeader();
     }
 
-    /// <summary>Caption buttons sit top-right on Windows and Linux; in fullscreen there are none, so the exit button takes their place.</summary>
-    private void UpdateHeader()
-    {
-        var fullscreen = WindowState == WindowState.FullScreen;
-        ExitFullscreenButton.IsVisible = fullscreen;
-        HeaderRight.Margin = new Thickness(0, 0, fullscreen || OperatingSystem.IsMacOS() ? 12 : 150, 0);
-    }
-
+    /// <summary>F11 switches windowed fullscreen (maximized) on and off.</summary>
     public void ToggleFullscreen() =>
-        WindowState = WindowState == WindowState.FullScreen ? _beforeFullscreen : WindowState.FullScreen;
+        WindowState = WindowState == WindowState.Maximized ? WindowState.Normal : WindowState.Maximized;
 
     protected override void OnKeyDown(KeyEventArgs e)
     {
@@ -71,11 +71,6 @@ public partial class MainWindow : Window
     {
         (DataContext as MainViewModel)?.GoLanCommand.Execute(null);
         LanStatusButton.Flyout?.Hide();
-    }
-
-    private void ExitFullscreen_Click(object? sender, Avalonia.Interactivity.RoutedEventArgs e)
-    {
-        if (WindowState == WindowState.FullScreen) ToggleFullscreen();
     }
 
     /// <summary>Called by ThemeService: shows the theme's background image, video or animation, or lets the desktop show through
@@ -142,13 +137,11 @@ public partial class MainWindow : Window
 
     private void TitleBar_PointerPressed(object? sender, PointerPressedEventArgs e)
     {
-        if (WindowState == WindowState.FullScreen) return;
         if (e.GetCurrentPoint(this).Properties.IsLeftButtonPressed && e.ClickCount == 1) BeginMoveDrag(e);
     }
 
     private void TitleBar_DoubleTapped(object? sender, TappedEventArgs e)
     {
-        if (WindowState == WindowState.FullScreen) return;
         WindowState = WindowState == WindowState.Maximized ? WindowState.Normal : WindowState.Maximized;
     }
 }

@@ -37,6 +37,8 @@ public partial class LocalItem : ObservableObject
     [ObservableProperty] private bool _isChecked;
     /// <summary>Set on server packs for mods that only work on the client (the server may crash or ignore them).</summary>
     [ObservableProperty] private bool _isClientOnly;
+    /// <summary>The client/server side is known, so reopening a server pack doesn't look it up again.</summary>
+    internal bool SideResolved { get; set; }
 
     /// <summary>First two letters of the name, shown when there is no icon.</summary>
     public string Initials

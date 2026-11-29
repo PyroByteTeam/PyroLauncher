@@ -23,15 +23,18 @@ public static class ModSides
         await Lock.WaitAsync(ct);
         try
         {
-            _cache ??= JsonUtil.Load<Dictionary<string, ModSide>>(CachePath) ?? [];
+            // Reading the jars (and the cache file) happens off the UI thread.
+            var cache = _cache ??= await Task.Run(() => JsonUtil.Load<Dictionary<string, ModSide>>(CachePath) ?? []);
+            var meta = await Task.Run(() => mods.ToDictionary(m => m, m => FromMetadata(m.FilePath)), ct);
+            var before = cache.Count;
             var result = new Dictionary<LocalItem, ModSide>();
             var missingMr = new List<string>();
             var missingCf = new List<long>();
 
             foreach (var m in mods)
             {
-                var side = FromMetadata(m.FilePath);
-                if (side == ModSide.Unknown && m.Ref is { } r && _cache.TryGetValue(Key(r), out var cached)) side = cached;
+                var side = meta[m];
+                if (side == ModSide.Unknown && m.Ref is { } r && cache.TryGetValue(Key(r), out var cached)) side = cached;
                 result[m] = side;
                 if (side != ModSide.Unknown || m.Ref is not { } re) continue;
                 if (re.Source == ContentSource.Modrinth) missingMr.Add(re.ProjectId);
@@ -47,7 +50,7 @@ public static class ModSides
                         var ids = new JsonArray(chunk.Select(i => (JsonNode)i).ToArray()).ToJsonString();
                         var arr = await Http.GetJsonAsync($"https://api.modrinth.com/v2/projects?ids={Uri.EscapeDataString(ids)}", ct) as JsonArray;
                         foreach (var p in arr ?? [])
-                            if (p.Str("id") is { } id) _cache[$"mr:{id}"] = Sides(p.Str("client_side"), p.Str("server_side"));
+                            if (p.Str("id") is { } id) cache[$"mr:{id}"] = Sides(p.Str("client_side"), p.Str("server_side"));
                     }
                 }
                 catch (Exception ex) { Log.Warn($"Modrinth side lookup failed: {ex.Message}"); }
@@ -63,15 +66,19 @@ public static class ModSides
                     {
                         var tags = m.Arr("latestFiles").SelectMany(f => f.Strings("gameVersions")).ToHashSet(StringComparer.OrdinalIgnoreCase);
                         bool c = tags.Contains("Client"), s = tags.Contains("Server");
-                        _cache[$"cf:{m.Long("id")}"] = c && s ? ModSide.Both : c ? ModSide.Client : s ? ModSide.Server : ModSide.Unknown;
+                        cache[$"cf:{m.Long("id")}"] = c && s ? ModSide.Both : c ? ModSide.Client : s ? ModSide.Server : ModSide.Unknown;
                     }
                 }
                 catch (Exception ex) { Log.Warn($"CurseForge side lookup failed: {ex.Message}"); }
             }
 
             foreach (var m in mods)
-                if (result[m] == ModSide.Unknown && m.Ref is { } r && _cache.TryGetValue(Key(r), out var side)) result[m] = side;
-            try { JsonUtil.Save(CachePath, _cache); } catch { }
+                if (result[m] == ModSide.Unknown && m.Ref is { } r && cache.TryGetValue(Key(r), out var side)) result[m] = side;
+            if (cache.Count != before)
+            {
+                var copy = new Dictionary<string, ModSide>(cache);
+                await Task.Run(() => { try { JsonUtil.Save(CachePath, copy); } catch { } });
+            }
             return result;
         }
         finally { Lock.Release(); }

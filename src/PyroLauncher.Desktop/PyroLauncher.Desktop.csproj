@@ -7,7 +7,7 @@
     <ImplicitUsings>enable</ImplicitUsings>
     <AssemblyName>PyroLauncher</AssemblyName>
     <RootNamespace>PyroLauncher.Desktop</RootNamespace>
-    <Version>2.0.2</Version>
+    <Version>2.0.3</Version>
     <Product>PyroLauncher</Product>
     <ApplicationIcon>Assets/pyro.ico</ApplicationIcon>
     <ApplicationManifest>app.manifest</ApplicationManifest>
@@ -18,6 +18,11 @@
 
   <ItemGroup>
     <AvaloniaResource Include="Assets/**" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <!-- Lets the GC compact the large-object heap when it gets fragmented (decoded images, downloads) instead of growing. -->
+    <RuntimeHostConfigurationOption Include="System.GC.ConserveMemory" Value="5" />
   </ItemGroup>
 
   <ItemGroup>

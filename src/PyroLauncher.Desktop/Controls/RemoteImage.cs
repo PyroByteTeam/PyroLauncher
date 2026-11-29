@@ -1,4 +1,3 @@
-using System.Collections.Concurrent;
 using System.Security.Cryptography;
 using System.Text;
 using Avalonia;
@@ -14,8 +13,8 @@ namespace PyroLauncher.Desktop.Controls;
 /// </summary>
 public class RemoteImage : AvaloniaObject
 {
-    private static readonly ConcurrentDictionary<string, WeakReference<IImage>> Memory = new();
-    private static readonly ConcurrentDictionary<string, IImage> Strong = new();
+    // Recent icons stay decoded (lists reopen without flicker); browsing many Discover pages no longer keeps every icon forever.
+    private static readonly ImageCache<IImage> Memory = new(600);
     private static readonly SemaphoreSlim Throttle = new(8);
 
     public static readonly AttachedProperty<string?> UrlProperty =
@@ -40,14 +39,12 @@ public class RemoteImage : AvaloniaObject
         if (string.IsNullOrWhiteSpace(url)) return;
         var width = GetDecodeWidth(img);
         var key = $"{width}|{url}";
-        if (Strong.TryGetValue(key, out var s)) { img.Source = s; return; }
-        if (Memory.TryGetValue(key, out var wr) && wr.TryGetTarget(out var cached)) { img.Source = cached; return; }
+        if (Memory.TryGet(key, out var cached)) { img.Source = cached; return; }
         var src = await LoadAsync(url, width);
         if (src == null) return;
-        // Icons are small: keep them for the session so lists reopen without flicker. Big images stay weak.
-        // Animations hold many frames, so they are only cached weakly.
-        if (width <= 160 && src is not AnimatedBitmap) Strong[key] = src;
-        else Memory[key] = new WeakReference<IImage>(src);
+        // Icons are small: keep recent ones strongly. Big images and animations (many frames) are only cached weakly.
+        if (width <= 160 && src is not AnimatedBitmap) Memory.Set(key, src);
+        else Memory.SetWeak(key, src);
         if (GetUrl(img) == url) img.Source = src;
     }
 

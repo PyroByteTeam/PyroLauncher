@@ -9,17 +9,19 @@ using PyroLauncher.Instances;
 
 namespace PyroLauncher.UI.ViewModels;
 
-/// <summary>Decoded screenshot thumbnails, kept for the whole session so galleries reopen instantly.</summary>
+/// <summary>Decoded screenshot thumbnails: recent ones stay in memory so galleries reopen instantly, without keeping
+/// every screenshot ever viewed for the whole session.</summary>
 public static class ThumbnailCache
 {
-    private static readonly System.Collections.Concurrent.ConcurrentDictionary<string, object?> Cache = new();
+    // ~360 KB per 400px thumbnail: about 30 MB held strongly at most.
+    private static readonly ImageCache<object> Cache = new(80);
 
     public static Task<object?> GetAsync(string path, int width = 400)
     {
         DateTime mtime;
         try { mtime = File.GetLastWriteTimeUtc(path); } catch { return Task.FromResult<object?>(null); }
         var key = $"{path}|{mtime.Ticks}|{width}";
-        if (Cache.TryGetValue(key, out var hit)) return Task.FromResult(hit);
+        if (Cache.TryGet(key, out var hit)) return Task.FromResult<object?>(hit);
         return Task.Run(() =>
         {
             object? img = null;
@@ -28,7 +30,7 @@ public static class ThumbnailCache
                 img = Ui.LoadImageFile(path, width);
             }
             catch { }
-            Cache[key] = img;
+            if (img != null) Cache.Set(key, img);
             return img;
         });
     }
