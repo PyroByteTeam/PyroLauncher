@@ -226,7 +226,7 @@ public partial class ContentTabViewModel : ObservableObject
         if (ContentTransfer.BusyReason(Instance) is { } busy) { Dialogs.Toast(L.F("{0}: {1}", Instance.Name, busy), true); return; }
         if (ContentTransfer.Targets(Instance, Type).Count == 0)
         {
-            Dialogs.Toast(Type == ContentType.Mod ? L.T("There's no other instance or server pack to move to.") : L.T("There's no other instance to move to."));
+            Dialogs.Toast(Type == ContentType.Mod ? L.T("There's no other instance or server pack to copy to.") : L.T("There's no other instance to copy to."));
             return;
         }
 

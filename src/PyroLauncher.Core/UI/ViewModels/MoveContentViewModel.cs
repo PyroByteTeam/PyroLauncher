@@ -6,7 +6,7 @@ using PyroLauncher.Instances;
 
 namespace PyroLauncher.UI.ViewModels;
 
-/// <summary>An instance or server pack that files can be moved to.</summary>
+/// <summary>An instance or server pack that files can be copied or moved to.</summary>
 public partial class MoveTargetRow : ObservableObject
 {
     public Instance Instance { get; init; } = null!;
@@ -34,7 +34,8 @@ public partial class MoveResultRow : ObservableObject
 }
 
 /// <summary>
-/// The whole "Move to" flow in one window: pick a target, check versions, look for other versions, review, move.
+/// The whole "Copy to" flow in one window: pick a target, check versions, look for other versions, review, copy.
+/// Files are copied unless <see cref="RemoveOriginal"/> is switched on, which turns it into a move.
 /// It locks the rest of the launcher, so the only ways out are Cancel and finishing.
 /// </summary>
 public partial class MoveContentViewModel : ObservableObject, ILockingDialog
@@ -47,9 +48,9 @@ public partial class MoveContentViewModel : ObservableObject, ILockingDialog
     private Instance? _target;
     private bool _closed;
 
-    /// <summary>Completes when the window closes; true when at least one file was moved.</summary>
+    /// <summary>Completes when the window closes; true when at least one file was copied or moved.</summary>
     public TaskCompletionSource<bool> Result { get; } = new();
-    private int _moved;
+    private int _done;
 
     public List<MoveTargetRow> Targets { get; }
     public bool HasTargets => Targets.Count > 0;
@@ -65,6 +66,8 @@ public partial class MoveContentViewModel : ObservableObject, ILockingDialog
     [ObservableProperty] private double _progress;
     [ObservableProperty] private bool _progressUnknown = true;
     [ObservableProperty] private bool _isCancelling;
+    /// <summary>Off: copy. On: move. Can only be changed while picking the target.</summary>
+    [ObservableProperty] private bool _removeOriginal;
 
     public bool IsTargetStep => Step == "target";
     public bool IsWorking => Step == "working";
@@ -75,7 +78,8 @@ public partial class MoveContentViewModel : ObservableObject, ILockingDialog
     public bool ShowMessage => Message.Length > 0;
     public bool CanContinue => Targets.Any(t => t.IsPicked);
     public int SelectedCount => Rows.Count(r => r.IsSelected);
-    public string ApplyText => L.F("Move selected ({0})", SelectedCount);
+    public string ContinueText => RemoveOriginal ? L.T("Move") : L.T("Copy");
+    public string ApplyText => RemoveOriginal ? L.F("Move selected ({0})", SelectedCount) : L.F("Copy selected ({0})", SelectedCount);
     public bool CanApply => SelectedCount > 0;
 
     partial void OnStepChanged(string value)
@@ -97,11 +101,25 @@ public partial class MoveContentViewModel : ObservableObject, ILockingDialog
             Blocked = type == ContentType.Mod && i.Config.Loader == ModLoader.Vanilla ? L.T("Vanilla - no mods")
                 : ContentTransfer.BusyReason(i),
         }).ToList();
-        Heading = L.F("Move {0} from {1}", CountText(_items.Count), source.Name);
-        Message = type == ContentType.Mod
-            ? L.T("Pick an instance or server pack. Moved files are removed from this one.")
-            : L.T("Pick an instance. Moved files are removed from this one.");
+        DescribeTargetStep();
     }
+
+    private void DescribeTargetStep()
+    {
+        Heading = RemoveOriginal
+            ? L.F("Move {0} from {1}", CountText(_items.Count), _source.Name)
+            : L.F("Copy {0} from {1}", CountText(_items.Count), _source.Name);
+        Message = _type == ContentType.Mod ? L.T("Pick an instance or server pack.") : L.T("Pick an instance.");
+    }
+
+    partial void OnRemoveOriginalChanged(bool value)
+    {
+        if (Step == "target") DescribeTargetStep();
+        OnPropertyChanged(nameof(ContinueText));
+        OnPropertyChanged(nameof(ApplyText));
+    }
+
+    private string TargetHeading => RemoveOriginal ? L.F("Move to {0}", _target!.Name) : L.F("Copy to {0}", _target!.Name);
 
     private static string CountText(int n) =>
         L.IsRu ? $"{n} {L.Plural(n, "файл", "файла", "файлов")}" : n == 1 ? "1 file" : $"{n} files";
@@ -133,7 +151,7 @@ public partial class MoveContentViewModel : ObservableObject, ILockingDialog
         if (ContentTransfer.BusyReason(_source) is { } busy) { Dialogs.Toast(L.F("{0}: {1}", _source.Name, busy), true); return; }
         try
         {
-            Working(L.F("Moving to {0}", _target.Name), L.T("Checking versions…"));
+            Working(TargetHeading, L.T("Checking versions…"));
             _plan = await ContentTransfer.CheckAsync(_source, _type, _items, _target, _cts.Token);
             _cts.Token.ThrowIfCancellationRequested();
 
@@ -152,8 +170,8 @@ public partial class MoveContentViewModel : ObservableObject, ILockingDialog
             }
 
             await ContentTransfer.FindExistingAsync(_plan, _type, _target, _cts.Token);
-            // Nothing to decide: move straight away. Otherwise show what would be replaced.
-            if (_plan.All(p => p.Existing.Count == 0)) await MoveAsync(_plan);
+            // Nothing to decide: go straight away. Otherwise show what would be replaced.
+            if (_plan.All(p => p.Existing.Count == 0)) await TransferAsync(_plan);
             else ShowReview();
         }
         catch (OperationCanceledException) when (_cts.IsCancellationRequested) { Close(); }
@@ -168,7 +186,7 @@ public partial class MoveContentViewModel : ObservableObject, ILockingDialog
         try
         {
             var wrong = _plan.Where(p => p.Kind == TransferKind.Unavailable).ToList();
-            Working(L.F("Moving to {0}", _target.Name), "");
+            Working(TargetHeading, "");
             ProgressUnknown = false;
             for (var i = 0; i < wrong.Count; i++)
             {
@@ -193,9 +211,11 @@ public partial class MoveContentViewModel : ObservableObject, ILockingDialog
         foreach (var r in Rows) r.PropertyChanged += (_, _) => SelectionChanged();
         OnPropertyChanged(nameof(Rows));
         SelectionChanged();
-        Heading = L.F("Move to {0}", _target!.Name);
+        Heading = TargetHeading;
         var notFound = Rows.Count(r => !r.CanSelect);
-        Message = L.F("Choose what to move. Ticked files are removed from {0}; the rest stay there.", _source.Name)
+        Message = (RemoveOriginal
+                      ? L.F("Choose what to move. Ticked files are removed from {0}; the rest stay there.", _source.Name)
+                      : L.F("Choose what to copy. {0} keeps all its files.", _source.Name))
                   + (notFound > 0 ? " " + L.F("No fitting version: {0}.", notFound) : "")
                   + (_type == ContentType.Mod && Rows.Any(r => r.Plan.Kind == TransferKind.Replacement)
                       ? " " + L.T("Mods that new versions require are installed too.") : "");
@@ -241,37 +261,42 @@ public partial class MoveContentViewModel : ObservableObject, ILockingDialog
     private async Task Apply()
     {
         if (Step != "review" || !CanApply) return;
-        try { await MoveAsync(Rows.Where(r => r.IsSelected).Select(r => r.Plan).ToList()); }
+        try { await TransferAsync(Rows.Where(r => r.IsSelected).Select(r => r.Plan).ToList()); }
         catch (Exception ex) { Fail(ex); }
     }
 
-    private async Task MoveAsync(List<TransferItem> plan)
+    private async Task TransferAsync(List<TransferItem> plan)
     {
-        Working(L.F("Moving to {0}", _target!.Name), "");
+        Working(TargetHeading, "");
+        var target = _target!;
         ProgressUnknown = false;
         var failures = new List<string>();
-        // Plain moves first, so downloads see them and don't fetch the same mod again as a dependency.
+        // Files used as they are go first, so downloads see them and don't fetch the same mod again as a dependency.
         var ordered = plan.OrderBy(p => p.Kind != TransferKind.AsIs).ToList();
         for (var i = 0; i < ordered.Count && !_cts.IsCancellationRequested; i++)
         {
             var p = ordered[i];
             var name = p.Item.Name;
-            ProgressText = L.F("Moving {0} ({1}/{2})…", name, i + 1, ordered.Count);
+            ProgressText = RemoveOriginal
+                ? L.F("Moving {0} ({1}/{2})…", name, i + 1, ordered.Count)
+                : L.F("Copying {0} ({1}/{2})…", name, i + 1, ordered.Count);
             Progress = (double)i / ordered.Count;
             try
             {
-                await ContentTransfer.MoveAsync(_source, _type, p, _target, _cts.Token);
-                _moved++;
+                await ContentTransfer.TransferAsync(_source, _type, p, target, RemoveOriginal, _cts.Token);
+                _done++;
             }
             catch (Exception ex) when (!_cts.IsCancellationRequested)
             {
-                Log.Warn($"Moving {name} to {_target.Name} failed: {ex.Message}");
+                Log.Warn($"{(RemoveOriginal ? "Moving" : "Copying")} {name} to {target.Name} failed: {ex.Message}");
                 failures.Add(L.F("{0}: {1}", name, ex.Message));
             }
             catch (Exception) { /* cancelled: the summary below says how far it got */ }
         }
 
-        var summary = L.F("Moved {0} of {1} to {2}.", _moved, ordered.Count, _target.Name);
+        var summary = RemoveOriginal
+            ? L.F("Moved {0} of {1} to {2}.", _done, ordered.Count, target.Name)
+            : L.F("Copied {0} of {1} to {2}.", _done, ordered.Count, target.Name);
         // Close by itself when all went well, unless another window has appeared on top in the meantime.
         if (failures.Count == 0 && !_cts.IsCancellationRequested && Dialogs.IsTop(this))
         {
@@ -281,15 +306,17 @@ public partial class MoveContentViewModel : ObservableObject, ILockingDialog
         }
         Failures = failures;
         OnPropertyChanged(nameof(Failures));
-        Heading = _cts.IsCancellationRequested ? L.T("Cancelled") : failures.Count > 0 ? L.T("Some files weren't moved") : L.T("Done");
-        Message = summary + (_moved < ordered.Count ? " " + L.T("The rest stayed where they were.") : "");
+        Heading = _cts.IsCancellationRequested ? L.T("Cancelled")
+            : failures.Count == 0 ? L.T("Done")
+            : RemoveOriginal ? L.T("Some files weren't moved") : L.T("Some files weren't copied");
+        Message = summary + (RemoveOriginal && _done < ordered.Count ? " " + L.T("The rest stayed where they were.") : "");
         Step = "done";
     }
 
     private void Fail(Exception ex)
     {
-        Log.Error("Moving content failed", ex);
-        Heading = L.T("Couldn't move the files");
+        Log.Error($"{(RemoveOriginal ? "Moving" : "Copying")} content failed", ex);
+        Heading = RemoveOriginal ? L.T("Couldn't move the files") : L.T("Couldn't copy the files");
         Message = ex.Message;
         Step = "done";
     }
@@ -309,6 +336,6 @@ public partial class MoveContentViewModel : ObservableObject, ILockingDialog
         if (_closed) return;
         _closed = true;
         Dialogs.Dismiss(this);
-        Result.TrySetResult(_moved > 0);
+        Result.TrySetResult(_done > 0);
     }
 }
