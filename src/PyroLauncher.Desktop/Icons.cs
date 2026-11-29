@@ -70,6 +70,7 @@ public static class Icons
         [(char)0xEDA2] = (char)0xE0ED, // hard-drive
         [(char)0xEB05] = (char)0xE06B, // chart-pie
         [(char)0xE767] = (char)0xE1AB, // volume-2
+        [(char)0xEB51] = (char)0xE0F2, // heart
     };
 
     /// <summary>Replaces Segoe glyphs in <paramref name="text"/> with their Lucide equivalents.</summary>

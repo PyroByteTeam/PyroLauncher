@@ -913,6 +913,9 @@
                                     <Button Command="{Binding OpenUrlCommand}" CommandParameter="https://github.com/PyroByteTeam/PyroLauncher/issues" Margin="0,0,8,8">
                                         <StackPanel Orientation="Horizontal" Spacing="8"><TextBlock Classes="icon" Text="{i:I EBE8}"/><TextBlock Text="{l:T 'Report a problem'}"/></StackPanel>
                                     </Button>
+                                    <Button Command="{Binding OpenUrlCommand}" CommandParameter="https://ko-fi.com/lynxarapyrobyte" Margin="0,0,8,8">
+                                        <StackPanel Orientation="Horizontal" Spacing="8"><TextBlock Classes="icon" Text="{i:I EB51}"/><TextBlock Text="{l:T 'Support me on Ko-fi'}"/></StackPanel>
+                                    </Button>
                                     <Button Command="{Binding OpenDataFolderCommand}" Margin="0,0,8,8">
                                         <StackPanel Orientation="Horizontal" Spacing="8"><TextBlock Classes="icon" Text="{i:I E838}"/><TextBlock Text="{l:T 'Open data folder'}"/></StackPanel>
                                     </Button>
