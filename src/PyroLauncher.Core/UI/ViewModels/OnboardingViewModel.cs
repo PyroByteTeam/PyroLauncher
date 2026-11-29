@@ -275,7 +275,7 @@ public partial class OnboardingViewModel : ObservableObject
     private void ConfirmPack()
     {
         if (SelectedPack is not { } pack) return;
-        foreach (var kind in Enum.GetValues<SoundKind>()) SoundService.Choice(kind).Pack = pack.Id;
+        SoundService.UseBuiltIn(pack.Id);
         S.Sounds.Enabled = true;
         SettingsService.Save();
         Step = "done";

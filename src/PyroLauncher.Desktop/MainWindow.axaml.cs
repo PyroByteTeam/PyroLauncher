@@ -16,7 +16,7 @@ public partial class MainWindow : Window
 
     /// <summary>The state to go back to after being minimized or hidden (Normal, Maximized or FullScreen).</summary>
     public WindowState RestoreState { get; private set; } = WindowState.Normal;
-    private VideoPlayer? _video;
+    private IBackgroundPlayer? _video;
     /// <summary>The state to go back to when leaving fullscreen.</summary>
     private WindowState _beforeFullscreen = WindowState.Normal;
 
@@ -78,7 +78,8 @@ public partial class MainWindow : Window
         if (WindowState == WindowState.FullScreen) ToggleFullscreen();
     }
 
-    /// <summary>Called by ThemeService: shows the theme's background image or video, or lets the desktop show through (acrylic).</summary>
+    /// <summary>Called by ThemeService: shows the theme's background image, video or animation, or lets the desktop show through
+    /// (acrylic). <paramref name="video"/> is the file of a moving background.</summary>
     public void SetBackdrop(Bitmap? image, string? video, bool desktopShowsThrough, Color background)
     {
         SetVideo(video);
@@ -96,7 +97,7 @@ public partial class MainWindow : Window
         }
     }
 
-    /// <summary>Starts, replaces or stops the background video. Without FFmpeg nothing plays until it is downloaded.</summary>
+    /// <summary>Starts, replaces or stops the moving background. Without FFmpeg a video doesn't play until it is downloaded.</summary>
     private void SetVideo(string? path)
     {
         if (_video?.Path == path) return;
@@ -106,15 +107,18 @@ public partial class MainWindow : Window
             _video.Dispose();
             _video = null;
         }
-        if (path == null || FFmpeg.Find() is not { } ffmpeg) return;
+        if (path == null) return;
+        var ffmpeg = ThemeManager.IsVideo(path) ? FFmpeg.Find() : null;
+        if (ThemeManager.IsVideo(path) && ffmpeg == null) return;
         BackdropImage.Source = null;
         try
         {
-            _video = new VideoPlayer(ffmpeg, path, frame =>
+            void Show(Bitmap frame)
             {
                 BackdropImage.Source = frame;
                 BackdropImage.InvalidateVisual();
-            });
+            }
+            _video = ffmpeg != null ? new VideoPlayer(ffmpeg, path, Show) : new AnimationPlayer(path, Show);
             PauseHiddenVideo();
         }
         catch (Exception ex)

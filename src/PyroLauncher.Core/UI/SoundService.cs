@@ -10,9 +10,8 @@ public enum SoundKind { Click, Navigate, Toggle, Notification, Success, Error, L
 public record SoundPack(string Id, string Name);
 
 /// <summary>Launcher sounds: which sound each event uses, how loud, and when it plays.</summary>
-public static class SoundService
+public static partial class SoundService
 {
-    public const string CustomId = "custom";
     private const long MaxUploadBytes = 10 * 1024 * 1024;
     private const int RepeatGapMs = 45;
 
@@ -35,15 +34,6 @@ public static class SoundService
         return c;
     }
 
-    /// <summary>The uploaded file of an event, or null when there is none (or it has gone missing).</summary>
-    public static string? CustomPath(SoundKind kind)
-    {
-        var file = Choice(kind).CustomFile;
-        if (string.IsNullOrEmpty(file)) return null;
-        var path = Path.Combine(CustomDir, Path.GetFileName(file));
-        return File.Exists(path) ? path : null;
-    }
-
     // ---------- playing ----------
 
     /// <summary>Plays the sound of an event, if sounds and that event are on. Safe to call from any thread.</summary>
@@ -61,14 +51,29 @@ public static class SoundService
     /// <summary>Plays an event's sound from a built-in pack without choosing that pack (onboarding).</summary>
     public static void PreviewPack(string pack, SoundKind kind) => Start(kind, pack);
 
+    // A gentle curve, so the lower half of the sliders stays usable.
+    private static double Gain(int volume) =>
+        Math.Pow(Math.Clamp(S.MasterVolume, 0, 100) / 100.0 * (Math.Clamp(volume, 0, 100) / 100.0), 1.5);
+
+    /// <summary>Plays a sound from the library: the play button in its list.</summary>
+    public static void PreviewSound(CustomSound sound)
+    {
+        if (PathOf(sound) is not { } path) return;
+        var gain = Gain(100);
+        Task.Run(() =>
+        {
+            try { AudioOutput.Play(Load(SoundKind.Click, Packs[0].Id, path).Scaled(gain)); }
+            catch (Exception ex) { Log.Warn($"Sound {sound.Name} failed: {ex.Message}"); }
+        });
+    }
+
     private static void Start(SoundKind kind, string? packOverride = null)
     {
         var choice = Choice(kind);
-        // A gentle curve, so the lower half of the sliders stays usable.
-        var gain = Math.Pow(Math.Clamp(S.MasterVolume, 0, 100) / 100.0 * (Math.Clamp(choice.Volume, 0, 100) / 100.0), 1.5);
+        var gain = Gain(choice.Volume);
         if (gain <= 0) return;
         var id = packOverride ?? choice.Pack;
-        var custom = id == CustomId ? CustomPath(kind) : null;
+        var custom = Find(id) is { } sound ? PathOf(sound) : null;
         var pack = Packs.Any(p => p.Id == id) ? id : Packs[0].Id;
         Task.Run(() =>
         {
@@ -141,38 +146,5 @@ public static class SoundService
             }
             Play(play);
         }, TaskScheduler.Default);
-    }
-
-    // ---------- uploaded sounds ----------
-
-    /// <summary>Checks the file, copies it into the launcher's folder and uses it for <paramref name="kind"/>.</summary>
-    public static void SetCustom(SoundKind kind, string source)
-    {
-        var ext = Path.GetExtension(source).ToLowerInvariant();
-        if (ext is not (".mp3" or ".ogg")) throw new InvalidDataException(L.T("Only MP3 and OGG files can be used."));
-        if (new FileInfo(source).Length > MaxUploadBytes) throw new InvalidDataException(L.T("The sound file is too large (10 MB max)."));
-        using (var stream = File.OpenRead(source)) AudioClip.Decode(stream, ext); // throws when it can't be played
-
-        Directory.CreateDirectory(CustomDir);
-        var file = $"{Key(kind)}-{DateTime.UtcNow:yyyyMMddHHmmssfff}{ext}";
-        File.Copy(source, Path.Combine(CustomDir, file), true);
-        RemoveCustom(kind);
-        var choice = Choice(kind);
-        choice.CustomFile = file;
-        choice.CustomName = Path.GetFileName(source);
-        choice.Pack = CustomId;
-    }
-
-    public static void RemoveCustom(SoundKind kind)
-    {
-        var choice = Choice(kind);
-        if (CustomPath(kind) is { } path)
-        {
-            Clips.TryRemove(path, out _);
-            try { File.Delete(path); } catch (Exception ex) { Log.Warn($"Deleting {path} failed: {ex.Message}"); }
-        }
-        choice.CustomFile = null;
-        choice.CustomName = null;
-        if (choice.Pack == CustomId) choice.Pack = Packs[0].Id;
     }
 }

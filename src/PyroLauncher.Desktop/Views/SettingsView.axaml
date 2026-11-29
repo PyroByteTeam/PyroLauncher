@@ -64,15 +64,82 @@
                                 <TextBlock Grid.Column="2" Text="{Binding MasterVolumeText}" HorizontalAlignment="Right" VerticalAlignment="Center"/>
                             </Grid>
                         </Border>
+                        <Border Classes="settingRow">
+                            <StackPanel Spacing="10">
+                                <DockPanel>
+                                    <ComboBox DockPanel.Dock="Right" Width="220" ItemsSource="{Binding PackOptions}" SelectedItem="{Binding SelectedPack}"
+                                              PlaceholderText="{l:T 'Mixed'}" VerticalAlignment="Center"/>
+                                    <StackPanel VerticalAlignment="Center">
+                                        <TextBlock Classes="rowTitle" Text="{l:T 'Sound pack'}"/>
+                                        <TextBlock Classes="faint" Text="{l:T 'Every pack remembers its own volumes. A new pack saves what is below; while one of your packs is selected, changes are saved to it.'}"
+                                                   Margin="0,3,16,0" TextWrapping="Wrap"/>
+                                    </StackPanel>
+                                </DockPanel>
+                                <WrapPanel HorizontalAlignment="Right">
+                                    <Button Command="{Binding NewPackCommand}" Margin="6,0,0,0">
+                                        <StackPanel Orientation="Horizontal" Spacing="7">
+                                            <TextBlock Classes="icon" Text="{i:I E710}" FontSize="{l:F 13}"/>
+                                            <TextBlock Text="{l:T 'New pack'}"/>
+                                        </StackPanel>
+                                    </Button>
+                                    <Button Command="{Binding RenamePackCommand}" IsEnabled="{Binding HasUserPack}" Margin="6,0,0,0">
+                                        <StackPanel Orientation="Horizontal" Spacing="7">
+                                            <TextBlock Classes="icon" Text="{i:I E70F}" FontSize="{l:F 13}"/>
+                                            <TextBlock Text="{l:T 'Rename'}"/>
+                                        </StackPanel>
+                                    </Button>
+                                    <Button Command="{Binding DeletePackCommand}" IsEnabled="{Binding HasUserPack}" Margin="6,0,0,0">
+                                        <StackPanel Orientation="Horizontal" Spacing="7">
+                                            <TextBlock Classes="icon" Text="{i:I E74D}" FontSize="{l:F 13}"/>
+                                            <TextBlock Text="{l:T 'Delete'}"/>
+                                        </StackPanel>
+                                    </Button>
+                                    <Button Command="{Binding ImportPackCommand}" Margin="6,0,0,0">
+                                        <StackPanel Orientation="Horizontal" Spacing="7">
+                                            <TextBlock Classes="icon" Text="{i:I E8B5}" FontSize="{l:F 13}"/>
+                                            <TextBlock Text="{l:T 'Import'}"/>
+                                        </StackPanel>
+                                    </Button>
+                                    <Button Command="{Binding ExportPackCommand}" Margin="6,0,0,0">
+                                        <StackPanel Orientation="Horizontal" Spacing="7">
+                                            <TextBlock Classes="icon" Text="{i:I EDE1}" FontSize="{l:F 13}"/>
+                                            <TextBlock Text="{l:T 'Export'}"/>
+                                        </StackPanel>
+                                    </Button>
+                                </WrapPanel>
+                            </StackPanel>
+                        </Border>
                         <Border Classes="settingRow" BorderThickness="0">
-                            <DockPanel>
-                                <ComboBox DockPanel.Dock="Right" Width="180" ItemsSource="{Binding PackOptions}" SelectedItem="{Binding PackForAll}"
-                                          PlaceholderText="{l:T 'Mixed'}" VerticalAlignment="Center"/>
-                                <StackPanel VerticalAlignment="Center">
-                                    <TextBlock Classes="rowTitle" Text="{l:T 'Use one pack everywhere'}"/>
-                                    <TextBlock Classes="faint" Text="{l:T 'Sets every sound below to the same pack. Each one can still be changed on its own.'}" Margin="0,3,16,0"/>
-                                </StackPanel>
-                            </DockPanel>
+                            <StackPanel Spacing="8">
+                                <DockPanel>
+                                    <Button DockPanel.Dock="Right" Command="{Binding AddSoundsCommand}" VerticalAlignment="Center">
+                                        <StackPanel Orientation="Horizontal" Spacing="7">
+                                            <TextBlock Classes="icon" Text="{i:I E710}" FontSize="{l:F 13}"/>
+                                            <TextBlock Text="{l:T 'Add sounds'}"/>
+                                        </StackPanel>
+                                    </Button>
+                                    <StackPanel VerticalAlignment="Center">
+                                        <TextBlock Classes="rowTitle" Text="{l:T 'Your sounds'}"/>
+                                        <TextBlock Classes="faint" Text="{l:T 'MP3 or OGG files that any event below can use. The first 5 seconds are played.'}"
+                                                   Margin="0,3,16,0" TextWrapping="Wrap"/>
+                                    </StackPanel>
+                                </DockPanel>
+                                <ItemsControl ItemsSource="{Binding Library}" IsVisible="{Binding HasSounds}">
+                                    <ItemsControl.ItemTemplate>
+                                        <DataTemplate>
+                                            <Border Classes="card" CornerRadius="8" Padding="14,6" Margin="0,0,0,4">
+                                                <DockPanel>
+                                                    <Button DockPanel.Dock="Right" Classes="icon" Content="{i:I E74D}" FontSize="{l:F 14}"
+                                                            ToolTip.Tip="{l:T 'Delete sound'}" Command="{Binding DeleteCommand}"/>
+                                                    <Button DockPanel.Dock="Right" Classes="icon" Content="{i:I E768}" FontSize="{l:F 14}" Margin="0,0,6,0"
+                                                            ToolTip.Tip="{l:T 'Play'}" Command="{Binding PlayCommand}" l:Sfx.Silent="True"/>
+                                                    <TextBlock Text="{Binding Name}" VerticalAlignment="Center" TextTrimming="CharacterEllipsis"/>
+                                                </DockPanel>
+                                            </Border>
+                                        </DataTemplate>
+                                    </ItemsControl.ItemTemplate>
+                                </ItemsControl>
+                            </StackPanel>
                         </Border>
 
                         <ItemsControl ItemsSource="{Binding Events}" Margin="0,10,0,0">
@@ -87,14 +154,12 @@
                                                     <TextBlock Classes="faint" Text="{Binding Description}" Margin="0,2,16,0"/>
                                                 </StackPanel>
                                             </DockPanel>
-                                            <Grid ColumnDefinitions="*,Auto,Auto,Auto">
+                                            <Grid ColumnDefinitions="*,Auto,Auto">
                                                 <ComboBox ItemsSource="{Binding Options}" SelectedItem="{Binding Selected}" HorizontalAlignment="Stretch"/>
                                                 <Button Grid.Column="1" Classes="icon" Content="{i:I E768}" FontSize="{l:F 14}" Margin="6,0,0,0"
                                                         ToolTip.Tip="{l:T 'Play'}" Command="{Binding PlayCommand}" l:Sfx.Silent="True"/>
                                                 <Button Grid.Column="2" Margin="6,0,0,0" Content="{l:T 'Upload…'}" ToolTip.Tip="{l:T 'Use your own MP3 or OGG file (the first 5 seconds are played)'}"
                                                         Command="{Binding UploadCommand}"/>
-                                                <Button Grid.Column="3" Classes="icon" Content="{i:I E74D}" FontSize="{l:F 14}" Margin="6,0,0,0"
-                                                        ToolTip.Tip="{l:T 'Remove the uploaded file'}" Command="{Binding RemoveCustomCommand}" IsVisible="{Binding HasCustom}"/>
                                             </Grid>
                                             <Grid ColumnDefinitions="Auto,*,56">
                                                 <TextBlock Classes="muted" Text="{l:T 'Volume'}" VerticalAlignment="Center" Margin="0,0,14,0"/>
@@ -343,7 +408,7 @@
                         <!-- Locations -->
                         <TextBlock Classes="h2" Text="{l:T 'Locations'}" Margin="0,28,0,2"/>
                         <TextBlock Classes="muted" TextWrapping="Wrap" Margin="0,0,0,6"
-                                   Text="{l:T 'Settings and accounts always stay in the launcher folder. Instances and the bulky game files can live on another drive. When you change a folder, the launcher offers to move your files and restarts.'}"/>
+                                   Text="{l:T 'Settings and accounts always stay in the settings folder. Instances and the bulky game files can live on another drive. When you change a folder, the launcher offers to move your files and restarts.'}"/>
 
                         <Border Classes="settingRow">
                             <DockPanel>
@@ -352,7 +417,7 @@
                                 <StackPanel>
                                     <StackPanel Orientation="Horizontal" Spacing="10">
                                         <Border Width="10" Height="10" CornerRadius="3" Background="#FF8A8F98" VerticalAlignment="Center"/>
-                                        <TextBlock Classes="rowTitle" Text="{l:T 'Launcher folder'}"/>
+                                        <TextBlock Classes="rowTitle" Text="{l:T 'Settings folder'}"/>
                                         <Border Classes="badge"><TextBlock Classes="badgeText" Text="{Binding HomeSizeText}" Foreground="{StaticResource Fg}"/></Border>
                                     </StackPanel>
                                     <TextBlock Classes="faint" Text="{l:T 'Settings, accounts, skins and logs.'}" Margin="0,3,0,0"/>
@@ -414,7 +479,8 @@
 
 
                 <StackPanel Classes="section" IsVisible="{Binding Section, Converter={StaticResource Eq}, ConverterParameter=themes}">
-                    <StackPanel DataContext="{Binding Themes}">
+                    <StackPanel DataContext="{Binding Themes}" IsEnabled="{Binding !IsCopying}">
+                        <ProgressBar IsIndeterminate="True" Margin="0,0,0,10" IsVisible="{Binding IsCopying}"/>
                         <DockPanel Margin="0,0,0,10">
                             <StackPanel DockPanel.Dock="Right" Orientation="Horizontal" Spacing="6" VerticalAlignment="Bottom">
                                 <Button Classes="primary" Command="{Binding CreateCommand}" ToolTip.Tip="{l:T 'Create a new theme from the current one'}">
@@ -917,7 +983,7 @@
                                         <StackPanel Orientation="Horizontal" Spacing="8"><TextBlock Classes="icon" Text="{i:I EB51}"/><TextBlock Text="{l:T 'Support me on Ko-fi'}"/></StackPanel>
                                     </Button>
                                     <Button Command="{Binding OpenDataFolderCommand}" Margin="0,0,8,8">
-                                        <StackPanel Orientation="Horizontal" Spacing="8"><TextBlock Classes="icon" Text="{i:I E838}"/><TextBlock Text="{l:T 'Open data folder'}"/></StackPanel>
+                                        <StackPanel Orientation="Horizontal" Spacing="8"><TextBlock Classes="icon" Text="{i:I E838}"/><TextBlock Text="{l:T 'Open settings folder'}"/></StackPanel>
                                     </Button>
                                 </WrapPanel>
                                 <TextBlock Classes="faint" Text="{Binding UpdateStatus}" IsVisible="{Binding UpdateStatus, Converter={x:Static StringConverters.IsNotNullOrEmpty}}" TextWrapping="Wrap"/>
@@ -929,7 +995,7 @@
                         <DockPanel><TextBlock DockPanel.Dock="Right" Text="{Binding RuntimeText}" Foreground="{StaticResource Fg2}"/><TextBlock Classes="rowTitle" Text="{l:T 'Runtime'}"/></DockPanel>
                     </Border>
                     <Border Classes="settingRow">
-                        <Grid ColumnDefinitions="Auto,*"><TextBlock Classes="rowTitle" Text="{l:T 'Data folder'}"/><TextBlock Grid.Column="1" Text="{Binding DataFolder}" Foreground="{StaticResource Fg2}" TextTrimming="CharacterEllipsis" HorizontalAlignment="Right" Margin="16,0,0,0"/></Grid>
+                        <Grid ColumnDefinitions="Auto,*"><TextBlock Classes="rowTitle" Text="{l:T 'Settings folder'}"/><TextBlock Grid.Column="1" Text="{Binding DataFolder}" Foreground="{StaticResource Fg2}" TextTrimming="CharacterEllipsis" HorizontalAlignment="Right" Margin="16,0,0,0"/></Grid>
                     </Border>
                     <Border Classes="settingRow" BorderThickness="0">
                         <StackPanel>
@@ -937,6 +1003,8 @@
                             <TextBlock Classes="faint" Text="{l:T 'Modrinth and CurseForge for their APIs, Adoptium for Java builds, Fabric, Forge and NeoForge for the mod loaders.'}" TextWrapping="Wrap" Margin="0,3,0,0"/>
                             <TextBlock Classes="faint" Text="{l:T 'Icons: Lucide (ISC license).'}" TextWrapping="Wrap" Margin="0,3,0,0"/>
                             <TextBlock Classes="faint" Text="{l:T 'Audio decoding: NLayer and NVorbis (MIT license).'}" TextWrapping="Wrap" Margin="0,3,0,0"/>
+                            <TextBlock Classes="rowTitle" Text="{l:T 'Special thanks'}" Margin="0,14,0,0"/>
+                            <TextBlock Classes="faint" Text="{l:T 'MiX - a guy who survived 3 full wipes of his instances, after forgetting to back them up and nuking the files with a launcher install.'}" TextWrapping="Wrap" Margin="0,3,0,0"/>
                             <TextBlock Classes="faint" Text="{l:T 'Not an official Minecraft product. Not approved by or associated with Mojang or Microsoft.'}" TextWrapping="Wrap" Margin="0,8,0,0"/>
                         </StackPanel>
                     </Border>

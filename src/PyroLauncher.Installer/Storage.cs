@@ -1,16 +1,93 @@
 using System.IO;
 using System.Text.Json;
 using System.Text.Json.Serialization;
+using Microsoft.Win32;
 
 namespace PyroLauncher.Installer;
 
 /// <summary>
 /// The setup's side of the launcher's storage.json (PyroLauncher.Core/Core/Storage.cs): where instances and game files live.
-/// Settings and accounts always stay in <see cref="InstallerCore.UserDataDir"/>.
+/// Settings and accounts stay in <see cref="InstallerCore.UserDataDir"/>, which the registry records when it isn't the default
+/// (PyroLauncher.Core/Core/AppPaths.cs reads it).
 /// </summary>
 public static class Storage
 {
     public static string ConfigFile => Path.Combine(InstallerCore.UserDataDir, "storage.json");
+
+    // ---- Launcher folder ----
+
+    private const string LauncherKey = @"Software\PyroByte\PyroLauncher";
+    private const string LauncherValue = "LauncherDir";
+
+    /// <summary>What the "Settings and accounts" part of the launcher folder consists of.</summary>
+    public static readonly string[] SettingsFiles =
+        ["settings.json", "settings.json.tmp", "accounts.dat", "accounts.key", "skins", "themes", "sounds"];
+
+    /// <summary>Everything the launcher itself puts in its folder, apart from the storage subfolders.</summary>
+    public static string[] LauncherFiles => [.. SettingsFiles, "storage.json", "storage.json.tmp", "logs", "tools"];
+
+    public static string? ReadLauncherDir()
+    {
+        try
+        {
+            using var key = Registry.CurrentUser.OpenSubKey(LauncherKey);
+            return key?.GetValue(LauncherValue) is string dir && Path.IsPathFullyQualified(dir) ? dir : null;
+        }
+        catch { return null; }
+    }
+
+    public static void WriteLauncherDir(string dir)
+    {
+        if (SamePath(dir, InstallerCore.DefaultUserDataDir)) { ForgetLauncherDir(); return; }
+        using var key = Registry.CurrentUser.CreateSubKey(LauncherKey);
+        key.SetValue(LauncherValue, Path.TrimEndingDirectorySeparator(Path.GetFullPath(dir)));
+    }
+
+    public static void ForgetLauncherDir() => Registry.CurrentUser.DeleteSubKeyTree(LauncherKey, false);
+
+    /// <summary>
+    /// Copies settings, accounts, themes and the like to a new launcher folder. What is already there wins and is not
+    /// overwritten. Returns the originals that were copied, to be deleted once the new folder is in use.
+    /// </summary>
+    public static List<string> CopyLauncherFiles(string from, string to)
+    {
+        var copied = new List<string>();
+        if (SamePath(from, to) || !Directory.Exists(from)) return copied;
+        // Accounts and their key belong together, so a folder with its own settings or accounts is taken as it is.
+        if (File.Exists(Path.Combine(to, "settings.json")) || File.Exists(Path.Combine(to, "accounts.dat"))) return copied;
+        foreach (var name in SettingsFiles.Append("tools"))
+        {
+            if (name.EndsWith(".tmp", StringComparison.Ordinal)) continue;
+            var source = Path.Combine(from, name);
+            var target = Path.Combine(to, name);
+            if (File.Exists(target) || Directory.Exists(target)) continue;
+            if (File.Exists(source)) File.Copy(source, target);
+            else if (Directory.Exists(source)) CopyDirectory(source, target);
+            else continue;
+            copied.Add(source);
+        }
+        return copied;
+    }
+
+    private static void CopyDirectory(string from, string to)
+    {
+        Directory.CreateDirectory(to);
+        foreach (var f in Directory.GetFiles(from)) File.Copy(f, Path.Combine(to, Path.GetFileName(f)), true);
+        foreach (var d in Directory.GetDirectories(from)) CopyDirectory(d, Path.Combine(to, Path.GetFileName(d)));
+    }
+
+    /// <summary>Nothing in it but what the launcher made, or it holds the launcher's settings already.</summary>
+    public static bool CanBeLauncherFolder(string dir)
+    {
+        try
+        {
+            if (!NonEmptyDir(dir)) return true;
+            if (new[] { "settings.json", "accounts.dat", "storage.json" }.Any(f => File.Exists(Path.Combine(dir, f)))) return true;
+            var known = LauncherFiles.Concat(AllSubfolders).ToHashSet(StringComparer.OrdinalIgnoreCase);
+            return Directory.EnumerateFileSystemEntries(dir).All(e => known.Contains(Path.GetFileName(e)));
+        }
+        catch { return false; }
+    }
 
     public static readonly string[] InstancesSubfolders = ["instances", "servers"];
     public static readonly string[] GameDataSubfolders = ["meta", "java", "cache"];
@@ -157,27 +234,23 @@ public static class Storage
         return null;
     }
 
-    /// <summary>Validates a data folder and lists what's in it that would be deleted (empty list: nothing to delete).</summary>
-    public static string? ValidateDataFolder(string full, string installDir)
+    /// <summary>Checks a settings or data folder. Either may be the same folder as the other or as the program's.</summary>
+    public static string? ValidateStorageFolder(string full) =>
+        SamePath(full, InstallerCore.DefaultUserDataDir) || SamePath(full, InstallerCore.UserDataDir) ? null : ValidateFolder(full);
+
+    /// <summary>Everything in the given folders, which a fresh start deletes. An entry inside another one is listed once,
+    /// and the running setup is left out.</summary>
+    public static List<string> FoundEntries(params string[] folders)
     {
-        if (SamePath(full, InstallerCore.UserDataDir)) return null;
-        if (ValidateFolder(full) is { } err) return err;
-        if (IsInside(full, installDir) || IsInside(installDir, full)) return Loc.T("The data folder must be separate from the install folder.");
-        if (IsInside(InstallerCore.UserDataDir, full)) return Loc.T("That folder contains the launcher's own data folder. Pick an empty folder or a new one.");
-        return null;
+        return WithoutNested(folders.Where(Directory.Exists).SelectMany(Directory.EnumerateFileSystemEntries)
+            .Where(e => Environment.ProcessPath is not { } self || !SamePath(e, self)));
     }
 
-    /// <summary>Entries in <paramref name="dir"/> that are not PyroLauncher storage folders.</summary>
-    public static List<string> ForeignEntries(string dir)
+    /// <summary>The paths without duplicates and without those inside another one of them.</summary>
+    public static List<string> WithoutNested(IEnumerable<string> paths)
     {
-        try
-        {
-            if (!Directory.Exists(dir)) return [];
-            if (SamePath(dir, InstallerCore.UserDataDir)) return [];
-            return Directory.EnumerateFileSystemEntries(dir)
-                .Where(e => !(Directory.Exists(e) && AllSubfolders.Contains(Path.GetFileName(e), StringComparer.OrdinalIgnoreCase))).ToList();
-        }
-        catch { return []; }
+        var all = paths.Select(Path.GetFullPath).Distinct(StringComparer.OrdinalIgnoreCase).ToList();
+        return all.Where(e => !all.Any(other => !SamePath(e, other) && IsInside(e, other))).ToList();
     }
 
     /// <summary>The folder has PyroLauncher storage subfolders with something in them (e.g. data kept from an earlier install).</summary>

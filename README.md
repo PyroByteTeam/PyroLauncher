@@ -129,7 +129,7 @@ If it still won't start on Apple Silicon, give it an ad-hoc signature:
 
 The `.deb` and `.rpm` install to `/opt/pyrolauncher`, add a `pyrolauncher` command and a menu entry.
 
-Launcher data lives in `%APPDATA%\PyroLauncher` on Windows,
+Launcher data lives in `%APPDATA%\PyroLauncher` on Windows (the setup lets you pick another settings folder),
 `~/Library/Application Support/PyroLauncher` on macOS and `~/.local/share/PyroLauncher` on Linux.
 Set `PYROLAUNCHER_HOME` to keep it somewhere else, e.g. on another drive or next to a portable copy.
 
