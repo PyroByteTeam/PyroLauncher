@@ -288,6 +288,7 @@ public static class ContentTransfer
         {
             if (known != null) idx.Files[item.IndexKey] = known;
             else idx.Files.Remove(item.IndexKey);
+            idx.Touch(item.IndexKey);
         });
     }
 

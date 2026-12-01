@@ -92,6 +92,7 @@ public partial class ContentList : ObservableObject
                 if (old.TryGetValue(s.FilePath, out var o) && o.Size == s.Size && o.Modified == s.Modified)
                 {
                     if (s.Ref != null && !ReferenceEquals(o.Ref, s.Ref)) { o.Ref = s.Ref; o.IconUrl ??= s.IconUrl; }
+                    o.AddedAt = s.AddedAt;
                     merged.Add(o);
                 }
                 else merged.Add(s);

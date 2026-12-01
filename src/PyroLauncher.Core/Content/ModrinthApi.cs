@@ -200,6 +200,21 @@ public static class ModrinthApi
         return result;
     }
 
+    /// <summary>version id → publish date, for many versions at once.</summary>
+    public static async Task<Dictionary<string, DateTime>> GetVersionsByIdAsync(IEnumerable<string> ids, CancellationToken ct)
+    {
+        var result = new Dictionary<string, DateTime>();
+        foreach (var chunk in ids.Distinct().Chunk(100))
+        {
+            var arr = new JsonArray(chunk.Select(i => (JsonNode?)JsonValue.Create(i)).ToArray());
+            var res = await Http.GetJsonAsync($"{Base}/versions?ids={Uri.EscapeDataString(arr.ToJsonString())}", ct) as JsonArray;
+            foreach (var v in res ?? [])
+                if (v.Str("id") is { } id && DateTime.TryParse(v.Str("date_published"), out var d))
+                    result[id] = d.ToUniversalTime();
+        }
+        return result;
+    }
+
     public static async Task<Dictionary<string, (string title, string? icon)>> GetProjectsBriefAsync(IEnumerable<string> ids, CancellationToken ct)
     {
         var list = ids.Distinct().ToList();

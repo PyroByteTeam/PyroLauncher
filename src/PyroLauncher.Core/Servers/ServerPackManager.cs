@@ -104,6 +104,7 @@ public static class ServerPackManager
                 var target = Path.Combine(dest, m.BaseName);
                 File.Copy(m.FilePath, target, true);
                 if (src.Files.TryGetValue(m.IndexKey, out var r)) idx.Files[m.IndexKey] = r;
+                idx.Touch(m.IndexKey);
             }
         });
     }

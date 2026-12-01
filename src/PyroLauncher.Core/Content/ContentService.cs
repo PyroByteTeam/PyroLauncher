@@ -106,18 +106,24 @@ public static class ContentService
                 else File.Delete(replace.FilePath);
             }
             catch (Exception ex) { Log.Warn($"Could not remove old file: {ex.Message}"); }
-            ContentIndex.Update(inst, idx => idx.Files.Remove(replace.IndexKey));
+            ContentIndex.Update(inst, idx => idx.Forget(replace.IndexKey));
         }
         if (wasDisabled) File.Move(dest, dest + LocalItem.DisabledSuffix, true);
 
-        ContentIndex.Update(inst, idx => idx.Files[$"{type.Folder()}/{version.FileName}"] = new ContentRef
+        var key = $"{type.Folder()}/{version.FileName}";
+        ContentIndex.Update(inst, idx =>
         {
-            Source = version.Source,
-            ProjectId = version.ProjectId,
-            VersionId = version.Id,
-            Title = title,
-            IconUrl = iconUrl,
-            VersionNumber = version.VersionNumber,
+            idx.Files[key] = new ContentRef
+            {
+                Source = version.Source,
+                ProjectId = version.ProjectId,
+                VersionId = version.Id,
+                Title = title,
+                IconUrl = iconUrl,
+                VersionNumber = version.VersionNumber,
+                VersionDate = version.Date == default ? null : version.Date.ToUniversalTime(),
+            };
+            idx.Touch(key);
         });
 
         if (type == ContentType.Mod && depth < 3)
@@ -175,6 +181,7 @@ public static class ContentService
                 {
                     Source = ContentSource.Modrinth, ProjectId = v.ProjectId, VersionId = v.Id,
                     Title = p.title, IconUrl = p.icon, VersionNumber = v.VersionNumber,
+                    VersionDate = v.Date == default ? null : v.Date.ToUniversalTime(),
                 };
             }
         }
@@ -196,6 +203,7 @@ public static class ContentService
                     {
                         Source = ContentSource.CurseForge, ProjectId = v.ProjectId, VersionId = v.Id,
                         Title = m.title, IconUrl = m.icon, VersionNumber = v.Name,
+                        VersionDate = v.Date == default ? null : v.Date.ToUniversalTime(),
                     };
                 }
             }
@@ -264,6 +272,51 @@ public static class ContentService
     {
         if (item.IsDirectory) Directory.Delete(item.FilePath, true);
         else File.Delete(item.FilePath);
-        ContentIndex.Update(inst, idx => idx.Files.Remove(item.IndexKey));
+        ContentIndex.Update(inst, idx => idx.Forget(item.IndexKey));
+    }
+
+    /// <summary>Fills in the release date of the installed version for linked files that don't have one yet
+    /// (files installed before dates were recorded, or identified without one).</summary>
+    public static async Task FillVersionDatesAsync(Instance inst, IList<LocalItem> items, CancellationToken ct)
+    {
+        var todo = items.Where(i => i.Ref is { VersionDate: null, VersionId: not null }).ToList();
+        if (todo.Count == 0) return;
+        var dates = new Dictionary<LocalItem, DateTime>();
+
+        var mr = todo.Where(i => i.Ref!.Source == ContentSource.Modrinth).ToList();
+        if (mr.Count > 0)
+        {
+            try
+            {
+                var versions = await ModrinthApi.GetVersionsByIdAsync(mr.Select(i => i.Ref!.VersionId!), ct);
+                foreach (var i in mr)
+                    if (versions.TryGetValue(i.Ref!.VersionId!, out var d) && d != default) dates[i] = d;
+            }
+            catch (Exception ex) when (ex is not OperationCanceledException) { Log.Warn($"Modrinth version dates failed: {ex.Message}"); }
+        }
+
+        var cf = todo.Where(i => i.Ref!.Source == ContentSource.CurseForge && long.TryParse(i.Ref.VersionId, out _)).ToList();
+        if (cf.Count > 0 && CurseForgeApi.HasKey)
+        {
+            try
+            {
+                var files = (await CurseForgeApi.GetFilesAsync(cf.Select(i => long.Parse(i.Ref!.VersionId!)), ct)).ToDictionary(f => f.Id);
+                foreach (var i in cf)
+                    if (files.TryGetValue(i.Ref!.VersionId!, out var f) && f.Date != default) dates[i] = f.Date.ToUniversalTime();
+            }
+            catch (Exception ex) when (ex is not OperationCanceledException) { Log.Warn($"CurseForge file dates failed: {ex.Message}"); }
+        }
+
+        if (dates.Count == 0) return;
+        ContentIndex.Update(inst, idx =>
+        {
+            foreach (var (item, d) in dates)
+                if (idx.Files.TryGetValue(item.IndexKey, out var r)) r.VersionDate = d;
+        });
+        foreach (var (item, d) in dates)
+        {
+            item.Ref!.VersionDate = d;
+            item.NotifyDates();
+        }
     }
 }

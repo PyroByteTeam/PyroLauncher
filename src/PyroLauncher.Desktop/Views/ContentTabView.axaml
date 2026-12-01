@@ -68,6 +68,18 @@
                     <Button Classes="primary" Command="{Binding UpdateAllCommand}" Margin="0,0,6,6" Padding="12,6" IsVisible="{Binding UpdatesCount, Converter={StaticResource VisibleIf}}"
                             Content="{Binding UpdatesCount, Converter={StaticResource Format}, ConverterParameter='Update all ({0})'}"/>
                 </WrapPanel>
+                <!-- Date filter: installed items only -->
+                <WrapPanel Margin="0,0,0,8">
+                    <ComboBox Width="190" ItemsSource="{Binding DateModes}" SelectedItem="{Binding DateMode}" Margin="0,0,8,6"
+                              ToolTip.Tip="{l:T 'Filter installed items by when they were last updated'}"/>
+                    <StackPanel Orientation="Horizontal" Spacing="8" Margin="0,0,0,6" IsVisible="{Binding IsDateFiltering}">
+                        <CalendarDatePicker Width="150" SelectedDate="{Binding DateFrom}" Watermark="{l:T 'From (any)'}" VerticalAlignment="Center"/>
+                        <TextBlock Classes="faint" Text="-" VerticalAlignment="Center"/>
+                        <CalendarDatePicker Width="150" SelectedDate="{Binding DateTo}" Watermark="{l:T 'To (now)'}" VerticalAlignment="Center"/>
+                        <Button Classes="icon" Content="{i:I E8BB}" FontSize="{l:F 12}" Width="28" Height="28" VerticalAlignment="Center"
+                                ToolTip.Tip="{l:T 'Clear date filter'}" Command="{Binding ClearDateFilterCommand}"/>
+                    </StackPanel>
+                </WrapPanel>
                 <WrapPanel Margin="0,0,0,8" IsVisible="{Binding SuggestionsEnabled}">
                     <ComboBox Width="140" ItemsSource="{Binding Sorts}" SelectedItem="{Binding Sort}" Margin="0,0,8,6" ToolTip.Tip="{l:T 'Sort suggestions'}"/>
                     <ComboBox Width="170" ItemsSource="{Binding Categories}" SelectedItem="{Binding Category}" Margin="0,0,8,6" ToolTip.Tip="{l:T 'Category'}"/>
@@ -123,7 +135,7 @@
                                 <Border Classes="item" Classes.checked="{Binding IsChecked}" Classes.selected="{Binding IsSelected}" Classes.off="{Binding !IsEnabled}"
                                         Classes.showChk="{Binding $parent[UserControl].DataContext.HasChecked}"
                                         Padding="12,8" Margin="0,0,0,6" c:Tap.Command="{Binding $parent[UserControl].DataContext.OpenItemCommand}" ContextRequested="Item_ContextRequested">
-                                    <Grid ColumnDefinitions="Auto,Auto,Auto,*,Auto,Auto">
+                                    <Grid ColumnDefinitions="Auto,Auto,Auto,*,Auto,Auto,Auto">
                                         <CheckBox Classes="chk" IsChecked="{Binding IsChecked}" VerticalAlignment="Center" Margin="0,0,8,0" ToolTip.Tip="{l:T 'Select for bulk actions'}"/>
                                         <ToggleSwitch Grid.Column="1" IsChecked="{Binding IsEnabled}" VerticalAlignment="Center" Margin="0,0,8,0" MinWidth="0"
                                                       ToolTip.Tip="{Binding $parent[UserControl].DataContext.ToggleTooltip}"/>
@@ -149,11 +161,21 @@
                                                 <Run Text="{Binding Version}"/><Run Text="  ·  " Foreground="{StaticResource Line2}"/><Run Text="{Binding FileName}"/>
                                             </TextBlock>
                                         </StackPanel>
-                                        <Button Grid.Column="4" Classes="primary" Padding="10,4" Margin="8,0,6,0" FontSize="{l:F 13}" ToolTip.Tip="{Binding Update.Name}"
+                                        <StackPanel Classes="dim" Grid.Column="4" VerticalAlignment="Center" Margin="10,0,0,0" IsVisible="{Binding HasDates}">
+                                            <TextBlock Classes="faint" HorizontalAlignment="Right" FontSize="{l:F 12}" IsVisible="{Binding HasPlatformDate}"
+                                                       ToolTip.Tip="{l:T 'When this version was released on Modrinth / CurseForge'}">
+                                                <Run Text="{l:T 'Released '}"/><Run Text="{Binding PlatformDateText}"/>
+                                            </TextBlock>
+                                            <TextBlock Classes="faint" HorizontalAlignment="Right" FontSize="{l:F 12}" Margin="0,2,0,0" IsVisible="{Binding HasLauncherDate}"
+                                                       ToolTip.Tip="{l:T 'When it was added or last updated here'}">
+                                                <Run Text="{l:T 'Updated here '}"/><Run Text="{Binding LauncherDateText}"/>
+                                            </TextBlock>
+                                        </StackPanel>
+                                        <Button Grid.Column="5" Classes="primary" Padding="10,4" Margin="8,0,6,0" FontSize="{l:F 13}" ToolTip.Tip="{Binding Update.Name}"
                                                 IsVisible="{Binding HasUpdate}" Command="{Binding $parent[UserControl].DataContext.UpdateItemCommand}" CommandParameter="{Binding}">
                                             <TextBlock MaxWidth="120" TextTrimming="CharacterEllipsis" Text="{Binding Update.VersionNumber, Converter={StaticResource Format}, ConverterParameter='Update → {0}'}"/>
                                         </Button>
-                                        <Border Grid.Column="5" Classes="badge"><TextBlock Classes="badgeText" Text="{Binding SourceText}"/></Border>
+                                        <Border Grid.Column="6" Classes="badge" Margin="8,0,0,0"><TextBlock Classes="badgeText" Text="{Binding SourceText}"/></Border>
                                     </Grid>
                                 </Border>
                             </DataTemplate>

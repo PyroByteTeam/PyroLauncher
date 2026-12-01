@@ -78,6 +78,11 @@ public class LauncherSettings
     public SectionMenuStyle MenuStyle { get; set; } = SectionMenuStyle.TopBar;
     public ContentListStyle DiscoverStyle { get; set; } = ContentListStyle.List;
     public ContentListStyle ServerListStyle { get; set; } = ContentListStyle.List;
+    /// <summary>Remember when mods / resource packs / shaders were added or updated in an instance or server pack, show those
+    /// dates and allow filtering by them. Release dates from Modrinth / CurseForge are shown either way.</summary>
+    public bool TrackContentDates { get; set; } = true;
+    /// <summary>Where resizable splits (version list vs changelog) were left: share of the top part, by split name.</summary>
+    public Dictionary<string, double> SplitRatios { get; set; } = [];
 
     /// <summary>Content presets (Settings → Presets).</summary>
     public List<Content.ContentPreset> Presets { get; set; } = [];
@@ -222,6 +227,7 @@ public static class SettingsService
         if (fresh) Current.OnboardingPending = true;
         Current.Game ??= GameSettings.Defaults();
         Current.Presets ??= [];
+        Current.SplitRatios ??= [];
         Current.Lan ??= new LanSettings();
         Current.Lan.Bans ??= [];
         Current.Sounds ??= new SoundSettings();

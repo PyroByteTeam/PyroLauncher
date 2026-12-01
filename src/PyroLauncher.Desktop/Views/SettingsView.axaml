@@ -854,6 +854,17 @@
                             </StackPanel>
                         </DockPanel>
                     </Border>
+                    <Border Classes="settingRow">
+                        <DockPanel>
+                            <ToggleSwitch DockPanel.Dock="Right" IsChecked="{Binding TrackContentDates}" VerticalAlignment="Center"/>
+                            <StackPanel>
+                                <TextBlock Classes="rowTitle" Text="{l:T 'Remember when content was added or updated'}"/>
+                                <TextBlock Classes="faint" TextWrapping="Wrap" Margin="0,3,16,0">
+                                    <TextBlock.Text><l:T Key="Saves the date mods, resource packs and shaders were added to or updated in an instance or server pack, shows it in the list and lets you filter by it. Release dates from Modrinth and CurseForge are shown either way."/></TextBlock.Text>
+                                </TextBlock>
+                            </StackPanel>
+                        </DockPanel>
+                    </Border>
                     <Border Classes="settingRow" BorderThickness="0">
                         <DockPanel>
                             <ToggleSwitch DockPanel.Dock="Right" IsChecked="{Binding OpenConsoleOnLaunch}" VerticalAlignment="Center"/>

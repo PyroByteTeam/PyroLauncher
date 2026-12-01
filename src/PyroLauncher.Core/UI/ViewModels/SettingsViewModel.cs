@@ -62,6 +62,7 @@ public partial class SettingsViewModel : ObservableObject
     public bool OpenConsoleOnLaunch { get => S.OpenConsoleOnLaunch; set { S.OpenConsoleOnLaunch = value; Changed(); SettingsService.NotifyAppearance(); } }
     /// <summary>Used when the launcher starts; F11 switches fullscreen at any time.</summary>
     public bool StartFullscreen { get => S.StartFullscreen; set { S.StartFullscreen = value; Changed(); } }
+    public bool TrackContentDates { get => S.TrackContentDates; set { S.TrackContentDates = value; Changed(); SettingsService.NotifyAppearance(); } }
 
     // OS notifications (only while the launcher window is not focused)
     public bool SystemNotifications { get => S.Notifications.System; set { S.Notifications.System = value; Changed(); } }

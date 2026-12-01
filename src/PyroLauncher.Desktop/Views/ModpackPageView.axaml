@@ -75,8 +75,13 @@
                     </StackPanel>
                 </ScrollViewer>
 
-                <Grid Margin="0,0,0,16" RowDefinitions="2*,3*" IsVisible="{Binding Tab, Converter={StaticResource Eq}, ConverterParameter=versions}">
-                    <DockPanel Margin="0,0,0,12" MinHeight="140">
+                <Grid Margin="0,0,0,16" c:SplitMemory.Key="versions" IsVisible="{Binding Tab, Converter={StaticResource Eq}, ConverterParameter=versions}">
+                    <Grid.RowDefinitions>
+                        <RowDefinition Height="2*" MinHeight="120"/>
+                        <RowDefinition Height="14"/>
+                        <RowDefinition Height="3*" MinHeight="120"/>
+                    </Grid.RowDefinitions>
+                    <DockPanel>
                         <CheckBox DockPanel.Dock="Top" IsChecked="{Binding ReleasesOnly}" Content="{l:T 'Releases only (hide betas and alphas)'}" Margin="2,0,0,10"/>
                         <ProgressBar DockPanel.Dock="Top" IsIndeterminate="True" Margin="0,0,0,8" IsVisible="{Binding LoadingVersions}"/>
                         <ListBox ItemsSource="{Binding Versions}" SelectedItem="{Binding SelectedVersion}" Background="Transparent">
@@ -98,7 +103,10 @@
                         </ListBox>
                     </DockPanel>
 
-                    <Border Grid.Row="1" Background="{StaticResource Bg2}" BorderBrush="{StaticResource Line}" BorderThickness="1" CornerRadius="10"
+                    <Border Grid.Row="1" Width="44" Height="4" CornerRadius="2" Background="{StaticResource Line2}" HorizontalAlignment="Center" VerticalAlignment="Center" IsHitTestVisible="False"/>
+                    <GridSplitter Grid.Row="1" ResizeDirection="Rows" Background="Transparent" Cursor="SizeNorthSouth" ToolTip.Tip="{l:T 'Drag to resize'}"/>
+
+                    <Border Grid.Row="2" Background="{StaticResource Bg2}" BorderBrush="{StaticResource Line}" BorderThickness="1" CornerRadius="10"
                             IsVisible="{Binding SelectedVersion, Converter={StaticResource VisibleIf}}">
                         <DockPanel>
                             <Border DockPanel.Dock="Top" BorderBrush="{StaticResource Line}" BorderThickness="0,0,0,1" Padding="18,14">

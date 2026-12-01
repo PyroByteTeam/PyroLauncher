@@ -208,6 +208,9 @@ public partial class ProjectDetailViewModel : ObservableObject
             var list = await ContentService.GetVersionsAsync(Source, ProjectId, _owner.Type, _owner.Instance, CompatibleOnly, CancellationToken.None);
             Versions.Clear();
             foreach (var v in list) Versions.Add(new VersionItem(v));
+            // The newest compatible version (releases first) is what "Install latest" on the description tab installs.
+            if (CompatibleOnly)
+                Latest = Versions.FirstOrDefault(v => v.Version.ReleaseType == "release") ?? Versions.FirstOrDefault();
             MarkInstalled();
             SelectedVersion = Versions.FirstOrDefault(v => v.IsInstalled) ?? Versions.FirstOrDefault();
         }
@@ -219,8 +222,37 @@ public partial class ProjectDetailViewModel : ObservableObject
     {
         var vid = Installed?.Ref?.VersionId;
         foreach (var v in Versions) v.IsInstalled = vid != null && v.Version.Id == vid;
+        if (Latest != null) Latest.IsInstalled = vid != null && Latest.Version.Id == vid;
         OnPropertyChanged(nameof(InstallText));
         OnPropertyChanged(nameof(CanInstall));
+        NotifyLatest();
+    }
+
+    /// <summary>Newest compatible version, or null while loading / when none fits this instance.</summary>
+    [ObservableProperty] private VersionItem? _latest;
+    partial void OnLatestChanged(VersionItem? value) => NotifyLatest();
+
+    public bool HasLatest => Latest != null;
+    public bool CanInstallLatest => Latest != null && !Latest.IsInstalled && !IsInstalling;
+    public string InstallLatestText
+    {
+        get
+        {
+            if (IsInstalling) return L.T("Installing…");
+            if (Latest == null) return L.T("Install");
+            if (Latest.IsInstalled) return L.T("Latest installed");
+            return Installed != null ? L.T("Update to latest") : L.T("Install latest");
+        }
+    }
+    public string LatestText => Latest == null ? "" :
+        L.F("Latest for this instance: {0}", Latest.Version.VersionNumber) + (Latest.Version.DateText is { Length: > 0 } d ? "  ·  " + d : "");
+
+    private void NotifyLatest()
+    {
+        OnPropertyChanged(nameof(HasLatest));
+        OnPropertyChanged(nameof(CanInstallLatest));
+        OnPropertyChanged(nameof(InstallLatestText));
+        OnPropertyChanged(nameof(LatestText));
     }
 
     partial void OnSelectedVersionChanged(VersionItem? value)
@@ -235,6 +267,7 @@ public partial class ProjectDetailViewModel : ObservableObject
     {
         OnPropertyChanged(nameof(LocalIcon));
         OnPropertyChanged(nameof(InstallText));
+        NotifyLatest();
     }
 
     private async Task LoadChangelogAsync(VersionItem? v)
@@ -270,17 +303,30 @@ public partial class ProjectDetailViewModel : ObservableObject
     {
         OnPropertyChanged(nameof(InstallText));
         OnPropertyChanged(nameof(CanInstall));
+        NotifyLatest();
     }
 
     [RelayCommand]
     private async Task Install()
     {
         if (SelectedVersion == null || !CanInstall) return;
+        await InstallVersionAsync(SelectedVersion.Version);
+    }
+
+    [RelayCommand]
+    private async Task InstallLatest()
+    {
+        if (Latest == null || !CanInstallLatest) return;
+        await InstallVersionAsync(Latest.Version);
+    }
+
+    private async Task InstallVersionAsync(ProjectVersion v)
+    {
+        if (IsInstalling) return;
         IsInstalling = true;
         var progress = new Progress<TaskProgress>(p => InstallStatus = p.Message);
         try
         {
-            var v = SelectedVersion.Version;
             await ContentService.InstallAsync(_owner.Instance, _owner.Type, v, Title, IconUrl, Installed, progress, CancellationToken.None);
             Dialogs.Toast(L.F("{0} {1} {2}", Installed != null ? L.T("Switched") : L.T("Installed"), Title, v.VersionNumber));
             await _owner.RefreshCommand.ExecuteAsync(null);

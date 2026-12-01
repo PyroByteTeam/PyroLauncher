@@ -69,12 +69,14 @@ public partial class ContentTabViewModel : ObservableObject
         Instance = inst;
         Type = type;
         List = ContentStore.Get(inst, type);
+        _dateMode = DateModes[0];
         InstalledView = new ListCollectionView(List.Items) { Filter = FilterInstalled };
         Shown = new IncrementalCollection(InstalledView);
         ((INotifyPropertyChanged)Shown).PropertyChanged += OnShownPropertyChanged;
         List.PropertyChanged += OnListPropertyChanged;
         List.Items.CollectionChanged += OnItemsChanged;
         List.Refreshed += OnListRefreshed;
+        SettingsService.AppearanceChanged += OnSettingsChanged;
         WatchChecks();
         MarkClientOnly();
         UpdateLoading();
@@ -267,6 +269,7 @@ public partial class ContentTabViewModel : ObservableObject
         List.PropertyChanged -= OnListPropertyChanged;
         List.Items.CollectionChanged -= OnItemsChanged;
         List.Refreshed -= OnListRefreshed;
+        SettingsService.AppearanceChanged -= OnSettingsChanged;
         foreach (var w in _watched) w.PropertyChanged -= OnItemCheckChanged;
         _watched.Clear();
         (InstalledView as ListCollectionView)?.DetachFromSourceCollection();
@@ -369,6 +372,7 @@ public partial class ContentTabViewModel : ObservableObject
             case "disabled" when i.IsEnabled: return false;
             case "updates" when !i.HasUpdate: return false;
         }
+        if (!MatchesDate(i)) return false;
         if (string.IsNullOrWhiteSpace(Query)) return true;
         return i.Name.Contains(Query, StringComparison.OrdinalIgnoreCase)
                || i.FileName.Contains(Query, StringComparison.OrdinalIgnoreCase)
@@ -383,6 +387,7 @@ public partial class ContentTabViewModel : ObservableObject
         try
         {
             await ContentService.IdentifyAsync(Instance, Installed.ToList(), CancellationToken.None);
+            await ContentService.FillVersionDatesAsync(Instance, Installed.ToList(), CancellationToken.None);
             var updates = await ContentService.CheckUpdatesAsync(Instance, Type, Installed.ToList(), CancellationToken.None);
             foreach (var i in Installed) i.Update = updates.GetValueOrDefault(i);
             UpdatesCount = updates.Count;
@@ -526,13 +531,21 @@ public partial class ContentTabViewModel : ObservableObject
     {
         Directory.CreateDirectory(List.Folder);
         int n = 0, skipped = 0;
+        var added = new List<string>();
         foreach (var f in files)
         {
             var ext = Path.GetExtension(f).ToLowerInvariant();
             if (Type == ContentType.Mod ? ext != ".jar" : ext != ".zip") { skipped++; continue; }
-            try { File.Copy(f, Path.Combine(List.Folder, Path.GetFileName(f)), true); n++; }
+            try
+            {
+                File.Copy(f, Path.Combine(List.Folder, Path.GetFileName(f)), true);
+                added.Add($"{Type.Folder()}/{Path.GetFileName(f)}");
+                n++;
+            }
             catch (Exception ex) { Dialogs.Toast(L.F("{0}: {1}", Path.GetFileName(f), ex.Message), true); }
         }
+        try { ContentIndex.TouchAll(Instance, added); }
+        catch (Exception ex) { Log.Warn($"Recording content dates failed: {ex.Message}"); }
         if (n > 0) Dialogs.Toast(L.F("Added files: {0}", n));
         if (skipped > 0) Dialogs.Toast(L.F("Skipped {0} file(s): expected {1}", skipped, Type == ContentType.Mod ? ".jar" : ".zip"), true);
         await List.RefreshAsync();
@@ -611,6 +624,81 @@ public partial class ContentTabViewModel : ObservableObject
     }
 
     partial void OnDetailChanged(ProjectDetailViewModel? value) => OnPropertyChanged(nameof(HasDetail));
+
+    // ---- Date filter (installed items only) ----
+
+    public record DateModeOption(string Id, string Text)
+    {
+        public override string ToString() => Text;
+    }
+
+    public const string DateAny = "any", DatePlatform = "platform", DateLauncher = "launcher";
+    public static bool TrackDates => SettingsService.Current.TrackContentDates;
+
+    /// <summary>"Updated in launcher" is only offered while the launcher records those dates.</summary>
+    public List<DateModeOption> DateModes => TrackDates
+        ? [new(DateAny, L.T("Any date")), new(DatePlatform, L.T("Released on platform")), new(DateLauncher, L.T("Updated in launcher"))]
+        : [new(DateAny, L.T("Any date")), new(DatePlatform, L.T("Released on platform"))];
+
+    [ObservableProperty] private DateModeOption? _dateMode;
+    [ObservableProperty] private DateTime? _dateFrom;
+    [ObservableProperty] private DateTime? _dateTo;
+    private bool _datesFilled;
+
+    public string DateModeId => DateMode?.Id ?? DateAny;
+    public bool IsDateFiltering => DateModeId != DateAny;
+    public bool ShowLauncherDates => TrackDates;
+
+    partial void OnDateModeChanged(DateModeOption? value)
+    {
+        OnPropertyChanged(nameof(DateModeId));
+        OnPropertyChanged(nameof(IsDateFiltering));
+        if (value?.Id == DatePlatform && !_datesFilled) _ = FillDatesAsync();
+        InstalledView.Refresh();
+    }
+    partial void OnDateFromChanged(DateTime? value) { if (IsDateFiltering) InstalledView.Refresh(); }
+    partial void OnDateToChanged(DateTime? value) { if (IsDateFiltering) InstalledView.Refresh(); }
+
+    /// <summary>Release dates of files installed before they were recorded are looked up once, the first time they're filtered by.</summary>
+    private async Task FillDatesAsync()
+    {
+        _datesFilled = true;
+        try
+        {
+            await ContentService.FillVersionDatesAsync(Instance, Installed.ToList(), CancellationToken.None);
+            if (DateModeId == DatePlatform) InstalledView.Refresh();
+        }
+        catch (Exception ex) { Log.Warn($"Release date lookup failed: {ex.Message}"); _datesFilled = false; }
+    }
+
+    [RelayCommand]
+    private void ClearDateFilter()
+    {
+        DateFrom = null;
+        DateTo = null;
+        DateMode = DateModes[0];
+    }
+
+    private bool MatchesDate(LocalItem i)
+    {
+        if (!IsDateFiltering) return true;
+        var date = DateModeId == DateLauncher ? i.LauncherDate : i.PlatformDate;
+        if (date == null) return false;
+        var day = date.Value.ToLocalTime().Date;
+        if (DateFrom is { } from && day < from.Date) return false;
+        if (DateTo is { } to && day > to.Date) return false;
+        return true;
+    }
+
+    private void OnSettingsChanged() => Ui.Post(() =>
+    {
+        OnPropertyChanged(nameof(DateModes));
+        OnPropertyChanged(nameof(ShowLauncherDates));
+        // The combo box gets a new list; keep the choice if it is still offered.
+        var id = DateModeId;
+        DateMode = DateModes.FirstOrDefault(m => m.Id == id) ?? DateModes[0];
+        foreach (var i in Installed) i.NotifyDates();
+    });
 
     public LocalItem? FindInstalled(ContentSource source, string projectId) =>
         Installed.FirstOrDefault(i => i.Ref != null && i.Ref.Source == source && i.Ref.ProjectId == projectId);

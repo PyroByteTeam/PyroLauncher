@@ -97,7 +97,51 @@ public partial class LocalItem : ObservableObject
         }
     }
 
-    partial void OnRefChanged(ContentRef? value) => OnPropertyChanged(nameof(SourceText));
+    /// <summary>When the launcher put this file into the instance or last updated it (UTC); null if unknown.</summary>
+    [ObservableProperty] private DateTime? _addedAt;
+    partial void OnAddedAtChanged(DateTime? value) => NotifyDates();
+
+    /// <summary>When the installed version was published on Modrinth / CurseForge (UTC), if known.</summary>
+    public DateTime? PlatformDate => Ref?.VersionDate;
+    /// <summary>The launcher date, or null when date tracking is turned off in Settings.</summary>
+    public DateTime? LauncherDate => SettingsService.Current.TrackContentDates ? AddedAt : null;
+
+    public static string FormatDate(DateTime? d) => d is { } v ? v.ToLocalTime().ToString("d MMM yyyy", L.Culture) : "";
+    public string PlatformDateText => FormatDate(PlatformDate);
+    public string LauncherDateText => FormatDate(LauncherDate);
+    public bool HasPlatformDate => PlatformDate != null;
+    public bool HasLauncherDate => LauncherDate != null;
+    /// <summary>One line for the list row, e.g. "Released 3 Nov 2026 · Updated here 1 Dec 2026".</summary>
+    public string DatesText
+    {
+        get
+        {
+            var parts = new List<string>(2);
+            if (PlatformDate != null) parts.Add(L.F("Released {0}", PlatformDateText));
+            if (LauncherDate != null) parts.Add(L.F("Updated here {0}", LauncherDateText));
+            return string.Join("  ·  ", parts);
+        }
+    }
+    public bool HasDates => PlatformDate != null || LauncherDate != null;
+
+    /// <summary>Re-reads the date properties (after a ref change or the date-tracking setting changed).</summary>
+    public void NotifyDates()
+    {
+        OnPropertyChanged(nameof(PlatformDate));
+        OnPropertyChanged(nameof(LauncherDate));
+        OnPropertyChanged(nameof(PlatformDateText));
+        OnPropertyChanged(nameof(LauncherDateText));
+        OnPropertyChanged(nameof(HasPlatformDate));
+        OnPropertyChanged(nameof(HasLauncherDate));
+        OnPropertyChanged(nameof(DatesText));
+        OnPropertyChanged(nameof(HasDates));
+    }
+
+    partial void OnRefChanged(ContentRef? value)
+    {
+        OnPropertyChanged(nameof(SourceText));
+        NotifyDates();
+    }
     partial void OnIconChanged(object? value) => OnPropertyChanged(nameof(HasIcon));
     partial void OnIconUrlChanged(string? value) => OnPropertyChanged(nameof(HasIcon));
 }
@@ -106,6 +150,9 @@ public partial class LocalItem : ObservableObject
 public class ContentIndex
 {
     public Dictionary<string, ContentRef> Files { get; set; } = new(StringComparer.OrdinalIgnoreCase);
+    /// <summary>When each file was put into (or last updated in) the instance by the launcher, UTC. Only recorded while
+    /// <see cref="LauncherSettings.TrackContentDates"/> is on.</summary>
+    public Dictionary<string, DateTime> Added { get; set; } = new(StringComparer.OrdinalIgnoreCase);
 
     private static readonly object Lock = new();
 
@@ -117,8 +164,31 @@ public class ContentIndex
         {
             var idx = JsonUtil.Load<ContentIndex>(PathFor(inst)) ?? new ContentIndex();
             idx.Files = new Dictionary<string, ContentRef>(idx.Files ?? [], StringComparer.OrdinalIgnoreCase);
+            idx.Added = new Dictionary<string, DateTime>(idx.Added ?? [], StringComparer.OrdinalIgnoreCase);
             return idx;
         }
+    }
+
+    /// <summary>Records that <paramref name="key"/> was just put into / updated in the instance (no-op when date tracking is off).</summary>
+    public void Touch(string key)
+    {
+        if (SettingsService.Current.TrackContentDates) Added[key] = DateTime.UtcNow;
+    }
+
+    /// <summary>Records the launcher date for several files at once.</summary>
+    public static void TouchAll(Instance inst, IEnumerable<string> keys)
+    {
+        if (!SettingsService.Current.TrackContentDates) return;
+        var list = keys.ToList();
+        if (list.Count == 0) return;
+        Update(inst, idx => { foreach (var k in list) idx.Touch(k); });
+    }
+
+    /// <summary>Forgets everything known about a file (it was deleted or replaced).</summary>
+    public void Forget(string key)
+    {
+        Files.Remove(key);
+        Added.Remove(key);
     }
 
     public void Save(Instance inst)
@@ -198,6 +268,7 @@ public static class LocalContentScanner
 
     private static void ApplyRef(LocalItem item, ContentIndex index)
     {
+        if (index.Added.TryGetValue(item.IndexKey, out var added)) item.AddedAt = added;
         if (!index.Files.TryGetValue(item.IndexKey, out var r)) return;
         item.Ref = r;
         if (item.Icon == null && r.IconUrl != null) item.IconUrl = r.IconUrl;

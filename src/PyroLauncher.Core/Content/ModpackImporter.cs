@@ -162,13 +162,33 @@ public static class ModpackImporter
         catch { job.Fail(); throw; }
     }
 
-    private static Task<PackFilesResult> InstallFilesAsync(string path, ModpackInfo info, Instance inst, bool update, IProgress<TaskProgress> progress, CancellationToken ct) =>
-        info.Format switch
+    private static async Task<PackFilesResult> InstallFilesAsync(string path, ModpackInfo info, Instance inst, bool update, IProgress<TaskProgress> progress, CancellationToken ct)
+    {
+        var result = await (info.Format switch
         {
             "Modrinth" => InstallModrinthAsync(path, inst, update, progress, ct),
             "Pyro" => InstallPyroAsync(path, inst, update, progress, ct),
             _ => InstallCurseForgeAsync(path, inst, update, progress, ct),
-        };
+        });
+        RecordAdded(inst, result.Files);
+        return result;
+    }
+
+    /// <summary>Gives content files that are new to the instance a launcher date. Files kept by a pack update (same name) keep theirs.</summary>
+    private static void RecordAdded(Instance inst, IEnumerable<string> files)
+    {
+        if (!SettingsService.Current.TrackContentDates) return;
+        string[] folders = [ContentType.Mod.Folder(), ContentType.ResourcePack.Folder(), ContentType.ShaderPack.Folder()];
+        var keys = files.Select(f => f.Replace('\\', '/'))
+            .Where(f => f.Count(c => c == '/') == 1 && folders.Any(d => f.StartsWith(d + "/", StringComparison.OrdinalIgnoreCase)))
+            .ToList();
+        if (keys.Count == 0) return;
+        ContentIndex.Update(inst, idx =>
+        {
+            foreach (var k in keys)
+                if (!idx.Added.ContainsKey(k)) idx.Touch(k);
+        });
+    }
 
     /// <summary>Pyro packs bundle every file under minecraft/ plus the instance's game settings.</summary>
     private static async Task<PackFilesResult> InstallPyroAsync(string path, Instance inst, bool update, IProgress<TaskProgress> progress, CancellationToken ct)
@@ -253,6 +273,7 @@ public static class ModpackImporter
                 {
                     Source = ContentSource.CurseForge, ProjectId = f.ProjectId, VersionId = f.Id,
                     Title = m.title, IconUrl = m.icon, VersionNumber = f.Name,
+                    VersionDate = f.Date == default ? null : f.Date.ToUniversalTime(),
                 }));
             }
             await Downloader.DownloadAllAsync(items, progress, UI.L.T("mods"), ct);

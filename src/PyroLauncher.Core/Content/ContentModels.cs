@@ -128,4 +128,6 @@ public class ContentRef
     public string? Title { get; set; }
     public string? IconUrl { get; set; }
     public string? VersionNumber { get; set; }
+    /// <summary>When the installed version was published on Modrinth / CurseForge (UTC).</summary>
+    public DateTime? VersionDate { get; set; }
 }
