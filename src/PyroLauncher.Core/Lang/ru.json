@@ -1489,5 +1489,9 @@
   "Sound pack \"{0}\" imported": "Набор звуков «{0}» импортирован",
   "Changelog": "Список изменений",
   "No changelog entries found.": "Записи об изменениях не найдены.",
-  "Couldn't load the changelog: {0}": "Не удалось загрузить список изменений: {0}"
+  "Couldn't load the changelog: {0}": "Не удалось загрузить список изменений: {0}",
+  "Changes": "Изменения",
+  "The list of changes for {0} isn't published yet.": "Список изменений для {0} ещё не опубликован.",
+  "The list of changes for {0} isn't published yet. Changes from earlier versions are below.": "Список изменений для {0} ещё не опубликован. Ниже — изменения из более ранних версий.",
+  "Couldn't load the list of changes: the website is unavailable. You can still update.": "Не удалось загрузить список изменений: сайт недоступен. Обновиться всё равно можно."
 }

@@ -1,0 +1,54 @@
+<UserControl xmlns="https://github.com/avaloniaui"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:l="clr-namespace:PyroLauncher.Desktop"
+             xmlns:i="clr-namespace:PyroLauncher.Desktop"
+             x:Class="PyroLauncher.Desktop.Views.UpdateDialogView">
+    <Border Classes="dialog" Width="520">
+        <StackPanel>
+            <TextBlock Classes="h2" Text="{Binding Title}"/>
+            <TextBlock Text="{Binding Message}" TextWrapping="Wrap" Foreground="{StaticResource Fg2}" LineHeight="20" Margin="0,12,0,0"/>
+
+            <DockPanel Margin="0,20,0,8">
+                <Button DockPanel.Dock="Right" Classes="icon" Content="{i:I E8A7}" ToolTip.Tip="{l:T 'Open in browser'}" Width="30" Height="30" FontSize="{l:F 13}"
+                        Command="{Binding OpenChangelogCommand}"/>
+                <TextBlock Classes="rowTitle" FontWeight="SemiBold" Text="{l:T 'Changes'}" VerticalAlignment="Center"/>
+            </DockPanel>
+            <TextBlock Classes="faint" Text="{l:T 'Loading…'}" IsVisible="{Binding IsLoading}"/>
+            <TextBlock Classes="faint" Text="{Binding Notice}" TextWrapping="Wrap" Margin="0,0,0,8"
+                       IsVisible="{Binding Notice, Converter={x:Static StringConverters.IsNotNullOrEmpty}}"/>
+            <ScrollViewer MaxHeight="320" IsVisible="{Binding HasChanges}">
+                <ItemsControl ItemsSource="{Binding Changes}">
+                    <ItemsControl.ItemTemplate>
+                        <DataTemplate>
+                            <StackPanel Margin="0,0,0,14">
+                                <DockPanel>
+                                    <TextBlock DockPanel.Dock="Right" Classes="faint" Text="{Binding Date}" VerticalAlignment="Center" Margin="12,0,0,0"/>
+                                    <Border Classes="badge" Margin="0,0,10,0">
+                                        <TextBlock Classes="badgeText" Text="{Binding Version}"/>
+                                    </Border>
+                                    <TextBlock FontWeight="SemiBold" Text="{Binding Title}" VerticalAlignment="Center" TextTrimming="CharacterEllipsis"/>
+                                </DockPanel>
+                                <ItemsControl ItemsSource="{Binding Items}" Margin="4,8,0,0">
+                                    <ItemsControl.ItemTemplate>
+                                        <DataTemplate>
+                                            <DockPanel Margin="0,2">
+                                                <TextBlock DockPanel.Dock="Left" Text="•" Foreground="{StaticResource Fg3}" Margin="0,0,8,0"/>
+                                                <TextBlock Text="{Binding}" Foreground="{StaticResource Fg2}" TextWrapping="Wrap"/>
+                                            </DockPanel>
+                                        </DataTemplate>
+                                    </ItemsControl.ItemTemplate>
+                                </ItemsControl>
+                            </StackPanel>
+                        </DataTemplate>
+                    </ItemsControl.ItemTemplate>
+                </ItemsControl>
+            </ScrollViewer>
+
+            <StackPanel Orientation="Horizontal" HorizontalAlignment="Right" Margin="0,20,0,0" Spacing="10">
+                <Button Content="{l:T 'Cancel'}" Command="{Binding CancelCommand}" IsCancel="True"/>
+                <Button Content="{Binding SecondaryText}" Command="{Binding SecondaryCommand}" IsVisible="{Binding HasSecondary}"/>
+                <Button Classes="primary" Content="{Binding PrimaryText}" Command="{Binding PrimaryCommand}" IsDefault="True"/>
+            </StackPanel>
+        </StackPanel>
+    </Border>
+</UserControl>

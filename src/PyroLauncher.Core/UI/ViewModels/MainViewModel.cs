@@ -104,16 +104,16 @@ public partial class MainViewModel : ObservableObject
         var version = info.Version.ToString(3);
         var auto = L.T("Update automatically");
         var manual = L.T("Download manually");
-        string? choice;
-        if (Updater.AutoUpdateUrl(info) != null)
-            choice = await Dialogs.ChooseAsync(L.F("Update to {0}", version),
+        var dialog = Updater.AutoUpdateUrl(info) != null
+            ? new UpdateDialogViewModel(info.Version, L.F("Update to {0}", version),
                 L.F("PyroLauncher {0} is available (you have {1}). The launcher can download it, close, replace itself and start again. If you installed it in an unusual way, download the update yourself instead.",
-                    version, Updater.Current.ToString(3)),
-                [auto, manual]);
-        else
-            choice = await Dialogs.ConfirmAsync(L.F("Update to {0}", version),
+                    version, Updater.Current.ToString(3)), auto, manual)
+            : new UpdateDialogViewModel(info.Version, L.F("Update to {0}", version),
                 L.F("PyroLauncher {0} is available (you have {1}). This copy was installed by your package manager or in a way the launcher can't update itself, so download the new version from the releases page.",
-                    version, Updater.Current.ToString(3)), L.T("Open releases page")) ? manual : null;
+                    version, Updater.Current.ToString(3)), L.T("Open releases page"), null);
+        Dialogs.Show(dialog);
+        var choice = await dialog.Result.Task;
+        if (choice == L.T("Open releases page")) choice = manual;
 
         if (choice == manual) { Ui.OpenUrl(info.PageUrl); return; }
         if (choice != auto) return;
