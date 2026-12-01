@@ -34,6 +34,8 @@ public partial class MainWindow : Window
     protected override void OnPropertyChanged(AvaloniaPropertyChangedEventArgs change)
     {
         base.OnPropertyChanged(change);
+        // Maximized with an extended client area, Windows places the frame edges off screen; keep the content inside the visible area.
+        if (change.Property == OffScreenMarginProperty) Root.Margin = OffScreenMargin;
         if (change.Property == IsVisibleProperty || change.Property == WindowStateProperty)
         {
             PauseHiddenVideo();
