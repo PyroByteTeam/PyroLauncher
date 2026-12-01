@@ -1008,6 +1008,58 @@
                             <TextBlock Classes="faint" Text="{l:T 'Not an official Minecraft product. Not approved by or associated with Mojang or Microsoft.'}" TextWrapping="Wrap" Margin="0,8,0,0"/>
                         </StackPanel>
                     </Border>
+
+                    <DockPanel Margin="0,28,0,8">
+                        <StackPanel DockPanel.Dock="Right" Orientation="Horizontal" Spacing="4" IsVisible="{Binding IsChangelogExpanded}">
+                            <Button Classes="icon" Content="{i:I E72C}" ToolTip.Tip="{l:T 'Refresh'}" Width="30" Height="30" FontSize="{l:F 13}"
+                                    Command="{Binding LoadChangelogCommand}" IsEnabled="{Binding !IsChangelogLoading}"/>
+                            <Button Classes="icon" Content="{i:I E8A7}" ToolTip.Tip="{l:T 'Open in browser'}" Width="30" Height="30" FontSize="{l:F 13}"
+                                    Command="{Binding OpenUrlCommand}" CommandParameter="{Binding ChangelogUrl}"/>
+                        </StackPanel>
+                        <ToggleButton Classes="plain" IsChecked="{Binding IsChangelogExpanded}" HorizontalAlignment="Left">
+                            <StackPanel Orientation="Horizontal">
+                                <TextBlock Classes="icon" Text="{i:I E70D}" FontSize="{l:F 12}" Foreground="{StaticResource Fg3}" Margin="0,0,10,0" IsVisible="{Binding IsChangelogExpanded}"/>
+                                <TextBlock Classes="icon" Text="{i:I E76C}" FontSize="{l:F 12}" Foreground="{StaticResource Fg3}" Margin="0,0,10,0" IsVisible="{Binding !IsChangelogExpanded}"/>
+                                <TextBlock Classes="h2" Text="{l:T 'Changelog'}"/>
+                            </StackPanel>
+                        </ToggleButton>
+                    </DockPanel>
+                    <StackPanel IsVisible="{Binding IsChangelogExpanded}">
+                        <TextBlock Classes="faint" Text="{l:T 'Loading…'}" IsVisible="{Binding IsChangelogLoading}" Margin="0,4,0,8"/>
+                        <TextBlock Classes="faint" Text="{Binding ChangelogStatus}" TextWrapping="Wrap" Margin="0,4,0,8"
+                                   IsVisible="{Binding ChangelogStatus, Converter={x:Static StringConverters.IsNotNullOrEmpty}}"/>
+                        <ItemsControl ItemsSource="{Binding Changelog}">
+                            <ItemsControl.ItemTemplate>
+                                <DataTemplate>
+                                    <Border Classes="card" Padding="16,12" Margin="0,0,0,8">
+                                        <StackPanel>
+                                            <ToggleButton Classes="plain" IsChecked="{Binding IsExpanded}" HorizontalAlignment="Stretch" HorizontalContentAlignment="Stretch">
+                                                <DockPanel>
+                                                    <TextBlock DockPanel.Dock="Right" Classes="faint" Text="{Binding Release.Date}" VerticalAlignment="Center" Margin="12,0,0,0"/>
+                                                    <TextBlock Classes="icon" Text="{i:I E70D}" FontSize="{l:F 12}" Foreground="{StaticResource Fg3}" Margin="0,0,10,0" IsVisible="{Binding IsExpanded}"/>
+                                                    <TextBlock Classes="icon" Text="{i:I E76C}" FontSize="{l:F 12}" Foreground="{StaticResource Fg3}" Margin="0,0,10,0" IsVisible="{Binding !IsExpanded}"/>
+                                                    <Border Classes="badge" Margin="0,0,10,0">
+                                                        <TextBlock Classes="badgeText" Text="{Binding Release.Version}"/>
+                                                    </Border>
+                                                    <TextBlock Classes="rowTitle" Text="{Binding Release.Title}" VerticalAlignment="Center" TextTrimming="CharacterEllipsis"/>
+                                                </DockPanel>
+                                            </ToggleButton>
+                                            <ItemsControl ItemsSource="{Binding Release.Items}" IsVisible="{Binding IsExpanded}" Margin="22,10,0,0">
+                                                <ItemsControl.ItemTemplate>
+                                                    <DataTemplate>
+                                                        <DockPanel Margin="0,2">
+                                                            <TextBlock DockPanel.Dock="Left" Text="•" Foreground="{StaticResource Fg3}" Margin="0,0,8,0"/>
+                                                            <TextBlock Text="{Binding}" Foreground="{StaticResource Fg2}" TextWrapping="Wrap"/>
+                                                        </DockPanel>
+                                                    </DataTemplate>
+                                                </ItemsControl.ItemTemplate>
+                                            </ItemsControl>
+                                        </StackPanel>
+                                    </Border>
+                                </DataTemplate>
+                            </ItemsControl.ItemTemplate>
+                        </ItemsControl>
+                    </StackPanel>
                 </StackPanel>
             </Grid>
         </ScrollViewer>

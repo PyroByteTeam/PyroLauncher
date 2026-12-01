@@ -1486,5 +1486,8 @@
   "Rename sound pack": "Переименовать набор звуков",
   "Delete sound pack": "Удалить набор звуков",
   "Delete the pack \"{0}\"? Your sounds stay, and the events keep using them.": "Удалить набор «{0}»? Ваши звуки останутся, а события продолжат их использовать.",
-  "Sound pack \"{0}\" imported": "Набор звуков «{0}» импортирован"
+  "Sound pack \"{0}\" imported": "Набор звуков «{0}» импортирован",
+  "Changelog": "Список изменений",
+  "No changelog entries found.": "Записи об изменениях не найдены.",
+  "Couldn't load the changelog: {0}": "Не удалось загрузить список изменений: {0}"
 }
