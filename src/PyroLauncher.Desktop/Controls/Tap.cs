@@ -59,9 +59,3 @@ public class Tap : AvaloniaObject
         if (cmd?.CanExecute(p) == true) cmd.Execute(p);
     }
 }
-
-/// <summary>Enum value lists for combo boxes.</summary>
-public static class EnumValues
-{
-    public static SourceFilter[] SourceFilters { get; } = Enum.GetValues<SourceFilter>();
-}

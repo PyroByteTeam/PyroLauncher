@@ -74,13 +74,12 @@ public partial class ContentTabView : UserControl
     private void UpdateDetailWidth() =>
         Root.ColumnDefinitions[1].Width = _vm?.HasDetail == true ? new GridLength(1.25, GridUnitType.Star) : new GridLength(0);
 
-    /// <summary>Searching with suggestions on jumps back to the top, so matching installed items are visible first.</summary>
+    /// <summary>A new search or a change of what is shown jumps back to the top, so matching installed items are visible first.</summary>
     private void OnVmChanged(object? sender, PropertyChangedEventArgs e)
     {
         if (_vm == null) return;
         if (e.PropertyName == nameof(ContentTabViewModel.HasDetail)) UpdateDetailWidth();
-        if ((e.PropertyName == nameof(ContentTabViewModel.Query) && _vm.SuggestionsEnabled)
-            || e.PropertyName == nameof(ContentTabViewModel.SuggestionsEnabled))
+        if (e.PropertyName is nameof(ContentTabViewModel.Query) or nameof(ContentTabViewModel.ShowInstalled) or nameof(ContentTabViewModel.ShowOnline))
             ListScroller.ScrollToHome();
     }
 }

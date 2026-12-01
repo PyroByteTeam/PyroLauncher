@@ -24,8 +24,14 @@ public partial class ContentTabViewModel : ObservableObject
     public ObservableCollection<ProjectSummary> Suggestions { get; } = [];
 
     [ObservableProperty] private string _query = "";
-    [ObservableProperty] private bool _suggestionsEnabled;
-    [ObservableProperty] private SourceFilter _sourceFilter = SourceFilter.All;
+    [ObservableProperty] private bool _showInstalled = true;
+    [ObservableProperty] private bool _showOnline = true;
+    /// <summary>Folds the installed section so online results are easy to reach on big lists.</summary>
+    [ObservableProperty] private bool _installedCollapsed;
+    /// <summary>Source filter, applies to both sections. None ticked = any source.</summary>
+    [ObservableProperty] private bool _srcModrinth;
+    [ObservableProperty] private bool _srcCurseForge;
+    [ObservableProperty] private bool _srcLocal;
     [ObservableProperty] private bool _isSearching;
     [ObservableProperty] private string? _searchWarning;
     [ObservableProperty] private bool _canLoadMore;
@@ -48,13 +54,18 @@ public partial class ContentTabViewModel : ObservableObject
         ContentType.ResourcePack => L.T("Active in game"),
         _ => L.T("Use this shader pack (only one at a time)"),
     };
-    public string SearchPlaceholder => SuggestionsEnabled
-        ? (CurseForgeApi.HasKey ? L.T("Search Modrinth and CurseForge…") : L.T("Search Modrinth…"))
-        : L.F("Filter installed {0}…", Type.Display().ToLower());
+    public string SearchPlaceholder => (ShowInstalled, ShowOnline) switch
+    {
+        (true, true) => CurseForgeApi.HasKey
+            ? L.F("Search your {0} and Modrinth / CurseForge…", Type.Display().ToLower())
+            : L.F("Search your {0} and Modrinth…", Type.Display().ToLower()),
+        (false, true) => CurseForgeApi.HasKey ? L.T("Search Modrinth and CurseForge…") : L.T("Search Modrinth…"),
+        _ => L.F("Filter installed {0}…", Type.Display().ToLower()),
+    };
     public string EmptyText => Type switch
     {
-        ContentType.Mod => L.T("No mods installed yet. Turn on suggestions to browse Modrinth and CurseForge."),
-        ContentType.ResourcePack => L.T("No resource packs yet. Turn on suggestions to browse online."),
+        ContentType.Mod => L.T("No mods installed yet. Search above to find some on Modrinth and CurseForge."),
+        ContentType.ResourcePack => L.T("No resource packs yet. Search above to find some online."),
         _ => L.T("No shader packs yet. You'll need a shader mod like Iris or Oculus to use them."),
     };
     public string CountText => Type switch
@@ -72,6 +83,7 @@ public partial class ContentTabViewModel : ObservableObject
         _dateMode = DateModes[0];
         InstalledView = new ListCollectionView(List.Items) { Filter = FilterInstalled };
         Shown = new IncrementalCollection(InstalledView);
+        _installedMatchCount = Installed.Count;
         ((INotifyPropertyChanged)Shown).PropertyChanged += OnShownPropertyChanged;
         List.PropertyChanged += OnListPropertyChanged;
         List.Items.CollectionChanged += OnItemsChanged;
@@ -83,19 +95,16 @@ public partial class ContentTabViewModel : ObservableObject
         // Items are cached per instance, so update results from an earlier visit are still on them.
         _updatesCount = Installed.Count(i => i.HasUpdate);
 
-        // Restore the suggestions toggle as it was left for this instance.
-        Instance.Config.SuggestionsOn ??= [];
-        if (Instance.Config.SuggestionsOn.Contains(Type.ToString()))
-        {
-            _suggestionsEnabled = true;
-            _ = LoadCategoriesAsync();
-            DebouncedSearch(0);
-        }
+        Instance.Config.OnlineHidden ??= [];
+        _showOnline = !Instance.Config.OnlineHidden.Contains(Type.ToString());
+        _ = LoadCategoriesAsync();
+        RefreshOnline(force: true);
+        UpdateFilterState();
     }
 
     private void OnListPropertyChanged(object? s, PropertyChangedEventArgs e)
     {
-        if (e.PropertyName is nameof(ContentList.EnabledCount) or nameof(ContentList.ActiveShader)) OnPropertyChanged(nameof(CountText));
+        if (e.PropertyName is nameof(ContentList.EnabledCount) or nameof(ContentList.ActiveShader)) { OnPropertyChanged(nameof(CountText)); OnPropertyChanged(nameof(InstalledHeaderText)); }
         else if (e.PropertyName is nameof(ContentList.IsLoading)) UpdateLoading();
     }
 
@@ -103,6 +112,8 @@ public partial class ContentTabViewModel : ObservableObject
     {
         OnPropertyChanged(nameof(CountText));
         OnPropertyChanged(nameof(ShowEmpty));
+        InstalledMatchCount = InstalledView.Cast<object>().Count();
+        OnPropertyChanged(nameof(InstalledHeaderText));
         WatchChecks();
     }
 
@@ -294,18 +305,26 @@ public partial class ContentTabViewModel : ObservableObject
     private async void MarkClientOnly()
     {
         if (!Instance.IsServer || Type != ContentType.Mod) return;
+        await ResolveSidesAsync();
+        OnPropertyChanged(nameof(ClientOnlyCount));
+    }
+
+    /// <summary>Looks up the client / server side of mods whose side isn't known yet (cached with the list).</summary>
+    private async Task ResolveSidesAsync()
+    {
         var todo = Installed.Where(i => !i.SideResolved).ToList();
-        if (todo.Count == 0) { OnPropertyChanged(nameof(ClientOnlyCount)); return; }
+        if (todo.Count == 0) return;
         try
         {
             var sides = await Servers.ModSides.ResolveAsync(todo);
             foreach (var (item, side) in sides)
             {
-                item.IsClientOnly = side == Servers.ModSide.Client;
+                item.Side = side;
+                // The client-only warning badge only matters on server packs.
+                if (Instance.IsServer) item.IsClientOnly = side == Servers.ModSide.Client;
                 // Unknown may still resolve later (the mod gets identified, or the lookup was offline).
                 item.SideResolved = side != Servers.ModSide.Unknown;
             }
-            OnPropertyChanged(nameof(ClientOnlyCount));
         }
         catch (Exception ex) { Log.Warn($"Mod side lookup failed: {ex.Message}"); }
     }
@@ -315,8 +334,9 @@ public partial class ContentTabViewModel : ObservableObject
         UpdatesCount = Installed.Count(i => i.HasUpdate);
         MarkClientOnly();
         UpdateLoading();
-        if (StatusFilter != "all") InstalledView.Refresh();
-        if (SuggestionsEnabled) FilterSuggestions();
+        if (StatusFilter != "all" || NeedsMetadata) RefreshInstalled();
+        if (NeedsMetadata) _ = EnsureMetadataAsync();
+        if (ShowOnline) FilterSuggestions();
         // Keep the details pane pointing at the (possibly re-created) installed item.
         if (Detail?.Installed is { } d && !Installed.Contains(d))
             Detail.Installed = Detail.ProjectId != null ? FindInstalled(Detail.Source, Detail.ProjectId) : null;
@@ -330,26 +350,214 @@ public partial class ContentTabViewModel : ObservableObject
     [ObservableProperty] private string _statusFilter = "all";
     [ObservableProperty] private SearchSort _sort = SearchSort.Relevance;
     [ObservableProperty] private string _category = AnyCategory;
-    [ObservableProperty] private string _environment = L.T("Any side");
+    [ObservableProperty] private FilterOption _side = SideAny;
     [ObservableProperty] private int _updatesCount;
     [ObservableProperty] private bool _isCheckingUpdates;
     [ObservableProperty] private string? _updateStatus;
+    [ObservableProperty] private int _installedMatchCount;
+    /// <summary>Shown while categories / sides of installed items are being looked up for a filter.</summary>
+    [ObservableProperty] private bool _isLookingUpMetadata;
     public const string AnyCategory = "All categories";
     public ObservableCollection<string> Categories { get; } = [AnyCategory];
     public List<SearchSort> Sorts { get; } = [SearchSort.Relevance, SearchSort.Downloads, SearchSort.Newest, SearchSort.Updated];
-    public List<string> Environments { get; } = ["Any side", "Client", "Server"];
+
+    public record FilterOption(string Id, string Text)
+    {
+        public override string ToString() => Text;
+    }
+    private static readonly FilterOption SideAny = new("any", L.T("Any side"));
+    public List<FilterOption> Sides { get; } = [SideAny, new("client", L.T("Client")), new("server", L.T("Server"))];
+    public List<FilterOption> StatusOptions => [new("all", L.T("Any")), new("enabled", EnabledFilterText), new("disabled", DisabledFilterText), new("updates", L.T("Has update"))];
     public string EnabledFilterText => Type == ContentType.Mod ? L.T("Enabled") : L.T("Active");
     public string DisabledFilterText => Type == ContentType.Mod ? L.T("Disabled") : L.T("Inactive");
     private bool _categoriesLoaded;
 
-    partial void OnStatusFilterChanged(string value) => InstalledView.Refresh();
-    partial void OnSortChanged(SearchSort value) { if (SuggestionsEnabled) DebouncedSearch(0); }
-    partial void OnCategoryChanged(string value) { if (SuggestionsEnabled) DebouncedSearch(0); }
-    partial void OnEnvironmentChanged(string value) { if (SuggestionsEnabled) DebouncedSearch(0); }
+    public ObservableCollection<FilterOption> ActiveFilters { get; } = [];
+    public bool HasActiveFilters => ActiveFilters.Count > 0;
+
+    private bool AnySource => SrcModrinth || SrcCurseForge || SrcLocal;
+    /// <summary>Status and date only describe installed files, so online results are hidden while one of them is on.</summary>
+    public bool InstalledOnlyFilterOn => StatusFilter != "all" || IsDateFiltering;
+    /// <summary>Only "Local file" is ticked as a source: nothing online can match.</summary>
+    private bool OnlyLocalSource => AnySource && !SrcModrinth && !SrcCurseForge;
+    public bool OnlineActive => ShowOnline && !InstalledOnlyFilterOn && !OnlyLocalSource && !IsUnsupported;
+    public bool ShowOnlineHiddenNote => ShowOnline && !IsUnsupported && (InstalledOnlyFilterOn || OnlyLocalSource);
+    public string OnlineHiddenText => InstalledOnlyFilterOn
+        ? L.T("Online results are hidden while a Status or Date filter is on, because those only apply to installed items.")
+        : L.T("Online results are hidden because only \"Local file\" is ticked under Source.");
+    public bool ShowInstalledList => ShowInstalled && !InstalledCollapsed;
+    public string InstalledHeaderText => InstalledMatchCount == Installed.Count
+        ? CountText
+        : L.F("{0} of {1} match", InstalledMatchCount, Installed.Count);
+    private bool NeedsCategories => Category != AnyCategory;
+    private bool NeedsSides => IsMods && Side.Id != "any";
+    private bool NeedsMetadata => NeedsCategories || NeedsSides;
+    private SourceFilter OnlineSource => SrcModrinth == SrcCurseForge ? SourceFilter.All : SrcModrinth ? SourceFilter.Modrinth : SourceFilter.CurseForge;
+
+    partial void OnStatusFilterChanged(string value) => OnInstalledOnlyFilterChanged();
+    partial void OnSortChanged(SearchSort value) => RefreshOnline();
+    partial void OnCategoryChanged(string value) => OnSharedFilterChanged();
+    partial void OnSideChanged(FilterOption value) => OnSharedFilterChanged();
+    partial void OnSrcModrinthChanged(bool value) => OnSharedFilterChanged();
+    partial void OnSrcCurseForgeChanged(bool value) => OnSharedFilterChanged();
+    partial void OnSrcLocalChanged(bool value) => OnSharedFilterChanged();
+
+    partial void OnShowInstalledChanged(bool value)
+    {
+        OnPropertyChanged(nameof(ShowInstalledList));
+        OnPropertyChanged(nameof(SearchPlaceholder));
+        // At least one section stays visible.
+        if (!value && !ShowOnline) ShowOnline = true;
+    }
+
+    partial void OnShowOnlineChanged(bool value)
+    {
+        OnPropertyChanged(nameof(SearchPlaceholder));
+        var hidden = Instance.Config.OnlineHidden;
+        hidden.Remove(Type.ToString());
+        if (!value) hidden.Add(Type.ToString());
+        Instance.Save();
+        if (!value && !ShowInstalled) ShowInstalled = true;
+        RefreshOnline(force: true);
+    }
+
+    partial void OnInstalledCollapsedChanged(bool value) => OnPropertyChanged(nameof(ShowInstalledList));
+    partial void OnInstalledMatchCountChanged(int value)
+    {
+        OnPropertyChanged(nameof(InstalledHeaderText));
+        OnPropertyChanged(nameof(NoInstalledMatches));
+    }
+    public bool NoInstalledMatches => InstalledMatchCount == 0 && Installed.Count > 0;
+
+    private void OnSharedFilterChanged()
+    {
+        if (NeedsMetadata) _ = EnsureMetadataAsync();
+        RefreshInstalled();
+        RefreshOnline();
+    }
+
+    private void OnInstalledOnlyFilterChanged()
+    {
+        RefreshInstalled();
+        // Online results only change when they get hidden or shown again.
+        if (OnlineActive != _onlineWasActive) RefreshOnline(force: true);
+        else UpdateFilterState();
+    }
+
+    private void RefreshInstalled()
+    {
+        InstalledView.Refresh();
+        InstalledMatchCount = InstalledView.Cast<object>().Count();
+        UpdateFilterState();
+    }
+
+    private bool _onlineWasActive;
+
+    /// <summary>Runs the online search again, or clears it while online results are hidden.</summary>
+    private void RefreshOnline(int delayMs = 0, bool force = false)
+    {
+        var active = OnlineActive;
+        var changed = active != _onlineWasActive;
+        _onlineWasActive = active;
+        UpdateFilterState();
+        if (active) { if (changed || !force || Suggestions.Count == 0) DebouncedSearch(delayMs); }
+        else if (changed || force)
+        {
+            _searchCts?.Cancel();
+            Suggestions.Clear();
+            SearchWarning = null;
+            CanLoadMore = false;
+            IsSearching = false;
+        }
+    }
+
+    private void UpdateFilterState()
+    {
+        OnPropertyChanged(nameof(InstalledOnlyFilterOn));
+        OnPropertyChanged(nameof(OnlineActive));
+        OnPropertyChanged(nameof(ShowOnlineHiddenNote));
+        OnPropertyChanged(nameof(OnlineHiddenText));
+        OnPropertyChanged(nameof(InstalledHeaderText));
+
+        ActiveFilters.Clear();
+        if (StatusFilter != "all") ActiveFilters.Add(new("status", L.F("Status: {0}", StatusOptions.First(o => o.Id == StatusFilter).Text)));
+        if (SrcModrinth) ActiveFilters.Add(new("src:mr", L.F("Source: {0}", "Modrinth")));
+        if (SrcCurseForge) ActiveFilters.Add(new("src:cf", L.F("Source: {0}", "CurseForge")));
+        if (SrcLocal) ActiveFilters.Add(new("src:local", L.F("Source: {0}", L.T("Local file"))));
+        if (NeedsCategories) ActiveFilters.Add(new("category", L.F("Category: {0}", Category)));
+        if (NeedsSides) ActiveFilters.Add(new("side", L.F("Side: {0}", Side.Text)));
+        if (IsDateFiltering) ActiveFilters.Add(new("date", DateMode?.Text ?? ""));
+        OnPropertyChanged(nameof(HasActiveFilters));
+    }
+
+    [RelayCommand]
+    private void RemoveFilter(FilterOption f)
+    {
+        switch (f.Id)
+        {
+            case "status": StatusFilter = "all"; break;
+            case "src:mr": SrcModrinth = false; break;
+            case "src:cf": SrcCurseForge = false; break;
+            case "src:local": SrcLocal = false; break;
+            case "category": Category = AnyCategory; break;
+            case "side": Side = SideAny; break;
+            case "date": ClearDateFilter(); break;
+        }
+    }
+
+    [RelayCommand]
+    private void ClearFilters()
+    {
+        StatusFilter = "all";
+        SrcModrinth = SrcCurseForge = SrcLocal = false;
+        Category = AnyCategory;
+        Side = SideAny;
+        ClearDateFilter();
+    }
+
+    [RelayCommand]
+    private void ShowOnlineAnyway()
+    {
+        StatusFilter = "all";
+        ClearDateFilter();
+        if (OnlyLocalSource) SrcLocal = false;
+    }
+
+    [RelayCommand]
+    private void ToggleInstalledCollapsed() => InstalledCollapsed = !InstalledCollapsed;
+
+    private bool _identifyTried;
+    private bool _metadataPending;
+
+    /// <summary>Category and side filters need project data for installed files: matched by hash once, then looked up.</summary>
+    private async Task EnsureMetadataAsync()
+    {
+        // A filter picked while a lookup runs is handled by the running lookup's next pass.
+        _metadataPending = true;
+        if (IsLookingUpMetadata) return;
+        IsLookingUpMetadata = true;
+        try
+        {
+            while (_metadataPending)
+            {
+                _metadataPending = false;
+                if (!_identifyTried)
+                {
+                    _identifyTried = true;
+                    try { await ContentService.IdentifyAsync(Instance, Installed.ToList(), CancellationToken.None); }
+                    catch (Exception ex) { Log.Warn($"Identify failed: {ex.Message}"); }
+                }
+                if (NeedsCategories) await ContentCategories.ResolveAsync(Installed.ToList());
+                if (NeedsSides) await ResolveSidesAsync();
+            }
+        }
+        finally { IsLookingUpMetadata = false; }
+        RefreshInstalled();
+    }
 
     private SearchFilters CurrentFilters => new(Sort,
         Category == AnyCategory ? null : Category,
-        Type == ContentType.Mod && Environment != "Any side" ? Environment.ToLowerInvariant() : null);
+        NeedsSides ? Side.Id : null);
 
     private async Task LoadCategoriesAsync()
     {
@@ -373,6 +581,10 @@ public partial class ContentTabViewModel : ObservableObject
             case "updates" when !i.HasUpdate: return false;
         }
         if (!MatchesDate(i)) return false;
+        if (AnySource && !(i.Ref == null ? SrcLocal : i.Ref.Source == ContentSource.Modrinth ? SrcModrinth : SrcCurseForge)) return false;
+        // Items whose category or side isn't known (yet) don't match a category / side filter.
+        if (NeedsCategories && !(i.Categories?.Contains(ContentCategories.Norm(Category)) ?? false)) return false;
+        if (NeedsSides && !(i.Side == Servers.ModSide.Both || i.Side == (Side.Id == "client" ? Servers.ModSide.Client : Servers.ModSide.Server))) return false;
         if (string.IsNullOrWhiteSpace(Query)) return true;
         return i.Name.Contains(Query, StringComparison.OrdinalIgnoreCase)
                || i.FileName.Contains(Query, StringComparison.OrdinalIgnoreCase)
@@ -440,29 +652,8 @@ public partial class ContentTabViewModel : ObservableObject
 
     partial void OnQueryChanged(string value)
     {
-        InstalledView.Refresh();
-        if (SuggestionsEnabled) DebouncedSearch();
-    }
-
-    partial void OnSuggestionsEnabledChanged(bool value)
-    {
-        OnPropertyChanged(nameof(SearchPlaceholder));
-        var saved = Instance.Config.SuggestionsOn;
-        saved.Remove(Type.ToString());
-        if (value) saved.Add(Type.ToString());
-        Instance.Save();
-        if (value) { _ = LoadCategoriesAsync(); DebouncedSearch(0); }
-        else
-        {
-            _searchCts?.Cancel();
-            Suggestions.Clear();
-            SearchWarning = null;
-        }
-    }
-
-    partial void OnSourceFilterChanged(SourceFilter value)
-    {
-        if (SuggestionsEnabled) DebouncedSearch(0);
+        RefreshInstalled();
+        RefreshOnline(400);
     }
 
     private async void DebouncedSearch(int delayMs = 400)
@@ -484,7 +675,7 @@ public partial class ContentTabViewModel : ObservableObject
         IsSearching = true;
         try
         {
-            var (results, warning) = await ContentService.SearchAsync(Query.Trim(), Type, Instance, SourceFilter, _page, ct, CurrentFilters);
+            var (results, warning) = await ContentService.SearchAsync(Query.Trim(), Type, Instance, OnlineSource, _page, ct, CurrentFilters);
             if (ct.IsCancellationRequested) return;
             if (!append) Suggestions.Clear();
             var installedIds = InstalledProjectIds();
@@ -654,10 +845,10 @@ public partial class ContentTabViewModel : ObservableObject
         OnPropertyChanged(nameof(DateModeId));
         OnPropertyChanged(nameof(IsDateFiltering));
         if (value?.Id == DatePlatform && !_datesFilled) _ = FillDatesAsync();
-        InstalledView.Refresh();
+        OnInstalledOnlyFilterChanged();
     }
-    partial void OnDateFromChanged(DateTime? value) { if (IsDateFiltering) InstalledView.Refresh(); }
-    partial void OnDateToChanged(DateTime? value) { if (IsDateFiltering) InstalledView.Refresh(); }
+    partial void OnDateFromChanged(DateTime? value) { if (IsDateFiltering) RefreshInstalled(); }
+    partial void OnDateToChanged(DateTime? value) { if (IsDateFiltering) RefreshInstalled(); }
 
     /// <summary>Release dates of files installed before they were recorded are looked up once, the first time they're filtered by.</summary>
     private async Task FillDatesAsync()
@@ -666,7 +857,7 @@ public partial class ContentTabViewModel : ObservableObject
         try
         {
             await ContentService.FillVersionDatesAsync(Instance, Installed.ToList(), CancellationToken.None);
-            if (DateModeId == DatePlatform) InstalledView.Refresh();
+            if (DateModeId == DatePlatform) RefreshInstalled();
         }
         catch (Exception ex) { Log.Warn($"Release date lookup failed: {ex.Message}"); _datesFilled = false; }
     }
