@@ -211,7 +211,9 @@
                                IsVisible="{Binding NoInstalledMatches}"/>
 
                     <!-- Installed: list -->
+                    <!-- Only rows near the viewport are created. -->
                     <ItemsControl ItemsSource="{Binding ListSource}" IsVisible="{Binding !IsGrid}">
+                        <ItemsControl.ItemsPanel><ItemsPanelTemplate><VirtualizingStackPanel/></ItemsPanelTemplate></ItemsControl.ItemsPanel>
                         <ItemsControl.ItemTemplate>
                             <DataTemplate>
                                 <Border Classes="item" Classes.checked="{Binding IsChecked}" Classes.selected="{Binding IsSelected}" Classes.off="{Binding !IsEnabled}"

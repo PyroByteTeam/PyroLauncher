@@ -7,3 +7,4 @@ artifacts/
 docs/
 src/PyroLauncher.Installer/payload.zip
 .tools/
+tools/bench/
