@@ -260,7 +260,6 @@
         <Setter Property="Template">
             <ControlTemplate>
                 <Grid Height="{l:S 62}" Background="Transparent">
-                    <Border x:Name="pill" Width="4" Height="{l:S 22}" CornerRadius="0,2,2,0" Background="{StaticResource Accent}" HorizontalAlignment="Left" IsVisible="False"/>
                     <Border x:Name="bg" Width="{l:S 76}" Height="{l:S 56}" CornerRadius="10" HorizontalAlignment="Center">
                         <StackPanel VerticalAlignment="Center">
                             <TextBlock Text="{TemplateBinding Tag}" FontFamily="{StaticResource IconFont}" FontSize="{l:S 19}" HorizontalAlignment="Center" Foreground="{TemplateBinding Foreground}"/>
@@ -274,7 +273,6 @@
     <Style Selector="RadioButton.nav:pointerover"><Setter Property="Foreground" Value="{StaticResource Fg}"/></Style>
     <Style Selector="RadioButton.nav:checked"><Setter Property="Foreground" Value="{StaticResource Fg}"/></Style>
     <Style Selector="RadioButton.nav:checked /template/ Border#bg"><Setter Property="Background" Value="{StaticResource Bg3}"/></Style>
-    <Style Selector="RadioButton.nav:checked /template/ Border#pill"><Setter Property="IsVisible" Value="True"/></Style>
 
     <!-- Section menu (Controls/SectionMenu.cs): "bar" = top bar, "side" = side list -->
     <Style Selector="Border.sectionBar">
