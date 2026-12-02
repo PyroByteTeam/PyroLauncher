@@ -551,9 +551,21 @@
                                         <Button DockPanel.Dock="Right" Content="{l:T 'Customize a copy'}" Command="{Binding CreateCommand}" VerticalAlignment="Center" IsVisible="{Binding IsBuiltIn}"/>
                                         <StackPanel VerticalAlignment="Center">
                                             <TextBlock Classes="h3" Text="{Binding Theme.Name}"/>
-                                            <TextBlock Classes="faint" Text="{l:T 'Built-in themes can not be changed. Customize a copy to edit colors, font size and background.'}"
-                                                       TextWrapping="Wrap" Margin="0,3,16,0" IsVisible="{Binding IsBuiltIn}"/>
                                             <TextBlock Classes="faint" Text="{l:T 'Changes apply right away and are saved to this theme.'}" Margin="0,3,0,0" IsVisible="{Binding IsEditable}"/>
+                                        </StackPanel>
+                                    </DockPanel>
+                                </Border>
+
+                                <!-- Read-only notice for built-in themes -->
+                                <Border IsVisible="{Binding IsBuiltIn}" Background="{DynamicResource Bg3}" BorderBrush="{DynamicResource Line2}" BorderThickness="1"
+                                        CornerRadius="8" Padding="12,10" Margin="0,12,0,4">
+                                    <DockPanel>
+                                        <TextBlock DockPanel.Dock="Left" Classes="icon" Text="{i:I E946}" FontSize="{l:F 16}" Foreground="{DynamicResource Accent}"
+                                                   VerticalAlignment="Top" Margin="0,1,10,0"/>
+                                        <StackPanel Spacing="2">
+                                            <TextBlock FontWeight="SemiBold" Text="{l:T 'Built-in themes are read-only'}"/>
+                                            <TextBlock Classes="faint" TextWrapping="Wrap"
+                                                       Text="{l:T 'To edit font size, colors or background, create your own theme with Customize a copy. Your copy can be changed freely.'}"/>
                                         </StackPanel>
                                     </DockPanel>
                                 </Border>
