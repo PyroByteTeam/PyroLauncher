@@ -25,6 +25,7 @@ public static class Icons
         [(char)0xE73E] = (char)0xE06C, // check
         [(char)0xE711] = (char)0xE1B2, // x
         [(char)0xE70D] = (char)0xE06D, // chevron-down
+        [(char)0xE70E] = (char)0xE070, // chevron-up
         [(char)0xE895] = (char)0xE145, // refresh-cw
         [(char)0xE72B] = (char)0xE048, // arrow-left
         [(char)0xEDE1] = (char)0xE155, // share

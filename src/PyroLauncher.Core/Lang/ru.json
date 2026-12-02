@@ -1548,5 +1548,10 @@
   "No installed items match.": "Среди установленного совпадений нет.",
   "Show online too": "Показать и онлайн",
   "Sort online results": "Сортировка онлайн-результатов",
-  "ONLINE": "ОНЛАЙН"
+  "ONLINE": "ОНЛАЙН",
+  "Compact mode": "Компактный режим",
+  "Layouts are fixed in compact mode": "В компактном режиме вид не меняется",
+  "The side list and grid layouts don't adapt to the smaller compact size, so compact mode uses the top bar and lists. Turn compact mode off to change them.": "Боковой список и сетка не подстраиваются под уменьшенный компактный размер, поэтому в компактном режиме используются верхняя панель и списки. Чтобы изменить вид, выключите компактный режим.",
+  "Show or hide project details": "Показать или скрыть сведения о проекте",
+  "Draws the whole launcher smaller so every page fits on small laptop screens, and lets the window shrink further.": "Уменьшает весь интерфейс лаунчера, чтобы все страницы помещались на небольших экранах ноутбуков, и позволяет сделать окно ещё меньше."
 }

@@ -8,6 +8,8 @@
         Width="1280" Height="800" MinWidth="980" MinHeight="640" WindowStartupLocation="CenterScreen"
         Background="{StaticResource Bg0}" Foreground="{StaticResource Fg}" FontSize="{l:F 14}"
         ExtendClientAreaToDecorationsHint="True" ExtendClientAreaTitleBarHeightHint="44">
+    <!-- Compact mode scales everything inside down (set in code). -->
+    <LayoutTransformControl x:Name="ScaleHost">
     <Grid x:Name="Root" ColumnDefinitions="Auto,*">
         <!-- Theme background: optional image, then a tint whose opacity is the theme's background transparency -->
         <Image x:Name="BackdropImage" Grid.ColumnSpan="2" Stretch="UniformToFill" IsVisible="False" IsHitTestVisible="False"
@@ -144,4 +146,5 @@
             </ItemsControl.ItemTemplate>
         </ItemsControl>
     </Grid>
+    </LayoutTransformControl>
 </Window>

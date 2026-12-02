@@ -26,16 +26,38 @@ public partial class MainWindow : Window
         // macOS draws its traffic-light buttons over the top-left corner: push the sidebar content down.
         if (OperatingSystem.IsMacOS()) Sidebar.Margin = new Thickness(0, 26, 0, 0);
         ThemeService.Apply(ThemeManager.Active);
-        // Caption buttons sit top-right on Windows and Linux.
-        HeaderRight.Margin = new Thickness(0, 0, OperatingSystem.IsMacOS() ? 12 : 150, 0);
+        ApplyCompactMode();
+        SettingsService.AppearanceChanged += () => Avalonia.Threading.Dispatcher.UIThread.Post(ApplyCompactMode);
         if (SettingsService.Current.StartFullscreen) WindowState = WindowState.Maximized;
+    }
+
+    /// <summary>Content scale in compact mode.</summary>
+    private const double CompactScale = 0.85;
+    /// <summary>Compact mode lets the window shrink to this share of the normal minimum size.</summary>
+    private const double CompactMinSize = 0.75;
+    private const double BaseMinWidth = 980, BaseMinHeight = 640;
+    private double _scale = 1;
+
+    /// <summary>Compact mode draws the content smaller and lets the window shrink further.</summary>
+    private void ApplyCompactMode()
+    {
+        var scale = SettingsService.Current.CompactMode ? CompactScale : 1;
+        if (Math.Abs(scale - _scale) < 0.001 && ScaleHost.LayoutTransform != null) return;
+        _scale = scale;
+        ScaleHost.LayoutTransform = new ScaleTransform(scale, scale);
+        var minSize = SettingsService.Current.CompactMode ? CompactMinSize : 1;
+        MinWidth = Math.Round(BaseMinWidth * minSize);
+        MinHeight = Math.Round(BaseMinHeight * minSize);
+        ExtendClientAreaTitleBarHeightHint = Math.Round(44 * scale);
+        // Caption buttons sit top-right on Windows and Linux and are drawn unscaled, so the header keeps clear of them.
+        HeaderRight.Margin = new Thickness(0, 0, Math.Round((OperatingSystem.IsMacOS() ? 12 : 150) / scale), 0);
     }
 
     protected override void OnPropertyChanged(AvaloniaPropertyChangedEventArgs change)
     {
         base.OnPropertyChanged(change);
         // Maximized with an extended client area, Windows places the frame edges off screen; keep the content inside the visible area.
-        if (change.Property == OffScreenMarginProperty) Root.Margin = OffScreenMargin;
+        if (change.Property == OffScreenMarginProperty) ScaleHost.Margin = OffScreenMargin;
         if (change.Property == IsVisibleProperty || change.Property == WindowStateProperty)
         {
             PauseHiddenVideo();

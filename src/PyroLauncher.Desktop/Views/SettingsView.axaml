@@ -23,6 +23,14 @@
         <Style Selector="TextBlock.faint"><Setter Property="TextWrapping" Value="Wrap"/></Style>
         <Style Selector="TextBlock.muted"><Setter Property="TextWrapping" Value="Wrap"/></Style>
         <Style Selector="TextBlock.rowTitle"><Setter Property="TextWrapping" Value="Wrap"/></Style>
+        <!-- Slider and picker rows: fixed control widths that shrink in narrow windows, so the label column keeps room to wrap. -->
+        <Style Selector="Slider.rowSlider"><Setter Property="Width" Value="300"/><Setter Property="Margin" Value="12,0,0,0"/></Style>
+        <Style Selector="TextBlock.rowValue">
+            <Setter Property="MinWidth" Value="56"/><Setter Property="TextAlignment" Value="Right"/><Setter Property="Margin" Value="8,0,0,0"/>
+        </Style>
+        <Style Selector="ComboBox.rowInput"><Setter Property="Width" Value="320"/><Setter Property="Margin" Value="12,0,0,0"/></Style>
+        <Style Selector="ScrollViewer.narrow Slider.rowSlider"><Setter Property="Width" Value="180"/></Style>
+        <Style Selector="ScrollViewer.narrow ComboBox.rowInput"><Setter Property="Width" Value="220"/></Style>
     </UserControl.Styles>
 
     <Grid Margin="36,0,20,0" RowDefinitions="Auto,*">
@@ -42,7 +50,7 @@
                 <c:SectionItem Key="about" Title="{l:T 'About'}" Glyph="{i:I E946}" Group="{l:T 'System'}"/>
             </c:SectionMenu>
 
-        <ScrollViewer>
+        <ScrollViewer c:Responsive.Below="820:narrow">
             <!-- The spacing is a Margin on the content: ScrollViewer Padding is not part of the scrollable extent. -->
             <Grid Margin="0,0,16,24">
                 <StackPanel Classes="section" IsVisible="{Binding Section, Converter={StaticResource Eq}, ConverterParameter=sounds}">
@@ -58,10 +66,10 @@
                             </DockPanel>
                         </Border>
                         <Border Classes="settingRow">
-                            <Grid ColumnDefinitions="*,300,56">
+                            <Grid ColumnDefinitions="*,Auto,Auto">
                                 <TextBlock Classes="rowTitle" Text="{l:T 'Master volume'}" VerticalAlignment="Center"/>
-                                <Slider Grid.Column="1" Minimum="0" Maximum="100" Value="{Binding MasterVolume}" VerticalAlignment="Center"/>
-                                <TextBlock Grid.Column="2" Text="{Binding MasterVolumeText}" HorizontalAlignment="Right" VerticalAlignment="Center"/>
+                                <Slider Grid.Column="1" Classes="rowSlider" Minimum="0" Maximum="100" Value="{Binding MasterVolume}" VerticalAlignment="Center"/>
+                                <TextBlock Grid.Column="2" Text="{Binding MasterVolumeText}" Classes="rowValue" VerticalAlignment="Center"/>
                             </Grid>
                         </Border>
                         <Border Classes="settingRow">
@@ -572,33 +580,33 @@
 
                                 <StackPanel IsEnabled="{Binding IsEditable}">
                                     <Border Classes="settingRow">
-                                        <Grid ColumnDefinitions="*,300,56">
+                                        <Grid ColumnDefinitions="*,Auto,Auto">
                                             <StackPanel>
                                                 <TextBlock Classes="rowTitle" Text="{l:T 'Font size'}"/>
                                                 <TextBlock Classes="faint" Text="{l:T 'Scales all text in the launcher.'}" Margin="0,3,0,0"/>
                                             </StackPanel>
-                                            <Slider Grid.Column="1" Minimum="80" Maximum="150" TickFrequency="5" IsSnapToTickEnabled="True" Value="{Binding FontPercent}" VerticalAlignment="Center"/>
-                                            <TextBlock Grid.Column="2" Text="{Binding FontPercentText}" HorizontalAlignment="Right" VerticalAlignment="Center"/>
+                                            <Slider Grid.Column="1" Classes="rowSlider" Minimum="80" Maximum="150" TickFrequency="5" IsSnapToTickEnabled="True" Value="{Binding FontPercent}" VerticalAlignment="Center"/>
+                                            <TextBlock Grid.Column="2" Text="{Binding FontPercentText}" Classes="rowValue" VerticalAlignment="Center"/>
                                         </Grid>
                                     </Border>
                                     <Border Classes="settingRow">
-                                        <Grid ColumnDefinitions="*,300,56">
+                                        <Grid ColumnDefinitions="*,Auto,Auto">
                                             <StackPanel>
                                                 <TextBlock Classes="rowTitle" Text="{l:T 'Side menu size'}"/>
                                                 <TextBlock Classes="faint" Text="{l:T 'The page selector on the left: icons, labels and width.'}" Margin="0,3,16,0" TextWrapping="Wrap"/>
                                             </StackPanel>
-                                            <Slider Grid.Column="1" Minimum="80" Maximum="150" TickFrequency="5" IsSnapToTickEnabled="True" Value="{Binding SidebarPercent}" VerticalAlignment="Center"/>
-                                            <TextBlock Grid.Column="2" Text="{Binding SidebarPercentText}" HorizontalAlignment="Right" VerticalAlignment="Center"/>
+                                            <Slider Grid.Column="1" Classes="rowSlider" Minimum="80" Maximum="150" TickFrequency="5" IsSnapToTickEnabled="True" Value="{Binding SidebarPercent}" VerticalAlignment="Center"/>
+                                            <TextBlock Grid.Column="2" Text="{Binding SidebarPercentText}" Classes="rowValue" VerticalAlignment="Center"/>
                                         </Grid>
                                     </Border>
                                     <Border Classes="settingRow">
-                                        <Grid ColumnDefinitions="*,300,56">
+                                        <Grid ColumnDefinitions="*,Auto,Auto">
                                             <StackPanel>
                                                 <TextBlock Classes="rowTitle" Text="{l:T 'Section menu size'}"/>
                                                 <TextBlock Classes="faint" Text="{l:T 'The section menu of instance, server pack and settings pages.'}" Margin="0,3,16,0" TextWrapping="Wrap"/>
                                             </StackPanel>
-                                            <Slider Grid.Column="1" Minimum="80" Maximum="150" TickFrequency="5" IsSnapToTickEnabled="True" Value="{Binding TopMenuPercent}" VerticalAlignment="Center"/>
-                                            <TextBlock Grid.Column="2" Text="{Binding TopMenuPercentText}" HorizontalAlignment="Right" VerticalAlignment="Center"/>
+                                            <Slider Grid.Column="1" Classes="rowSlider" Minimum="80" Maximum="150" TickFrequency="5" IsSnapToTickEnabled="True" Value="{Binding TopMenuPercent}" VerticalAlignment="Center"/>
+                                            <TextBlock Grid.Column="2" Text="{Binding TopMenuPercentText}" Classes="rowValue" VerticalAlignment="Center"/>
                                         </Grid>
                                     </Border>
                                     <Border Classes="settingRow">
@@ -615,14 +623,14 @@
                                         </DockPanel>
                                     </Border>
                                     <Border Classes="settingRow">
-                                        <Grid ColumnDefinitions="*,300,56">
+                                        <Grid ColumnDefinitions="*,Auto,Auto">
                                             <StackPanel>
                                                 <TextBlock Classes="rowTitle" Text="{l:T 'Background transparency'}"/>
                                                 <TextBlock Classes="faint" Text="{l:T 'How much of the background shows through. Without one, the desktop shows through (blurred where supported).'}"
                                                            Margin="0,3,16,0" TextWrapping="Wrap"/>
                                             </StackPanel>
-                                            <Slider Grid.Column="1" Minimum="0" Maximum="95" Value="{Binding TransparencyPercent}" VerticalAlignment="Center"/>
-                                            <TextBlock Grid.Column="2" Text="{Binding TransparencyText}" HorizontalAlignment="Right" VerticalAlignment="Center"/>
+                                            <Slider Grid.Column="1" Classes="rowSlider" Minimum="0" Maximum="95" Value="{Binding TransparencyPercent}" VerticalAlignment="Center"/>
+                                            <TextBlock Grid.Column="2" Text="{Binding TransparencyText}" Classes="rowValue" VerticalAlignment="Center"/>
                                         </Grid>
                                     </Border>
 
@@ -653,19 +661,42 @@
                 <StackPanel Classes="section" IsVisible="{Binding Section, Converter={StaticResource Eq}, ConverterParameter=appearance}">
                     <TextBlock Classes="h2" Text="{l:T 'Language'}" Margin="0,0,0,4"/>
                     <Border Classes="settingRow">
-                        <Grid ColumnDefinitions="*,320">
+                        <Grid ColumnDefinitions="*,Auto">
                             <StackPanel>
                                 <TextBlock Classes="rowTitle" Text="{l:T 'Launcher language'}"/>
                                 <TextBlock Classes="faint" Text="{l:T 'Automatic follows the system language.'}" Margin="0,3,0,0"/>
                             </StackPanel>
-                            <ComboBox Grid.Column="1" ItemsSource="{Binding LanguageOptions}" SelectedItem="{Binding Language}" VerticalAlignment="Center"/>
+                            <ComboBox Grid.Column="1" Classes="rowInput" ItemsSource="{Binding LanguageOptions}" SelectedItem="{Binding Language}" VerticalAlignment="Center"/>
                         </Grid>
                     </Border>
 
                     <TextBlock Classes="h2" Text="{l:T 'Layout'}" Margin="0,28,0,4"/>
                     <Border Classes="settingRow">
                         <DockPanel>
-                            <StackPanel DockPanel.Dock="Right" Orientation="Horizontal" VerticalAlignment="Center" Spacing="6">
+                            <ToggleSwitch DockPanel.Dock="Right" IsChecked="{Binding CompactMode}" VerticalAlignment="Center"/>
+                            <StackPanel>
+                                <TextBlock Classes="rowTitle" Text="{l:T 'Compact mode'}"/>
+                                <TextBlock Classes="faint" Text="{l:T 'Draws the whole launcher smaller so every page fits on small laptop screens, and lets the window shrink further.'}" Margin="0,3,16,0"/>
+                            </StackPanel>
+                        </DockPanel>
+                    </Border>
+                    <!-- Why the layout choices below are locked in compact mode -->
+                    <Border IsVisible="{Binding CompactMode}" Background="{DynamicResource Bg3}" BorderBrush="{DynamicResource Line2}" BorderThickness="1"
+                            CornerRadius="8" Padding="12,10" Margin="0,12,0,4">
+                        <DockPanel>
+                            <TextBlock DockPanel.Dock="Left" Classes="icon" Text="{i:I E946}" FontSize="{l:F 16}" Foreground="{DynamicResource Accent}"
+                                       VerticalAlignment="Top" Margin="0,1,10,0"/>
+                            <StackPanel Spacing="2">
+                                <TextBlock FontWeight="SemiBold" Text="{l:T 'Layouts are fixed in compact mode'}"/>
+                                <TextBlock Classes="faint" TextWrapping="Wrap">
+                                    <TextBlock.Text><l:T Key="The side list and grid layouts don't adapt to the smaller compact size, so compact mode uses the top bar and lists. Turn compact mode off to change them."/></TextBlock.Text>
+                                </TextBlock>
+                            </StackPanel>
+                        </DockPanel>
+                    </Border>
+                    <Border Classes="settingRow">
+                        <DockPanel>
+                            <StackPanel DockPanel.Dock="Right" IsEnabled="{Binding !CompactMode}" Orientation="Horizontal" VerticalAlignment="Center" Spacing="6">
                                 <RadioButton Classes="segment preview" Content="{l:T 'Top bar'}" GroupName="menu"
                                              IsChecked="{Binding MenuStyle, Converter={StaticResource Eq}, ConverterParameter=TopBar}">
                                     <ToolTip.Tip>
@@ -720,7 +751,7 @@
                     </Border>
                     <Border Classes="settingRow">
                         <DockPanel>
-                            <StackPanel DockPanel.Dock="Right" Orientation="Horizontal" VerticalAlignment="Center" Spacing="6">
+                            <StackPanel DockPanel.Dock="Right" IsEnabled="{Binding !CompactMode}" Orientation="Horizontal" VerticalAlignment="Center" Spacing="6">
                                 <RadioButton Classes="segment preview" Content="{l:T 'List'}" GroupName="list" IsChecked="{Binding ContentListStyle, Converter={StaticResource Eq}, ConverterParameter=List}">
                                     <ToolTip.Tip>
                                         <StackPanel>
@@ -762,7 +793,7 @@
                     </Border>
                     <Border Classes="settingRow">
                         <DockPanel>
-                            <StackPanel DockPanel.Dock="Right" Orientation="Horizontal" VerticalAlignment="Center" Spacing="6">
+                            <StackPanel DockPanel.Dock="Right" IsEnabled="{Binding !CompactMode}" Orientation="Horizontal" VerticalAlignment="Center" Spacing="6">
                                 <RadioButton Classes="segment preview" Content="{l:T 'List'}" GroupName="discover" IsChecked="{Binding DiscoverStyle, Converter={StaticResource Eq}, ConverterParameter=List}">
                                     <ToolTip.Tip>
                                         <StackPanel>
@@ -805,7 +836,7 @@
                     </Border>
                     <Border Classes="settingRow">
                         <DockPanel>
-                            <StackPanel DockPanel.Dock="Right" Orientation="Horizontal" VerticalAlignment="Center" Spacing="6">
+                            <StackPanel DockPanel.Dock="Right" IsEnabled="{Binding !CompactMode}" Orientation="Horizontal" VerticalAlignment="Center" Spacing="6">
                                 <RadioButton Classes="segment preview" Content="{l:T 'List'}" GroupName="servers" IsChecked="{Binding ServerListStyle, Converter={StaticResource Eq}, ConverterParameter=List}">
                                     <ToolTip.Tip>
                                         <StackPanel>
@@ -849,12 +880,12 @@
 
                     <TextBlock Classes="h2" Text="{l:T 'Behaviour'}" Margin="0,28,0,4"/>
                     <Border Classes="settingRow">
-                        <Grid ColumnDefinitions="*,320">
+                        <Grid ColumnDefinitions="*,Auto">
                             <StackPanel>
                                 <TextBlock Classes="rowTitle" Text="{l:T 'When the game starts'}"/>
                                 <TextBlock Classes="faint" Text="{l:T 'The launcher keeps tracking play time in every mode.'}" Margin="0,3,0,0"/>
                             </StackPanel>
-                            <ComboBox Grid.Column="1" ItemsSource="{Binding LaunchOptions}" SelectedItem="{Binding OnLaunch}" VerticalAlignment="Center"/>
+                            <ComboBox Grid.Column="1" Classes="rowInput" ItemsSource="{Binding LaunchOptions}" SelectedItem="{Binding OnLaunch}" VerticalAlignment="Center"/>
                         </Grid>
                     </Border>
                     <Border Classes="settingRow">

@@ -70,9 +70,45 @@ public partial class ContentTabView : UserControl
         menu.Open(row);
     }
 
-    /// <summary>The detail pane takes a bit more than half the width while a project is open.</summary>
-    private void UpdateDetailWidth() =>
-        Root.ColumnDefinitions[1].Width = _vm?.HasDetail == true ? new GridLength(1.25, GridUnitType.Star) : new GridLength(0);
+    /// <summary>Below this page width an open detail pane leaves too little room for the list beside the filter panel.</summary>
+    private const double CrowdedWidth = 1300;
+    private bool _crowded, _filtersAutoHidden;
+
+    /// <summary>The detail pane takes a bit more than half the width while a project is open (half in narrow windows).</summary>
+    private void UpdateDetailWidth()
+    {
+        var detail = _vm?.HasDetail == true;
+        var width = Root.Bounds.Width;
+        Root.ColumnDefinitions[1].Width = detail
+            ? new GridLength(width > 0 && width < 1100 ? 1 : 1.25, GridUnitType.Star)
+            : new GridLength(0);
+        UpdateFilterPanel(detail && width > 0 && width < CrowdedWidth);
+    }
+
+    /// <summary>
+    /// Folds the filter panel away while the window is too narrow for filters, list and detail side by side, and brings it back
+    /// afterwards. Only reacts when crowding starts or ends, so the user can still open the panel by hand in between.
+    /// </summary>
+    private void UpdateFilterPanel(bool crowded)
+    {
+        if (crowded == _crowded) return;
+        _crowded = crowded;
+        if (crowded && FiltersToggle.IsChecked == true)
+        {
+            FiltersToggle.IsChecked = false;
+            _filtersAutoHidden = true;
+        }
+        else if (!crowded && _filtersAutoHidden)
+        {
+            FiltersToggle.IsChecked = true;
+            _filtersAutoHidden = false;
+        }
+    }
+
+    private void Root_SizeChanged(object? sender, SizeChangedEventArgs e)
+    {
+        if (e.WidthChanged) UpdateDetailWidth();
+    }
 
     /// <summary>A new search or a change of what is shown jumps back to the top, so matching installed items are visible first.</summary>
     private void OnVmChanged(object? sender, PropertyChangedEventArgs e)

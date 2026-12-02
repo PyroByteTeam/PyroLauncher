@@ -24,13 +24,15 @@
         <Style Selector="Border.item Border.offBadge"><Setter Property="IsVisible" Value="False"/></Style>
         <Style Selector="Border.item.off Border.offBadge"><Setter Property="IsVisible" Value="True"/></Style>
         <Style Selector="CheckBox.chk"><Setter Property="MinWidth" Value="0"/><Setter Property="Padding" Value="0"/></Style>
+        <!-- Narrow list (small window or detail pane open): drop the secondary columns so names keep their room. -->
+        <Style Selector="ScrollViewer.narrow :is(Control).wideOnly"><Setter Property="IsVisible" Value="False"/></Style>
     </UserControl.Styles>
 
     <UserControl.DataTemplates>
     </UserControl.DataTemplates>
 
-    <Grid x:Name="Root" ColumnDefinitions="*,0" Background="Transparent">
-        <Grid RowDefinitions="Auto,Auto,*" MinWidth="380">
+    <Grid x:Name="Root" ColumnDefinitions="*,0" Background="Transparent" SizeChanged="Root_SizeChanged">
+        <Grid RowDefinitions="Auto,Auto,*" MinWidth="300">
             <DockPanel Margin="0,0,0,12">
                 <StackPanel DockPanel.Dock="Right" Orientation="Horizontal" Margin="10,0,0,0">
                     <ToggleButton x:Name="FiltersToggle" Classes="plain" IsChecked="True" Padding="10,6" Margin="0,0,6,0" VerticalAlignment="Center"
@@ -180,15 +182,15 @@
                 </StackPanel>
             </ScrollViewer>
 
-            <ScrollViewer x:Name="ListScroller" Grid.Column="1">
+            <ScrollViewer x:Name="ListScroller" Grid.Column="1" c:Responsive.Below="560:narrow">
                 <StackPanel Margin="0,0,8,20">
                   <StackPanel IsVisible="{Binding ShowInstalled}" Margin="0,0,0,18">
                     <DockPanel Margin="0,0,0,10">
                         <StackPanel DockPanel.Dock="Right" Orientation="Horizontal" Spacing="6">
-                            <Button Command="{Binding CheckUpdatesCommand}" Padding="10,5">
+                            <Button Command="{Binding CheckUpdatesCommand}" Padding="10,5" ToolTip.Tip="{l:T 'Check for updates'}">
                                 <StackPanel Orientation="Horizontal" Spacing="8">
                                     <TextBlock Classes="icon" Text="{i:I E895}"/>
-                                    <TextBlock Text="{l:T 'Check for updates'}"/>
+                                    <TextBlock Classes="wideOnly" Text="{l:T 'Check for updates'}"/>
                                 </StackPanel>
                             </Button>
                             <Button Classes="primary" Command="{Binding UpdateAllCommand}" Padding="10,5" IsVisible="{Binding UpdatesCount, Converter={StaticResource VisibleIf}}"
@@ -245,7 +247,8 @@
                                                 <Run Text="{Binding Version}"/><Run Text="  ·  " Foreground="{StaticResource Line2}"/><Run Text="{Binding FileName}"/>
                                             </TextBlock>
                                         </StackPanel>
-                                        <StackPanel Classes="dim" Grid.Column="4" VerticalAlignment="Center" Margin="10,0,0,0" IsVisible="{Binding HasDates}">
+                                        <Panel Classes="wideOnly" Grid.Column="4">
+                                        <StackPanel Classes="dim" VerticalAlignment="Center" Margin="10,0,0,0" IsVisible="{Binding HasDates}">
                                             <TextBlock Classes="faint" HorizontalAlignment="Right" FontSize="{l:F 12}" IsVisible="{Binding HasPlatformDate}"
                                                        ToolTip.Tip="{l:T 'When this version was released on Modrinth / CurseForge'}">
                                                 <Run Text="{l:T 'Released '}"/><Run Text="{Binding PlatformDateText}"/>
@@ -255,11 +258,12 @@
                                                 <Run Text="{l:T 'Updated here '}"/><Run Text="{Binding LauncherDateText}"/>
                                             </TextBlock>
                                         </StackPanel>
+                                        </Panel>
                                         <Button Grid.Column="5" Classes="primary" Padding="10,4" Margin="8,0,6,0" FontSize="{l:F 13}" ToolTip.Tip="{Binding Update.Name}"
                                                 IsVisible="{Binding HasUpdate}" Command="{Binding $parent[UserControl].DataContext.UpdateItemCommand}" CommandParameter="{Binding}">
                                             <TextBlock MaxWidth="120" TextTrimming="CharacterEllipsis" Text="{Binding Update.VersionNumber, Converter={StaticResource Format}, ConverterParameter='Update → {0}'}"/>
                                         </Button>
-                                        <Border Grid.Column="6" Classes="badge" Margin="8,0,0,0"><TextBlock Classes="badgeText" Text="{Binding SourceText}"/></Border>
+                                        <Border Grid.Column="6" Classes="badge wideOnly" Margin="8,0,0,0"><TextBlock Classes="badgeText" Text="{Binding SourceText}"/></Border>
                                     </Grid>
                                 </Border>
                             </DataTemplate>
@@ -341,7 +345,7 @@
                                                 </TextBlock>
                                                 <TextBlock Classes="muted" Text="{Binding Description}" TextTrimming="CharacterEllipsis" Margin="0,3,0,0"/>
                                             </StackPanel>
-                                            <StackPanel Grid.Column="2" VerticalAlignment="Center" Margin="10,0" HorizontalAlignment="Right">
+                                            <StackPanel Classes="wideOnly" Grid.Column="2" VerticalAlignment="Center" Margin="10,0" HorizontalAlignment="Right">
                                                 <Border Classes="badge" HorizontalAlignment="Right"><TextBlock Classes="badgeText" Text="{Binding SourceText}"/></Border>
                                                 <TextBlock Classes="faint" Text="{Binding DownloadsText, StringFormat='↓ {0}'}" HorizontalAlignment="Right" Margin="0,4,0,0"/>
                                             </StackPanel>

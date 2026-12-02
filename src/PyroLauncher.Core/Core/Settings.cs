@@ -73,6 +73,15 @@ public class LauncherSettings
     public bool OpenConsoleOnLaunch { get; set; } = true;
     /// <summary>Open the launcher window maximized (windowed fullscreen).</summary>
     public bool StartFullscreen { get; set; }
+    /// <summary>Draws the whole launcher smaller so every page fits on small laptop screens.</summary>
+    public bool CompactMode { get; set; }
+
+    /// <summary>Compact mode only supports the top bar and row layouts: the side list and grids need more room.</summary>
+    public void UseCompactLayouts()
+    {
+        MenuStyle = SectionMenuStyle.TopBar;
+        ContentListStyle = DiscoverStyle = ServerListStyle = ContentListStyle.List;
+    }
     public NotificationSettings Notifications { get; set; } = new();
     public ContentListStyle ContentListStyle { get; set; } = ContentListStyle.List;
     public SectionMenuStyle MenuStyle { get; set; } = SectionMenuStyle.TopBar;
@@ -235,6 +244,7 @@ public static class SettingsService
         Current.Sounds.Library ??= [];
         Current.Sounds.Packs ??= [];
         Current.Sounds.BuiltInVolumes ??= [];
+        if (Current.CompactMode) Current.UseCompactLayouts();
         PyroLauncher.UI.SoundService.Migrate();
         Downloader.Concurrency = Current.ConcurrentDownloads;
     }

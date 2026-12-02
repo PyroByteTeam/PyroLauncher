@@ -7,6 +7,21 @@
     <UserControl.Styles>
         <Style Selector="Button.account.active"><Setter Property="BorderBrush" Value="{StaticResource Fg}"/><Setter Property="Background" Value="{StaticResource Bg4}"/></Style>
         <Style Selector="Button.cape.active"><Setter Property="BorderBrush" Value="{StaticResource Fg}"/><Setter Property="Background" Value="{StaticResource Bg4}"/></Style>
+        <!-- Side columns give up width in narrow windows so the skin preview keeps a usable size. -->
+        <Style Selector="ScrollViewer.accountsCol"><Setter Property="Width" Value="310"/></Style>
+        <Style Selector="ScrollViewer.skinCol"><Setter Property="Width" Value="312"/></Style>
+        <Style Selector="Grid.narrow ScrollViewer.accountsCol"><Setter Property="Width" Value="230"/></Style>
+        <Style Selector="Grid.narrow ScrollViewer.skinCol"><Setter Property="Width" Value="252"/></Style>
+        <Style Selector="Grid.narrow TextBlock.dragHint"><Setter Property="IsVisible" Value="False"/></Style>
+        <Style Selector="Border.pendingBadge">
+            <Setter Property="VerticalAlignment" Value="Top"/>
+            <Setter Property="HorizontalAlignment" Value="Right"/>
+            <Setter Property="Margin" Value="0,18,18,0"/>
+        </Style>
+        <Style Selector="Grid.narrow Border.pendingBadge">
+            <Setter Property="HorizontalAlignment" Value="Left"/>
+            <Setter Property="Margin" Value="20,72,0,0"/>
+        </Style>
     </UserControl.Styles>
     <Grid Margin="36,0,36,24" RowDefinitions="Auto,*">
         <StackPanel Margin="0,0,0,20">
@@ -14,8 +29,8 @@
             <TextBlock Classes="muted" Text="{l:T 'Switch accounts, preview your skin and change capes.'}" Margin="0,4,0,0"/>
         </StackPanel>
 
-        <Grid Grid.Row="1" ColumnDefinitions="310,20,*,20,312">
-            <ScrollViewer DataContext="{Binding AccountsVm}">
+        <Grid Grid.Row="1" ColumnDefinitions="Auto,20,*,20,Auto" c:Responsive.Below="1150:narrow">
+            <ScrollViewer Classes="accountsCol" DataContext="{Binding AccountsVm}">
                 <StackPanel Margin="0,0,12,0">
                     <TextBlock Classes="overline" Text="{l:T 'ACCOUNTS'}" Margin="2,0,0,10"/>
                     <ItemsControl ItemsSource="{Binding Accounts}">
@@ -94,10 +109,10 @@
                         <TextBlock Classes="h2" Text="{Binding Account.Username, FallbackValue=''}"/>
                         <TextBlock Classes="muted" Margin="0,3,0,0"><Run Text="{Binding Account.TypeText}"/><Run Text="  ·  "/><Run Text="{Binding VariantText}"/></TextBlock>
                     </StackPanel>
-                    <Border Classes="badge" VerticalAlignment="Top" HorizontalAlignment="Right" Margin="0,18,18,0" IsVisible="{Binding HasPending}" Background="{StaticResource Accent}" BorderBrush="{StaticResource Accent}">
+                    <Border Classes="badge pendingBadge" IsVisible="{Binding HasPending}" Background="{StaticResource Accent}" BorderBrush="{StaticResource Accent}">
                         <TextBlock Classes="badgeText" Text="{l:T 'Preview - not uploaded'}" Foreground="{StaticResource AccentFg}" FontWeight="SemiBold"/>
                     </Border>
-                    <TextBlock Classes="faint" Text="{l:T 'Drag to rotate'}" VerticalAlignment="Bottom" HorizontalAlignment="Left" Margin="20,0,0,22" IsHitTestVisible="False"/>
+                    <TextBlock Classes="faint dragHint" Text="{l:T 'Drag to rotate'}" VerticalAlignment="Bottom" HorizontalAlignment="Left" Margin="20,0,0,22" IsHitTestVisible="False"/>
                     <StackPanel Orientation="Horizontal" VerticalAlignment="Bottom" HorizontalAlignment="Right" Margin="0,0,16,14" Spacing="6"
                                 ToolTip.Tip="{l:T 'Arm style used for the preview. Uploaded skins use the variant chosen on the right.'}">
                         <RadioButton Classes="segment" Content="{l:T 'Classic'}" GroupName="previewArms" Padding="10,5" IsChecked="{Binding !Slim}"/>
@@ -109,7 +124,7 @@
                 </Grid>
             </Border>
 
-            <ScrollViewer Grid.Column="4">
+            <ScrollViewer Grid.Column="4" Classes="skinCol">
                 <StackPanel IsEnabled="{Binding !IsBusy}" Margin="0,0,12,0">
                     <TextBlock Classes="overline" Text="{l:T 'SKIN'}" Margin="2,0,0,10"/>
                     <StackPanel IsVisible="{Binding IsMicrosoft}">

@@ -10,15 +10,58 @@
         <Style Selector="Border.presetItem Button.rm"><Setter Property="Opacity" Value="0"/></Style>
         <Style Selector="Border.presetItem:pointerover Button.rm"><Setter Property="Opacity" Value="1"/></Style>
         <Style Selector="Border.presetItem:pointerover"><Setter Property="Background" Value="{StaticResource Bg4}"/></Style>
+        <!-- Defaults first: later styles win, so the narrow / tiny overrides below must come after them. -->
+        <Style Selector="DockPanel.presetList"><Setter Property="Width" Value="270"/></Style>
+        <Style Selector="DockPanel.searchCol"><Setter Property="Width" Value="360"/></Style>
+        <Style Selector="Grid.presetBar"><Setter Property="IsVisible" Value="False"/></Style>
+        <Style Selector="StackPanel.presetActions"><Setter Property="Grid.Column" Value="1"/></Style>
+        <Style Selector=":is(Control).presetDetail">
+            <Setter Property="Grid.Row" Value="1"/><Setter Property="Grid.RowSpan" Value="2"/><Setter Property="Grid.Column" Value="1"/>
+        </Style>
+        <!-- Narrow: thinner side columns, and the preset actions sit on their own row under the preset name. -->
+        <Style Selector="Grid.narrow DockPanel.presetList"><Setter Property="Width" Value="210"/></Style>
+        <Style Selector="Grid.narrow DockPanel.searchCol"><Setter Property="Width" Value="290"/></Style>
+        <Style Selector="Grid.narrow StackPanel.presetActions">
+            <Setter Property="Grid.Column" Value="0"/>
+            <Setter Property="Grid.Row" Value="1"/>
+            <Setter Property="HorizontalAlignment" Value="Left"/>
+            <Setter Property="Margin" Value="0,10,0,0"/>
+        </Style>
+        <!-- Tiny (compact mode on a small screen): the preset list becomes a picker above the editor. -->
+        <Style Selector="Grid.tiny DockPanel.presetList"><Setter Property="IsVisible" Value="False"/></Style>
+        <Style Selector="Grid.tiny Grid.presetBar"><Setter Property="IsVisible" Value="True"/></Style>
+        <Style Selector="Grid.tiny :is(Control).presetDetail">
+            <Setter Property="Grid.Row" Value="2"/><Setter Property="Grid.RowSpan" Value="1"/>
+            <Setter Property="Grid.Column" Value="0"/><Setter Property="Grid.ColumnSpan" Value="2"/>
+        </Style>
     </UserControl.Styles>
 
-    <Grid Margin="36,0,36,24" RowDefinitions="Auto,*" ColumnDefinitions="270,*">
+    <Grid Margin="36,0,36,24" RowDefinitions="Auto,Auto,*" ColumnDefinitions="Auto,*" c:Responsive.Below="1100:narrow,760:tiny">
         <StackPanel Grid.ColumnSpan="2" Margin="0,0,0,18">
             <TextBlock Classes="h1" Text="{l:T 'Presets'}"/>
             <TextBlock Classes="muted" Text="{l:T 'Lists of mods, resource packs and shaders you can add to any instance in one go.'}" Margin="0,4,0,0"/>
         </StackPanel>
 
-        <DockPanel Grid.Row="1" Margin="0,0,18,0">
+        <!-- Tiny layout: preset picker with the create buttons -->
+        <Grid Grid.Row="1" Grid.ColumnSpan="2" Classes="presetBar" ColumnDefinitions="*,Auto,Auto" Margin="0,0,0,12">
+            <ComboBox ItemsSource="{Binding Presets}" SelectedItem="{Binding Selected}" HorizontalAlignment="Stretch" PlaceholderText="{l:T 'No presets yet.'}">
+                <ComboBox.ItemTemplate>
+                    <DataTemplate>
+                        <TextBlock TextTrimming="CharacterEllipsis"><Run Text="{Binding Name}" FontWeight="SemiBold"/><Run Text="{Binding CountText, StringFormat='  {0}'}" Foreground="{StaticResource Fg3}"/></TextBlock>
+                    </DataTemplate>
+                </ComboBox.ItemTemplate>
+            </ComboBox>
+            <Button Grid.Column="1" Classes="primary" Command="{Binding NewCommand}" Margin="8,0,0,0" ToolTip.Tip="{l:T 'New preset'}">
+                <StackPanel Orientation="Horizontal" Spacing="8">
+                    <TextBlock Classes="icon" Text="{i:I E710}"/>
+                    <TextBlock Text="{l:T 'New preset'}"/>
+                </StackPanel>
+            </Button>
+            <Button Grid.Column="2" Classes="icon" Content="{i:I E8C8}" Margin="6,0,0,0" Command="{Binding NewFromInstanceCommand}"
+                    ToolTip.Tip="{l:T 'Start a preset with the mods, resource packs and shaders of an existing instance'}"/>
+        </Grid>
+
+        <DockPanel Grid.Row="1" Grid.RowSpan="2" Classes="presetList" Margin="0,0,18,0">
             <StackPanel DockPanel.Dock="Top" Margin="0,0,0,10" Spacing="8">
                 <Button Classes="primary" Command="{Binding NewCommand}" HorizontalAlignment="Stretch" HorizontalContentAlignment="Center">
                     <StackPanel Orientation="Horizontal" Spacing="8">
@@ -47,7 +90,7 @@
             </ListBox>
         </DockPanel>
 
-        <Border Grid.Row="1" Grid.Column="1" Classes="card" IsVisible="{Binding !HasSelection}">
+        <Border Classes="card presetDetail" IsVisible="{Binding !HasSelection}">
             <StackPanel VerticalAlignment="Center" HorizontalAlignment="Center" MaxWidth="380">
                 <TextBlock Classes="icon" Text="{i:I E8FD}" FontSize="{l:F 28}" Foreground="{StaticResource Fg3}" HorizontalAlignment="Center"/>
                 <TextBlock Classes="h3" Text="{l:T 'Presets are lists of mods, resource packs and shaders'}" TextAlignment="Center" TextWrapping="Wrap" Margin="0,12,0,6"/>
@@ -56,9 +99,9 @@
             </StackPanel>
         </Border>
 
-        <DockPanel Grid.Row="1" Grid.Column="1" IsVisible="{Binding HasSelection}">
-            <DockPanel DockPanel.Dock="Top" Margin="0,0,0,14">
-                <StackPanel DockPanel.Dock="Right" Orientation="Horizontal" VerticalAlignment="Center" Spacing="6">
+        <DockPanel Classes="presetDetail" IsVisible="{Binding HasSelection}">
+            <Grid DockPanel.Dock="Top" Margin="0,0,0,14" ColumnDefinitions="*,Auto" RowDefinitions="Auto,Auto">
+                <StackPanel Classes="presetActions" Orientation="Horizontal" VerticalAlignment="Center" Spacing="6">
                     <RadioButton Classes="segment" GroupName="pmode" Padding="14,7" IsChecked="{Binding Mode, Converter={StaticResource Eq}, ConverterParameter=edit}">
                         <StackPanel Orientation="Horizontal" Spacing="8">
                             <TextBlock Classes="icon" Text="{i:I E70F}" FontSize="{l:F 13}"/>
@@ -75,14 +118,14 @@
                     <Button Classes="icon" Content="{i:I E8C8}" FontSize="{l:F 14}" Width="32" Height="32" ToolTip.Tip="{l:T 'Duplicate preset'}" Command="{Binding DuplicateCommand}"/>
                     <Button Classes="icon" Content="{i:I E74D}" FontSize="{l:F 14}" Width="32" Height="32" ToolTip.Tip="{l:T 'Delete preset'}" Command="{Binding DeleteCommand}"/>
                 </StackPanel>
-                <StackPanel VerticalAlignment="Center">
+                <StackPanel VerticalAlignment="Center" Margin="0,0,12,0">
                     <TextBlock Classes="h2" Text="{Binding Selected.Name}" TextTrimming="CharacterEllipsis"/>
                     <TextBlock Classes="faint" Text="{Binding Selected.CountText}" Margin="0,3,0,0"/>
                 </StackPanel>
-            </DockPanel>
+            </Grid>
 
             <Grid>
-                <Grid ColumnDefinitions="*,360" IsVisible="{Binding IsEditMode}">
+                <Grid ColumnDefinitions="*,Auto" IsVisible="{Binding IsEditMode}">
                     <Border Classes="card" Padding="16,12" Margin="0,0,16,0">
                         <DockPanel>
                             <TextBlock DockPanel.Dock="Top" Classes="muted" Text="{l:T 'Empty - add projects with the search on the right.'}" Margin="0,4,0,0"
@@ -117,7 +160,7 @@
                         </DockPanel>
                     </Border>
 
-                    <DockPanel Grid.Column="1">
+                    <DockPanel Grid.Column="1" Classes="searchCol">
                         <TextBlock DockPanel.Dock="Top" Classes="h3" Text="{l:T 'Add to preset'}" Margin="0,0,0,10"/>
                         <Grid DockPanel.Dock="Top" Margin="0,0,0,8" ColumnDefinitions="*,8,*">
                             <ComboBox ItemsSource="{Binding Types}" SelectedItem="{Binding SearchType}" ToolTip.Tip="{l:T 'What to search for'}"/>
