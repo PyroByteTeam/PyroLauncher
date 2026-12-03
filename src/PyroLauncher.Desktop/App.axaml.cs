@@ -20,6 +20,7 @@ public partial class App : Application
         Controls.IdleProgress.Install();
         Sfx.Install();
         AppPaths.Ensure();
+        if (OperatingSystem.IsWindows()) Task.Run(FileAssociation.EnsureRegistered);
         Log.Info($"PyroLauncher {Http.AppVersion} starting on {System.Runtime.InteropServices.RuntimeInformation.OSDescription}");
 
         Dispatcher.UIThread.UnhandledException += (_, e) =>
@@ -57,6 +58,13 @@ public partial class App : Application
             window.Opened += (_, _) =>
             {
                 UI.ViewModels.MainViewModel.Instance.CheckForUpdatesOnStartup();
+                // Started by opening a modpack file in Explorer.
+                if (desktop.Args?.FirstOrDefault(IsModpackFile) is { } pack)
+                {
+                    var import = new UI.ViewModels.ImportLauncherViewModel();
+                    Dialogs.Show(import);
+                    import.SetFile(Path.GetFullPath(pack));
+                }
                 if (AppPaths.UnavailableRoot is { } missing)
                     Dialogs.Toast(L.F("{0} isn't available, so the default folder is used until it's back: {1}", L.T("Settings folder"), missing), true);
                 foreach (var (role, dir) in StorageLocations.Unavailable)
@@ -66,4 +74,8 @@ public partial class App : Application
         }
         base.OnFrameworkInitializationCompleted();
     }
+
+    private static bool IsModpackFile(string arg) =>
+        (arg.EndsWith(Content.ModpackExporter.PyroExtension, StringComparison.OrdinalIgnoreCase)
+         || arg.EndsWith(".mrpack", StringComparison.OrdinalIgnoreCase)) && File.Exists(arg);
 }

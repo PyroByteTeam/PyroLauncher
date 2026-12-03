@@ -97,7 +97,6 @@ public class LauncherSettings
     public List<Content.ContentPreset> Presets { get; set; } = [];
 
     public string? ExportFolder { get; set; }
-    public string ExportFormat { get; set; } = "Modrinth";
     public string? ExportAuthor { get; set; }
 
     /// <summary>Settings → Storage: show the size of every instance below the usage bar.</summary>

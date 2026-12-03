@@ -80,9 +80,9 @@ public partial class ExportViewModel : ObservableObject
 
     public List<Choice<ExportFormat>> Formats { get; } =
     [
+        new(ExportFormat.Pyro, "PyroLauncher (.pyropack)"),
         new(ExportFormat.Modrinth, "Modrinth (.mrpack)"),
         new(ExportFormat.CurseForge, "CurseForge (.zip)"),
-        new(ExportFormat.Pyro, "PyroLauncher (.pyropack)"),
     ];
     [ObservableProperty] private Choice<ExportFormat> _format;
     [ObservableProperty] private string _packName;
@@ -110,7 +110,7 @@ public partial class ExportViewModel : ObservableObject
     {
         Instance = inst;
         _packName = inst.Name;
-        _format = Formats.FirstOrDefault(f => f.Value.ToString() == SettingsService.Current.ExportFormat) ?? Formats[0];
+        _format = Formats[0];
         _outputFolder = SettingsService.Current.ExportFolder is { Length: > 0 } f && Directory.Exists(f)
             ? f
             : Environment.GetFolderPath(Environment.SpecialFolder.MyDocuments);
@@ -213,7 +213,6 @@ public partial class ExportViewModel : ObservableObject
 
         var s = SettingsService.Current;
         s.ExportFolder = OutputFolder;
-        s.ExportFormat = Format.Value.ToString();
         s.ExportAuthor = Author;
         SettingsService.Save();
 

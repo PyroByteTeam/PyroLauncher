@@ -15,6 +15,44 @@ public static class InstallerCore
     public const string ExeName = "PyroLauncher.exe";
     public const string SetupName = "PyroLauncher.Setup.exe";
     private const string UninstallKey = @"Software\Microsoft\Windows\CurrentVersion\Uninstall\PyroLauncher";
+    private const string PackExtension = ".pyropack";
+    private const string PackProgId = "PyroLauncher.pyropack";
+    private const string ClassesKey = @"Software\Classes\";
+
+    /// <summary>Per-user file type for .pyropack: Explorer shows the launcher's icon, and opening one starts the import.</summary>
+    private static void RegisterFileType(string exe)
+    {
+        using (var prog = Registry.CurrentUser.CreateSubKey(ClassesKey + PackProgId))
+        {
+            prog.SetValue("", "PyroLauncher modpack");
+            using (var icon = prog.CreateSubKey("DefaultIcon")) icon.SetValue("", $"\"{exe}\",0");
+            using var cmd = prog.CreateSubKey(@"shell\open\command");
+            cmd.SetValue("", $"\"{exe}\" \"%1\"");
+        }
+        using (var ext = Registry.CurrentUser.CreateSubKey(ClassesKey + PackExtension))
+        {
+            ext.SetValue("", PackProgId);
+            ext.SetValue("Content Type", "application/zip");
+            using var withList = ext.CreateSubKey("OpenWithProgids");
+            withList.SetValue(PackProgId, Array.Empty<byte>(), RegistryValueKind.None);
+        }
+        NotifyAssociationsChanged();
+    }
+
+    private static void UnregisterFileType()
+    {
+        Registry.CurrentUser.DeleteSubKeyTree(ClassesKey + PackProgId, false);
+        using (var ext = Registry.CurrentUser.OpenSubKey(ClassesKey + PackExtension))
+            if (ext?.GetValue("") is string owner && owner != PackProgId) { NotifyAssociationsChanged(); return; }
+        Registry.CurrentUser.DeleteSubKeyTree(ClassesKey + PackExtension, false);
+        NotifyAssociationsChanged();
+    }
+
+    [System.Runtime.InteropServices.DllImport("shell32.dll")]
+    private static extern void SHChangeNotify(int eventId, uint flags, IntPtr item1, IntPtr item2);
+
+    /// <summary>SHCNE_ASSOCCHANGED: Explorer refreshes file icons without a sign-out.</summary>
+    private static void NotifyAssociationsChanged() => SHChangeNotify(0x08000000, 0, IntPtr.Zero, IntPtr.Zero);
 
     public static string DefaultInstallDir => Path.Combine(
         Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData), "Programs", AppName);
@@ -126,6 +164,7 @@ public static class InstallerCore
             CreateShortcut(StartMenuShortcut, exe, dir);
             if (desktopShortcut) CreateShortcut(DesktopShortcut, exe, dir);
             else TryDelete(DesktopShortcut);
+            RegisterFileType(exe);
 
             var version = PayloadVersion()?.ToString(3) ?? "1.0.0";
             using var key = Registry.CurrentUser.CreateSubKey(UninstallKey);
@@ -237,6 +276,7 @@ public static class InstallerCore
             if (plan.ForgetSettingsDir) Storage.ForgetLauncherDir();
 
             Registry.CurrentUser.DeleteSubKeyTree(UninstallKey, false);
+            UnregisterFileType();
             progress.Report((Loc.T("Done"), 1));
         });
 
