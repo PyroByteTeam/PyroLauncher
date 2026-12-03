@@ -23,7 +23,7 @@ public partial class SoundPackChoice(string id, string name) : ObservableObject
 public record TourSlide(string Glyph, string Title, string Text, string DemoPage);
 
 /// <summary>"Which of these two do you prefer?" for one layout setting. DemoA / DemoB are the demo UI pages shown for each option.</summary>
-public partial class LayoutQuestion(string demoA, string demoB, string title, string labelA, string textA, string labelB, string textB, bool currentIsA, Action<bool> apply)
+public partial class LayoutQuestion(string demoA, string demoB, string title, string labelA, string textA, string labelB, string textB, Func<bool> currentIsA, Action<bool> apply)
     : ObservableObject
 {
     public string DemoA { get; } = demoA;
@@ -33,13 +33,15 @@ public partial class LayoutQuestion(string demoA, string demoB, string title, st
     public string TextA { get; } = textA;
     public string LabelB { get; } = labelB;
     public string TextB { get; } = textB;
-    [ObservableProperty] private bool _isA = currentIsA;
+    [ObservableProperty] private bool _isA = currentIsA();
     public bool IsB => !IsA;
     partial void OnIsAChanged(bool value) => OnPropertyChanged(nameof(IsB));
     public void Apply() => apply(IsA);
+    /// <summary>Re-reads the setting, for when another answer changed it.</summary>
+    public void Sync() => IsA = currentIsA();
 }
 
-/// <summary>First-run welcome: language → short tour of the pages (skippable after 10 s) → layout preferences → theme → sounds.</summary>
+/// <summary>First-run welcome: language → short tour of the pages (skippable after 10 s) → size and layout preferences → theme → sounds.</summary>
 public partial class OnboardingViewModel : ObservableObject
 {
     private const int SkipDelaySeconds = 10;
@@ -187,25 +189,34 @@ public partial class OnboardingViewModel : ObservableObject
     {
         Questions =
         [
+            new("home", "compact:home", L.T("How big should the launcher be?"),
+                L.T("Normal"), L.T("Comfortable sizes with every layout available."),
+                L.T("Compact"), L.T("Everything drawn smaller so every page fits on small laptop screens. Uses the top bar and lists."),
+                () => !S.CompactMode,
+                a =>
+                {
+                    S.CompactMode = !a;
+                    if (S.CompactMode) S.UseCompactLayouts();
+                }),
             new("instance-tabs", "instance-side", L.T("How should page sections be switched?"),
                 L.T("Top bar"), L.T("A bar across the top; in narrow windows unselected sections shrink to icons."),
                 L.T("Side list"), L.T("A list of sections with names beside the content."),
-                S.MenuStyle == SectionMenuStyle.TopBar,
+                () => S.MenuStyle == SectionMenuStyle.TopBar,
                 a => S.MenuStyle = a ? SectionMenuStyle.TopBar : SectionMenuStyle.SideList),
             new("content-list", "content-grid", L.T("How should mods and packs of an instance be listed?"),
                 L.T("List"), L.T("Compact rows: more items on screen, easy to scan."),
                 L.T("Grid"), L.T("Compact icon tiles (or two letters when there's no icon)."),
-                S.ContentListStyle == ContentListStyle.List,
+                () => S.ContentListStyle == ContentListStyle.List,
                 a => S.ContentListStyle = a ? ContentListStyle.List : ContentListStyle.Grid),
             new("discover-list", "discover-grid", L.T("How should Discover show search results?"),
                 L.T("List"), L.T("Rows with the description next to the icon."),
                 L.T("Grid"), L.T("Cards with a picture for every project."),
-                S.DiscoverStyle == ContentListStyle.List,
+                () => S.DiscoverStyle == ContentListStyle.List,
                 a => S.DiscoverStyle = a ? ContentListStyle.List : ContentListStyle.Grid),
             new("servers-list", "servers-cards", L.T("How should server packs be shown?"),
                 L.T("List"), L.T("Compact rows."),
                 L.T("Cards"), L.T("Cards with a picture and the server state."),
-                S.ServerListStyle == ContentListStyle.List,
+                () => S.ServerListStyle == ContentListStyle.List,
                 a => S.ServerListStyle = a ? ContentListStyle.List : ContentListStyle.Grid),
         ];
         QuestionIndex = 0;
@@ -218,13 +229,19 @@ public partial class OnboardingViewModel : ObservableObject
         q.IsA = option == "A";
         q.Apply();
         SettingsService.NotifyAppearance();
+        // Compact mode fixes the remaining layouts, so they are only asked without it.
+        if (QuestionIndex == 0)
+        {
+            if (S.CompactMode) { Step = "theme"; return; }
+            foreach (var other in Questions.Skip(1)) other.Sync();
+        }
         if (QuestionIndex < Questions.Count - 1) QuestionIndex++;
         else Step = "theme";
     }
 
     [RelayCommand] private void PreviousQuestion() { if (CanGoBackQuestion) QuestionIndex--; }
 
-    [RelayCommand] private void BackToLayout() { Step = "layout"; QuestionIndex = Questions.Count - 1; }
+    [RelayCommand] private void BackToLayout() { Step = "layout"; QuestionIndex = S.CompactMode ? 0 : Questions.Count - 1; }
 
     // ---------- Theme ----------
 
