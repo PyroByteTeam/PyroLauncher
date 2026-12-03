@@ -61,11 +61,22 @@
             <ItemsControl ItemsSource="{Binding Groups}" Margin="0,0,6,24">
                 <ItemsControl.ItemTemplate>
                     <DataTemplate>
-                        <Border Classes="group" Background="Transparent" CornerRadius="12" BorderThickness="1" BorderBrush="Transparent" Margin="0,0,0,18" Padding="0,0,0,4"
+                        <Panel Margin="0,0,0,18">
+                        <!-- Where a dragged category lands: a line in the gap above or below this one -->
+                        <Rectangle Height="3" RadiusX="1.5" RadiusY="1.5" Fill="{StaticResource Accent}" VerticalAlignment="Top" Margin="0,-11,0,0"
+                                   IsHitTestVisible="False" IsVisible="{Binding DropBefore}"/>
+                        <Rectangle Height="3" RadiusX="1.5" RadiusY="1.5" Fill="{StaticResource Accent}" VerticalAlignment="Bottom" Margin="0,0,0,-11"
+                                   IsHitTestVisible="False" IsVisible="{Binding DropAfter}"/>
+                        <Border Classes="group" Background="Transparent" CornerRadius="12" BorderThickness="1" BorderBrush="Transparent" Padding="0,0,0,4"
                                 DragDrop.AllowDrop="True">
                             <StackPanel>
-                                <DockPanel Margin="0,0,0,12">
+                                <DockPanel Classes="groupHeader" Margin="0,0,0,12">
                                     <StackPanel DockPanel.Dock="Right" Orientation="Horizontal" IsVisible="{Binding IsUser}">
+                                        <Border Background="Transparent" Width="30" Height="30" Cursor="SizeAll" ToolTip.Tip="{l:T 'Drag to reorder'}"
+                                                PointerPressed="Grip_PointerPressed" PointerMoved="Grip_PointerMoved" PointerReleased="Grip_PointerReleased">
+                                            <TextBlock Classes="icon" Text="{i:I E76F}" FontSize="{l:F 13}" Foreground="{StaticResource Fg3}"
+                                                       HorizontalAlignment="Center" VerticalAlignment="Center"/>
+                                        </Border>
                                         <Button Classes="icon" Content="{i:I E70F}" ToolTip.Tip="{l:T 'Rename category'}" Width="30" Height="30" FontSize="{l:F 13}"
                                                 Command="{Binding $parent[UserControl].DataContext.RenameCategoryCommand}" CommandParameter="{Binding}"/>
                                         <Button Classes="icon" Content="{i:I E74D}" ToolTip.Tip="{l:T 'Delete category'}" Width="30" Height="30" FontSize="{l:F 13}"
@@ -156,6 +167,7 @@
                                 </ItemsControl>
                             </StackPanel>
                         </Border>
+                        </Panel>
                     </DataTemplate>
                 </ItemsControl.ItemTemplate>
             </ItemsControl>

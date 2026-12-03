@@ -104,6 +104,19 @@ public static class InstanceManager
         NotifyChanged();
     }
 
+    /// <summary>Moves category <paramref name="name"/> next to <paramref name="target"/> (before it, or after it when <paramref name="after"/>).</summary>
+    public static void MoveCategory(string name, string target, bool after)
+    {
+        var cats = SettingsService.Current.Categories;
+        if (name == target || !cats.Remove(name)) return;
+        var idx = cats.IndexOf(target);
+        if (idx < 0) idx = cats.Count;
+        else if (after) idx++;
+        cats.Insert(idx, name);
+        SettingsService.Save();
+        NotifyChanged();
+    }
+
     public static void AddCategory(string name)
     {
         name = name.Trim();

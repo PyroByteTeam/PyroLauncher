@@ -16,6 +16,9 @@ public partial class CategoryGroup : ObservableObject
     /// <summary>What the card grid shows: the instances, plus a drop placeholder while an instance is dragged over this category.</summary>
     public ObservableCollection<object> Shown { get; } = [];
     [ObservableProperty] private bool _isExpanded = true;
+    /// <summary>Insertion line above / below this category while another category is dragged.</summary>
+    [ObservableProperty] private bool _dropBefore;
+    [ObservableProperty] private bool _dropAfter;
     public string CountText => Items.Count == 1 ? L.T("1 instance") : L.F("{0} instances", Items.Count);
 
     public void Add(Instance i)
@@ -175,6 +178,17 @@ public partial class HomeViewModel : ObservableObject
     {
         if (inst.Config.Category == category) return;
         InstanceManager.SetCategory(inst, category);
+    }
+
+    /// <summary>Puts <paramref name="g"/> at <paramref name="index"/> among the shown user categories.</summary>
+    public void MoveCategory(CategoryGroup g, int index)
+    {
+        if (g.Key == null) return;
+        var users = Groups.Where(x => x.IsUser).ToList();
+        var from = users.IndexOf(g);
+        if (from < 0 || index == from || index == from + 1 || users.Count < 2) return;
+        if (index < users.Count) InstanceManager.MoveCategory(g.Key, users[index].Key!, false);
+        else InstanceManager.MoveCategory(g.Key, users[^1].Key!, true);
     }
 
     [RelayCommand]

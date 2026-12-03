@@ -12,6 +12,7 @@ namespace PyroLauncher.Desktop.Views;
 public partial class HomeView : UserControl
 {
     private static readonly DataFormat<string> Format = DataFormat.CreateStringApplicationFormat("pyro.instance");
+    private static readonly DataFormat<string> CategoryFormat = DataFormat.CreateStringApplicationFormat("pyro.category");
     private Point _down;
     private bool _pressed;
     private bool _dragging;
@@ -24,6 +25,11 @@ public partial class HomeView : UserControl
     // Drop placeholder: a dashed card in the category under the pointer, at the spot the instance will land.
     private DropSlot? _slot;
     private CategoryGroup? _slotGroup;
+
+    // Category reorder: the category dragged by its header handle.
+    private Point _gripDown;
+    private bool _gripPressed;
+    private CategoryGroup? _draggedGroup;
 
     public HomeView()
     {
@@ -56,7 +62,7 @@ public partial class HomeView : UserControl
         _pressed = false;
         _dragged = inst;
         _slot = new DropSlot { Width = card.Bounds.Width, Height = card.Bounds.Height };
-        ShowGhost(card, e);
+        ShowGhost(card, card, e);
         try
         {
             var data = new DataTransfer();
@@ -95,33 +101,100 @@ public partial class HomeView : UserControl
         _pressed = false;
     }
 
-    private void ShowGhost(Control card, PointerEventArgs e)
+    private void Grip_PointerPressed(object? sender, PointerPressedEventArgs e)
+    {
+        if (!e.GetCurrentPoint(this).Properties.IsLeftButtonPressed) return;
+        _gripDown = e.GetPosition(this);
+        _gripPressed = true;
+        e.Handled = true;
+    }
+
+    private void Grip_PointerReleased(object? sender, PointerReleasedEventArgs e) => _gripPressed = false;
+
+    private async void Grip_PointerMoved(object? sender, PointerEventArgs e)
+    {
+        if (!_gripPressed || _draggedGroup != null || sender is not Control { DataContext: CategoryGroup { IsUser: true } g } grip) return;
+        var d = e.GetPosition(this) - _gripDown;
+        if (Math.Abs(d.X) < 6 && Math.Abs(d.Y) < 6) return;
+        _gripPressed = false;
+        _draggedGroup = g;
+        var header = grip.GetVisualAncestors().OfType<DockPanel>().FirstOrDefault(p => p.Classes.Contains("groupHeader"));
+        if (header != null && GroupBorder(header) is { } box) ShowGhost(header, box, e);
+        try
+        {
+            var data = new DataTransfer();
+            data.Add(DataTransferItem.Create(CategoryFormat, g.Key!));
+            await DragDrop.DoDragDropAsync(e, data, DragDropEffects.Move);
+        }
+        finally
+        {
+            _draggedGroup = null;
+            HideGhost();
+            ClearCategoryMarkers();
+        }
+    }
+
+    /// <summary>Where the dragged category would land among the shown user categories, from the pointer's height.</summary>
+    private int CategoryDropIndex(DragEventArgs e)
+    {
+        var y = e.GetPosition(this).Y;
+        var boxes = this.GetVisualDescendants().OfType<Border>().Where(b => b.Classes.Contains("group")).ToList();
+        var index = 0;
+        foreach (var g in Vm.Groups.Where(g => g.IsUser))
+        {
+            var box = boxes.FirstOrDefault(b => b.DataContext == g);
+            if (box?.TranslatePoint(new Point(0, box.Bounds.Height / 2), this) is not { } mid || mid.Y > y) break;
+            index++;
+        }
+        return index;
+    }
+
+    private void ShowCategoryMarker(int index)
+    {
+        var users = Vm.Groups.Where(g => g.IsUser).ToList();
+        var from = _draggedGroup == null ? -1 : users.IndexOf(_draggedGroup);
+        var noop = from < 0 || index == from || index == from + 1;
+        for (var i = 0; i < users.Count; i++)
+        {
+            users[i].DropBefore = !noop && i == index;
+            users[i].DropAfter = !noop && i == users.Count - 1 && index >= users.Count;
+        }
+    }
+
+    private void ClearCategoryMarkers()
+    {
+        foreach (var g in Vm.Groups) g.DropBefore = g.DropAfter = false;
+    }
+
+    /// <summary>Shows a picture of <paramref name="snapshot"/> under the pointer and fades <paramref name="fade"/> in place.</summary>
+    private void ShowGhost(Control snapshot, Control fade, PointerEventArgs e)
     {
         HideGhost();
-        var size = card.Bounds.Size;
+        var size = snapshot.Bounds.Size;
         if (size.Width < 1 || size.Height < 1) return;
         try
         {
             var scale = TopLevel.GetTopLevel(this)?.RenderScaling ?? 1;
             var bmp = new RenderTargetBitmap(new PixelSize((int)Math.Ceiling(size.Width * scale), (int)Math.Ceiling(size.Height * scale)),
                 new Vector(96 * scale, 96 * scale));
-            bmp.Render(card);
+            bmp.Render(snapshot);
             _ghost = new Border
             {
                 Width = size.Width,
                 Height = size.Height,
                 CornerRadius = new CornerRadius(12),
                 ClipToBounds = true,
+                Background = this.FindResource("Bg2") as IBrush,
                 Opacity = 0.92,
                 BoxShadow = BoxShadows.Parse("0 12 28 0 #66000000"),
                 RenderTransform = new RotateTransform(-2),
                 Child = new Image { Source = bmp, Stretch = Stretch.Fill },
             };
-            _grab = e.GetPosition(card);
+            _grab = e.GetPosition(snapshot);
             DragLayer.Children.Add(_ghost);
             MoveGhost(e.GetPosition(DragLayer));
-            _source = card;
-            card.Opacity = 0.35;
+            _source = fade;
+            fade.Opacity = 0.35;
         }
         catch { _ghost = null; } // no ghost is better than no drag
     }
@@ -159,6 +232,13 @@ public partial class HomeView : UserControl
 
     private void OnDragOver(object? sender, DragEventArgs e)
     {
+        if (e.DataTransfer.Contains(CategoryFormat))
+        {
+            MoveGhost(e.GetPosition(DragLayer));
+            e.DragEffects = DragDropEffects.Move;
+            ShowCategoryMarker(CategoryDropIndex(e));
+            return;
+        }
         var ours = e.DataTransfer.Contains(Format);
         if (ours) MoveGhost(e.GetPosition(DragLayer));
         var target = ours ? GroupBorder(e.Source) : null;
@@ -177,6 +257,13 @@ public partial class HomeView : UserControl
 
     private void OnDrop(object? sender, DragEventArgs e)
     {
+        if (_draggedGroup != null)
+        {
+            HideGhost();
+            ClearCategoryMarkers();
+            Vm.MoveCategory(_draggedGroup, CategoryDropIndex(e));
+            return;
+        }
         ClearHighlights();
         HideGhost();
         HideSlot();
