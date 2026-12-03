@@ -147,7 +147,13 @@
                         <TextBlock Classes="overline" Text="{l:T 'INSTANCE NAME'}" Margin="0,0,0,5"/>
                         <TextBox Text="{Binding InstanceName}" Watermark="{l:T 'Instance name'}"/>
                         <TextBlock Classes="overline" Text="{l:T 'CATEGORY'}" Margin="0,12,0,5"/>
-                        <ComboBox ItemsSource="{Binding Categories}" SelectedItem="{Binding Category}"/>
+                        <DockPanel>
+                            <Button DockPanel.Dock="Right" Command="{Binding NewCategoryCommand}" Margin="6,0,0,0" Padding="10,0" VerticalAlignment="Stretch"
+                                    ToolTip.Tip="{l:T 'New category'}">
+                                <TextBlock Classes="icon" Text="{i:I E710}"/>
+                            </Button>
+                            <ComboBox ItemsSource="{Binding Categories}" SelectedItem="{Binding Category}" HorizontalAlignment="Stretch"/>
+                        </DockPanel>
                         <TextBlock Classes="overline" Text="{l:T 'VERSION'}" Margin="0,12,0,5"/>
                         <ComboBox ItemsSource="{Binding Versions}" SelectedItem="{Binding SelectedVersion}">
                             <ComboBox.ItemTemplate>

@@ -43,7 +43,7 @@ public partial class ModpackPageViewModel : ObservableObject
     private CancellationTokenSource? _changelogCts;
 
     [ObservableProperty] private string _instanceName = "";
-    public List<string> Categories { get; } = [L.T("- None -"), .. SettingsService.Current.Categories];
+    public ObservableCollection<string> Categories { get; } = [L.T("- None -"), .. SettingsService.Current.Categories];
     [ObservableProperty] private string _category;
     [ObservableProperty] private bool _isBusy;
     [ObservableProperty] private string? _status;
@@ -378,6 +378,17 @@ public partial class ModpackPageViewModel : ObservableObject
 
     private static string ForgeCdn(long fileId, string fileName) =>
         $"https://edge.forgecdn.net/files/{fileId / 1000}/{fileId % 1000}/{Uri.EscapeDataString(fileName)}";
+
+    /// <summary>Creates a category and selects it as the target for the new instance.</summary>
+    [RelayCommand]
+    private async Task NewCategory()
+    {
+        var name = (await Dialogs.PromptAsync(L.T("New category"), L.T("Category name"), "", L.T("Create")))?.Trim();
+        if (string.IsNullOrEmpty(name)) return;
+        InstanceManager.AddCategory(name);
+        if (!Categories.Contains(name)) Categories.Add(name);
+        Category = name;
+    }
 
     [RelayCommand] private void CancelBusy() => _busyCts?.Cancel();
     [RelayCommand] private void OpenWeb() => Dialogs.OpenUrl(Details?.WebUrl ?? Listing?.WebUrl);
