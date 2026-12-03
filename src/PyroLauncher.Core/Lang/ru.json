@@ -97,7 +97,7 @@
   "Back to instances": "Назад к сборкам",
   "Behaviour": "Поведение",
   "Browse…": "Обзор…",
-  "Bundles every selected file together with the instance's game settings and icon. Import it in PyroLauncher.": "Упаковывает все выбранные файлы вместе с игровыми настройками и иконкой сборки. Импортируется в PyroLauncher.",
+  "Mods, resource packs and shaders found on Modrinth or CurseForge are linked and downloaded on import; everything else is bundled together with the instance's game settings and icon. Import it in PyroLauncher.": "Моды, ресурспаки и шейдеры, найденные на Modrinth или CurseForge, сохраняются ссылками и скачиваются при импорте; остальные файлы упаковываются вместе с игровыми настройками и иконкой сборки. Импортируется в PyroLauncher.",
   "CAPES": "ПЛАЩИ",
   "CATEGORY": "КАТЕГОРИЯ",
   "CHANGELOG": "СПИСОК ИЗМЕНЕНИЙ",

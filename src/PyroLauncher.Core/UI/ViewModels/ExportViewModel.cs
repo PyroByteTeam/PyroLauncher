@@ -103,7 +103,7 @@ public partial class ExportViewModel : ObservableObject
         ExportFormat.CurseForge => CurseForgeApi.HasKey
             ? L.T("Files found on CurseForge are linked; everything else is bundled in overrides. Works in the CurseForge app and most launchers.")
             : L.T("Without a CurseForge API key every file is bundled in overrides (the pack still works, it's just larger)."),
-        _ => L.T("Bundles every selected file together with the instance's game settings and icon. Import it in PyroLauncher."),
+        _ => L.T("Mods, resource packs and shaders found on Modrinth or CurseForge are linked and downloaded on import; everything else is bundled together with the instance's game settings and icon. Import it in PyroLauncher."),
     };
 
     public ExportViewModel(Instance inst)
@@ -225,9 +225,7 @@ public partial class ExportViewModel : ObservableObject
             var o = new ExportOptions(Format.Value, name, PackVersion.Trim(), Author.Trim(), Summary.Trim(), files, output);
             var result = await ModpackExporter.ExportAsync(Instance, o, progress, _cts.Token);
             Dialogs.Close(this);
-            Dialogs.Toast(Format.Value == ExportFormat.Pyro
-                ? L.F("Exported {0}",Path.GetFileName(result.Path))
-                : L.F("Exported {0}: {1} linked, {2} bundled files", Path.GetFileName(result.Path), result.Linked, result.Bundled));
+            Dialogs.Toast(L.F("Exported {0}: {1} linked, {2} bundled files", Path.GetFileName(result.Path), result.Linked, result.Bundled));
             Dialogs.RevealInExplorer(result.Path);
         }
         catch (OperationCanceledException) { Status = L.T("Cancelled"); }

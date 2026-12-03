@@ -190,13 +190,44 @@ public static class ModpackImporter
         });
     }
 
-    /// <summary>Pyro packs bundle every file under minecraft/ plus the instance's game settings.</summary>
+    /// <summary>
+    /// Pyro packs list published content as download URLs ("files"), bundle every other file under minecraft/ and carry
+    /// the instance's game settings.
+    /// </summary>
     private static async Task<PackFilesResult> InstallPyroAsync(string path, Instance inst, bool update, IProgress<TaskProgress> progress, CancellationToken ct)
     {
+        JsonNode j;
+        using (var manifestZip = ZipFile.OpenRead(path))
+            j = Read(manifestZip.GetEntry(ModpackExporter.PyroManifest)!);
+
+        var files = new List<string>();
+        var items = new List<DownloadItem>();
+        var refs = new List<(string key, ContentRef r)>();
+        foreach (var f in j.Arr("files"))
+        {
+            var rel = f.Str("path");
+            var url = f.Str("url");
+            if (rel == null || url == null) continue;
+            items.Add(new DownloadItem(url, SafeCombine(inst.GameDir, rel), f.Str("sha1"), f.Long("size", -1)));
+            files.Add(Norm(rel));
+            if (Enum.TryParse<ContentSource>(f.Str("source"), true, out var src) && f.Str("projectId") is { Length: > 0 } pid)
+                refs.Add((ModpackExporter.ContentKey(Norm(rel)), new ContentRef
+                {
+                    Source = src, ProjectId = pid, VersionId = f.Str("versionId"), VersionNumber = f.Str("versionNumber"),
+                    Title = f.Str("title"), IconUrl = f.Str("iconUrl"),
+                    VersionDate = DateTime.TryParse(f.Str("versionDate"), null, System.Globalization.DateTimeStyles.AdjustToUniversal, out var d) ? d : null,
+                }));
+        }
+        if (items.Count > 0)
+        {
+            await Downloader.DownloadAllAsync(items, progress, UI.L.T("modpack files"), ct);
+            if (refs.Count > 0) ContentIndex.Update(inst, idx => { foreach (var (k, r) in refs) idx.Files[k] = r; });
+        }
+
         progress.Report(new TaskProgress(UI.L.T("Extracting files…")));
-        var files = await Task.Run(() => ExtractOverrides(path, inst.GameDir, ["minecraft/"], update), ct);
+        files.AddRange(await Task.Run(() => ExtractOverrides(path, inst.GameDir, ["minecraft/"], update), ct));
+        files = files.Distinct(StringComparer.OrdinalIgnoreCase).ToList();
         using var zip = ZipFile.OpenRead(path);
-        var j = Read(zip.GetEntry(ModpackExporter.PyroManifest)!);
         if (!update && j.Get("overrides") is JsonObject o)
         {
             try { inst.Config.Overrides = o.Deserialize<GameSettings>(JsonUtil.Options) ?? new GameSettings(); inst.Save(); }

@@ -16,7 +16,8 @@ public record ExportResult(string Path, int Linked, int Bundled);
 
 /// <summary>
 /// Writes an instance as a modpack. Modrinth / CurseForge exports reference mods that exist on that platform
-/// (so they're downloaded on import) and bundle everything else in overrides/. Pyro exports bundle every file.
+/// (so they're downloaded on import) and bundle everything else in overrides/. Pyro exports list content found on
+/// Modrinth or CurseForge as download URLs and bundle everything else under minecraft/.
 /// </summary>
 public static class ModpackExporter
 {
@@ -46,6 +47,7 @@ public static class ModpackExporter
 
         if (o.Format == ExportFormat.Modrinth) await LinkModrinthAsync(inst, files, linked, progress, ct);
         else if (o.Format == ExportFormat.CurseForge) await LinkCurseForgeAsync(inst, files, linked, progress, ct);
+        else await LinkPyroAsync(inst, files, linked, progress, ct);
 
         progress.Report(new TaskProgress(L.T("Writing the pack…"), 0));
         Directory.CreateDirectory(Path.GetDirectoryName(o.OutputPath)!);
@@ -125,6 +127,67 @@ public static class ModpackExporter
                 linked[rel] = new JsonObject { ["projectID"] = long.Parse(v.ProjectId), ["fileID"] = long.Parse(v.Id), ["required"] = true };
     }
 
+    /// <summary>
+    /// Pyro packs list mods, resource packs and shader packs published on Modrinth (preferred) or CurseForge as download
+    /// URLs instead of bundling them. Files that can't be found, or whose author disabled third-party downloads, are bundled.
+    /// </summary>
+    private static async Task LinkPyroAsync(Instance inst, List<string> files, Dictionary<string, JsonNode> linked, IProgress<TaskProgress> progress, CancellationToken ct)
+    {
+        var candidates = files.Where(IsLinkable).Where(f => File.Exists(Full(inst, f))).ToList();
+        if (candidates.Count == 0) return;
+        progress.Report(new TaskProgress(L.T("Looking up files on Modrinth…")));
+        var sha1s = await Task.Run(() => candidates.ToDictionary(f => f, f => Hashing.Sha1File(Full(inst, f)), StringComparer.OrdinalIgnoreCase), ct);
+        var found = new Dictionary<string, ProjectVersion>(StringComparer.OrdinalIgnoreCase);
+        try
+        {
+            var mr = await ModrinthApi.IdentifyAsync(sha1s.Values.Distinct(), ct);
+            foreach (var (rel, sha1) in sha1s)
+                if (mr.TryGetValue(sha1, out var v) && v.Sha1?.Equals(sha1, StringComparison.OrdinalIgnoreCase) == true && !string.IsNullOrEmpty(v.Url))
+                    found[rel] = v;
+        }
+        catch (Exception ex) when (ex is not OperationCanceledException) { Log.Warn($"Modrinth lookup failed: {ex.Message}"); }
+
+        var rest = candidates.Where(f => !found.ContainsKey(f)).ToList();
+        if (rest.Count > 0 && CurseForgeApi.HasKey)
+        {
+            progress.Report(new TaskProgress(L.T("Looking up files on CurseForge…")));
+            try
+            {
+                var prints = await Task.Run(() => rest.ToDictionary(f => f, f => Hashing.CurseForgeFingerprint(Full(inst, f)), StringComparer.OrdinalIgnoreCase), ct);
+                var cf = await CurseForgeApi.IdentifyAsync(prints.Values.Distinct(), ct);
+                foreach (var (rel, fp) in prints)
+                    if (cf.TryGetValue(fp, out var v) && !string.IsNullOrEmpty(v.Url))
+                        found[rel] = v;
+            }
+            catch (Exception ex) when (ex is not OperationCanceledException) { Log.Warn($"CurseForge lookup failed: {ex.Message}"); }
+        }
+
+        var index = ContentIndex.Load(inst);
+        foreach (var (rel, v) in found)
+        {
+            index.Files.TryGetValue(ContentKey(rel), out var r);
+            var entry = new JsonObject
+            {
+                ["path"] = rel,
+                ["url"] = v.Url,
+                ["sha1"] = sha1s[rel],
+                ["size"] = new FileInfo(Full(inst, rel)).Length,
+                ["source"] = v.Source.ToString(),
+                ["projectId"] = v.ProjectId,
+                ["versionId"] = v.Id,
+                ["versionNumber"] = v.VersionNumber,
+            };
+            if (r?.Title != null) entry["title"] = r.Title;
+            if (r?.IconUrl != null) entry["iconUrl"] = r.IconUrl;
+            if (v.Date != default) entry["versionDate"] = v.Date.ToUniversalTime().ToString("O");
+            linked[rel] = entry;
+        }
+    }
+
+    /// <summary>Content index key of a file: its path without the ".disabled" suffix.</summary>
+    internal static string ContentKey(string rel) =>
+        rel.EndsWith(LocalItem.DisabledSuffix, StringComparison.OrdinalIgnoreCase) ? rel[..^LocalItem.DisabledSuffix.Length] : rel;
+
     private static string Full(Instance inst, string rel) => Path.Combine(inst.GameDir, rel.Replace('/', Path.DirectorySeparatorChar));
 
     private static void WriteManifest(ZipArchive zip, Instance inst, ExportOptions o, Dictionary<string, JsonNode> linked)
@@ -179,7 +242,7 @@ public static class ModpackExporter
                 // Pyro: the instance settings travel with the pack (but not play time, accounts or install state).
                 manifest = new JsonObject
                 {
-                    ["format"] = 1,
+                    ["format"] = 2,
                     ["name"] = o.Name,
                     ["version"] = o.Version,
                     ["author"] = o.Author,
@@ -188,6 +251,7 @@ public static class ModpackExporter
                     ["loader"] = cfg.Loader.ToString(),
                     ["loaderVersion"] = cfg.LoaderVersion,
                     ["overrides"] = JsonSerializer.SerializeToNode(cfg.Overrides, JsonUtil.Options),
+                    ["files"] = new JsonArray(linked.Values.Select(v => v.DeepClone()).ToArray()),
                     ["launcher"] = $"PyroLauncher {Http.AppVersion}",
                 };
                 entryName = PyroManifest;
