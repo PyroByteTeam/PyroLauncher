@@ -25,7 +25,7 @@ public partial class NewInstanceViewModel : ObservableObject
     [ObservableProperty] private string? _loaderMessage;
     [ObservableProperty] private bool _loadingVersions = true;
 
-    public List<string> Categories { get; } = ["- None -", .. SettingsService.Current.Categories];
+    public ObservableCollection<string> Categories { get; } = [L.T("- None -"), .. SettingsService.Current.Categories];
     [ObservableProperty] private string _category = L.T("- None -");
 
     public bool IsVanilla => Loader == ModLoader.Vanilla;
@@ -140,6 +140,17 @@ public partial class NewInstanceViewModel : ObservableObject
     }
 
     private string? CategoryValue => Category == Categories[0] ? null : Category;
+
+    /// <summary>Creates a category and selects it as the target for the new instance.</summary>
+    [RelayCommand]
+    private async Task NewCategory()
+    {
+        var name = (await Dialogs.PromptAsync(L.T("New category"), L.T("Category name"), "", L.T("Create")))?.Trim();
+        if (string.IsNullOrEmpty(name)) return;
+        InstanceManager.AddCategory(name);
+        if (!Categories.Contains(name)) Categories.Add(name);
+        Category = name;
+    }
 
     [RelayCommand]
     private void OpenImport()
