@@ -25,6 +25,9 @@ A fast (for non-vanilla), feature-rich launcher that treats every instance as a 
 resource packs and shaders · Network connections breakdown · Updating instances, moving items between them · Modpacks · Export · Presets · Microsoft accounts
 and skins · Server packs with a server panel · LAN over the internet · Partial uninstall with data saving
 
+> [!NOTE]
+> Some functionality is Windows-only for now: the installer (and with it the partial uninstall) and opening `.pyropack` files from the file manager with the PyroLauncher icon. Everything else works the same on macOS and Linux.
+
 The main reason behind the project was to make a launcher I actually want to play with, without sitting around waiting seconds for menus to load. Now, after the 2.0 update, I believe I have all the core features anyone would need without... overbloating the launcher
 
 ## Building from source
