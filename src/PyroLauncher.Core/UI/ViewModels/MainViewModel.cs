@@ -11,6 +11,7 @@ public partial class MainViewModel : ObservableObject
     public static MainViewModel Instance { get; private set; } = null!;
 
     public HomeViewModel Home { get; }
+    public SearchViewModel Search { get; } = new();
     private SettingsViewModel? _settings;
     private DownloadsViewModel? _downloads;
     private ProfileViewModel? _profile;
@@ -169,6 +170,23 @@ public partial class MainViewModel : ObservableObject
 
     [RelayCommand] private void GoDiscover() => Nav = "discover";
     [RelayCommand] private void GoSettings() => Nav = "settings";
+
+    /// <summary>Settings page at <paramref name="section"/>, optionally checking for a launcher update right away.</summary>
+    public void OpenSettings(string section, bool checkUpdates = false)
+    {
+        _settings ??= new SettingsViewModel();
+        _settings.Section = section;
+        if (Nav != "settings") Nav = "settings";
+        CurrentPage = _settings;
+        if (checkUpdates && _settings.CheckForUpdatesCommand.CanExecute(null)) _settings.CheckForUpdatesCommand.Execute(null);
+    }
+
+    /// <summary>Discover page searching for <paramref name="query"/>.</summary>
+    public void SearchDiscover(string query)
+    {
+        ShowDiscover();
+        _discover!.Query = query;
+    }
 
     /// <summary>Shows a modpack page inside the Discover section.</summary>
     public void OpenModpack(ModpackPageViewModel vm)

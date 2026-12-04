@@ -23,6 +23,7 @@ public partial class MainWindow : Window
         InitializeComponent();
         Current = this;
         DataContext = new MainViewModel();
+        Keybinds.ToggleFullscreen = ToggleFullscreen;
         // macOS draws its traffic-light buttons over the top-left corner: push the sidebar content down.
         if (OperatingSystem.IsMacOS()) Sidebar.Margin = new Thickness(0, 26, 0, 0);
         ThemeService.Apply(ThemeManager.Active);

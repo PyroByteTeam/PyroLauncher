@@ -1,0 +1,152 @@
+<UserControl xmlns="https://github.com/avaloniaui"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:l="clr-namespace:PyroLauncher.Desktop"
+             xmlns:i="clr-namespace:PyroLauncher.Desktop"
+             xmlns:c="clr-namespace:PyroLauncher.Desktop.Controls"
+             x:Class="PyroLauncher.Desktop.Views.SearchView">
+    <UserControl.Styles>
+        <!-- The input is part of the panel: no box of its own -->
+        <Style Selector="TextBox.palette">
+            <Setter Property="Background" Value="Transparent"/>
+            <Setter Property="BorderThickness" Value="0"/>
+            <Setter Property="Padding" Value="0"/>
+            <Setter Property="MinHeight" Value="0"/>
+            <Setter Property="FontSize" Value="{l:F 17}"/>
+        </Style>
+        <Style Selector="TextBox.palette:pointerover /template/ Border#PART_BorderElement">
+            <Setter Property="Background" Value="Transparent"/>
+            <Setter Property="BorderThickness" Value="0"/>
+        </Style>
+        <Style Selector="TextBox.palette:focus /template/ Border#PART_BorderElement">
+            <Setter Property="Background" Value="Transparent"/>
+            <Setter Property="BorderThickness" Value="0"/>
+        </Style>
+        <Style Selector="TextBlock.ghost">
+            <Setter Property="FontSize" Value="{l:F 17}"/>
+            <Setter Property="Foreground" Value="{StaticResource Fg3}"/>
+            <Setter Property="VerticalAlignment" Value="Center"/>
+            <Setter Property="IsHitTestVisible" Value="False"/>
+        </Style>
+        <Style Selector="ListBox.results">
+            <Setter Property="Background" Value="Transparent"/>
+            <Setter Property="Padding" Value="0"/>
+        </Style>
+        <Style Selector="ListBox.results ListBoxItem">
+            <Setter Property="Padding" Value="10,7"/>
+            <Setter Property="Margin" Value="0,1"/>
+            <Setter Property="Focusable" Value="False"/>
+            <Setter Property="Cursor" Value="Hand"/>
+        </Style>
+        <Style Selector="Border.kbd">
+            <Setter Property="Background" Value="{StaticResource Bg4}"/>
+            <Setter Property="CornerRadius" Value="5"/>
+            <Setter Property="Padding" Value="6,2"/>
+            <Setter Property="VerticalAlignment" Value="Center"/>
+        </Style>
+        <Style Selector="Border.kbd > TextBlock">
+            <Setter Property="FontFamily" Value="{StaticResource MonoFont}"/>
+            <Setter Property="FontSize" Value="{l:F 11}"/>
+            <Setter Property="Foreground" Value="{StaticResource Fg2}"/>
+        </Style>
+        <Style Selector="RadioButton.segment.scope">
+            <Setter Property="Padding" Value="10,4"/>
+            <Setter Property="FontSize" Value="{l:F 12}"/>
+            <Setter Property="Focusable" Value="False"/>
+        </Style>
+    </UserControl.Styles>
+
+    <!-- Clicking the dimmed area closes the search -->
+    <Grid x:Name="Backdrop" Background="#66000000" PointerPressed="Backdrop_PointerPressed">
+        <Border x:Name="Panel" Width="{l:S 640}" MaxHeight="{l:S 560}" Margin="24,72,24,24" VerticalAlignment="Top" HorizontalAlignment="Center"
+                Background="{StaticResource Bg2}" BorderBrush="{StaticResource Line2}" BorderThickness="1" CornerRadius="14"
+                BoxShadow="0 16 48 0 #AA000000" ClipToBounds="True">
+            <DockPanel>
+                <!-- Query -->
+                <DockPanel DockPanel.Dock="Top" Margin="18,14,14,10">
+                    <TextBlock DockPanel.Dock="Left" Classes="icon" Text="{i:I E721}" FontSize="{l:F 17}" Foreground="{StaticResource Fg3}"
+                               VerticalAlignment="Center" Margin="0,0,12,0"/>
+                    <Border DockPanel.Dock="Right" Classes="kbd" Margin="12,0,0,0">
+                        <TextBlock Text="Esc"/>
+                    </Border>
+                    <Grid>
+                        <TextBlock Classes="ghost" Text="{Binding GhostText}"/>
+                        <TextBox x:Name="Input" Classes="palette" Text="{Binding Query}" Watermark="{l:T 'Search pages, instances, server packs, settings…'}"
+                                 VerticalContentAlignment="Center"/>
+                    </Grid>
+                </DockPanel>
+
+                <!-- Scope -->
+                <StackPanel DockPanel.Dock="Top" Orientation="Horizontal" Spacing="6" Margin="16,0,16,10">
+                    <RadioButton Classes="segment scope" GroupName="searchScope" Content="{l:T 'All'}"
+                                 IsChecked="{Binding Scope, Converter={StaticResource Eq}, ConverterParameter=all}"/>
+                    <RadioButton Classes="segment scope" GroupName="searchScope" Content="{l:T 'Instances'}"
+                                 IsChecked="{Binding Scope, Converter={StaticResource Eq}, ConverterParameter=instances}"/>
+                    <RadioButton Classes="segment scope" GroupName="searchScope" Content="{l:T 'Server packs'}"
+                                 IsChecked="{Binding Scope, Converter={StaticResource Eq}, ConverterParameter=servers}"/>
+                    <RadioButton Classes="segment scope" GroupName="searchScope" Content="{l:T 'Actions'}"
+                                 IsChecked="{Binding Scope, Converter={StaticResource Eq}, ConverterParameter=actions}"/>
+                    <RadioButton Classes="segment scope" GroupName="searchScope" Content="{l:T 'Settings'}"
+                                 IsChecked="{Binding Scope, Converter={StaticResource Eq}, ConverterParameter=settings}"/>
+                </StackPanel>
+
+                <!-- Hints -->
+                <Border DockPanel.Dock="Bottom" BorderBrush="{StaticResource Line}" BorderThickness="0,1,0,0" Padding="16,8">
+                    <WrapPanel>
+                        <WrapPanel.Styles>
+                            <Style Selector="TextBlock.hint">
+                                <Setter Property="Foreground" Value="{StaticResource Fg3}"/>
+                                <Setter Property="FontSize" Value="{l:F 12}"/>
+                                <Setter Property="VerticalAlignment" Value="Center"/>
+                                <Setter Property="Margin" Value="6,0,16,0"/>
+                            </Style>
+                        </WrapPanel.Styles>
+                        <Border Classes="kbd"><TextBlock Text="↑ ↓"/></Border>
+                        <TextBlock Classes="hint" Text="{l:T 'Move'}"/>
+                        <Border Classes="kbd"><TextBlock Text="Enter"/></Border>
+                        <TextBlock Classes="hint" Text="{l:T 'Open'}"/>
+                        <Border Classes="kbd"><TextBlock Text="Tab"/></Border>
+                        <TextBlock Classes="hint" Text="{l:T 'Complete or switch filter'}"/>
+                    </WrapPanel>
+                </Border>
+
+                <Panel>
+                    <TextBlock Text="{l:T 'Nothing found'}" Foreground="{StaticResource Fg3}" HorizontalAlignment="Center" Margin="0,24"
+                               IsVisible="{Binding IsEmpty}"/>
+                    <ListBox x:Name="List" Classes="results" ItemsSource="{Binding Results}" SelectedIndex="{Binding SelectedIndex}"
+                             Focusable="False" Margin="8,0,8,8" Tapped="List_Tapped" IsVisible="{Binding !IsEmpty}"
+                             ScrollViewer.HorizontalScrollBarVisibility="Disabled">
+                        <ListBox.ItemsPanel>
+                            <ItemsPanelTemplate><VirtualizingStackPanel/></ItemsPanelTemplate>
+                        </ListBox.ItemsPanel>
+                        <ListBox.ItemTemplate>
+                            <DataTemplate>
+                                <DockPanel>
+                                    <Border DockPanel.Dock="Left" Width="{l:S 32}" Height="{l:S 32}" CornerRadius="7" Background="{StaticResource Bg3}"
+                                            ClipToBounds="True" Margin="0,0,12,0" VerticalAlignment="Center">
+                                        <Panel>
+                                            <TextBlock Classes="icon" Text="{Binding Glyph, Converter={StaticResource Icon}}" FontSize="{l:F 15}"
+                                                       Foreground="{StaticResource Fg2}" HorizontalAlignment="Center" VerticalAlignment="Center"
+                                                       IsVisible="{Binding !HasIcon}"/>
+                                            <Image Source="{Binding Icon}" Stretch="UniformToFill" IsVisible="{Binding HasIcon}"
+                                                   RenderOptions.BitmapInterpolationMode="HighQuality"/>
+                                        </Panel>
+                                    </Border>
+                                    <TextBlock DockPanel.Dock="Right" Text="{Binding KindText}" Foreground="{StaticResource Fg3}" FontSize="{l:F 12}"
+                                               VerticalAlignment="Center" Margin="10,0,2,0"/>
+                                    <Border DockPanel.Dock="Right" Classes="kbd" IsVisible="{Binding HasGesture}" Margin="10,0,0,0">
+                                        <TextBlock Text="{Binding Gesture}"/>
+                                    </Border>
+                                    <StackPanel VerticalAlignment="Center">
+                                        <TextBlock Text="{Binding Title}" TextTrimming="CharacterEllipsis"/>
+                                        <TextBlock Text="{Binding Subtitle}" Foreground="{StaticResource Fg3}" FontSize="{l:F 12}" TextTrimming="CharacterEllipsis"
+                                                   IsVisible="{Binding Subtitle, Converter={StaticResource VisibleIf}}" Margin="0,1,0,0"/>
+                                    </StackPanel>
+                                </DockPanel>
+                            </DataTemplate>
+                        </ListBox.ItemTemplate>
+                    </ListBox>
+                </Panel>
+            </DockPanel>
+        </Border>
+    </Grid>
+</UserControl>

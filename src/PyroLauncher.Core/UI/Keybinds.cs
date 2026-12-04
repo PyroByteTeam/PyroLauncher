@@ -13,6 +13,13 @@ public record KeybindAction(string Id, string Group, string Title, string Descri
 public static class Keybinds
 {
     public const string Fullscreen = "fullscreen";
+    public const string Search = "search";
+
+    /// <summary>Raised after a shortcut was changed, removed or reset.</summary>
+    public static event Action? Changed;
+
+    /// <summary>Set by the window: switches fullscreen when the action is started from elsewhere (the search).</summary>
+    public static Action? ToggleFullscreen { get; set; }
 
     private static KeybindAction[]? _actions;
 
@@ -21,6 +28,7 @@ public static class Keybinds
     /// <summary>Built on first use and again after a language change, so titles are in the UI language.</summary>
     public static KeybindAction[] Actions => _actions ??=
     [
+        new(Search, "general", L.T("Search"), L.T("Find pages, instances, server packs, settings and actions."), "Ctrl+T"),
         new(Fullscreen, "general", L.T("Fullscreen"), L.T("Switch the launcher window between maximized and its normal size."), "F11"),
         new("newinstance", "general", L.T("New instance"), L.T("Open the window for creating an instance."), "Ctrl+N"),
         new("launch", "general", L.T("Play"), L.T("Launch the instance whose page is open."), "Ctrl+Enter"),
@@ -55,18 +63,21 @@ public static class Keybinds
         if (gesture == DefaultOf(a)) Overrides.Remove(id);
         else Overrides[id] = gesture;
         SettingsService.Save();
+        Changed?.Invoke();
     }
 
     public static void Reset(string id)
     {
         Overrides.Remove(id);
         SettingsService.Save();
+        Changed?.Invoke();
     }
 
     public static void ResetAll()
     {
         Overrides.Clear();
         SettingsService.Save();
+        Changed?.Invoke();
     }
 
     /// <summary>The action using <paramref name="gesture"/>, or null.</summary>
@@ -135,13 +146,20 @@ public static class Keybinds
     };
 
     /// <summary>Runs the action of a launcher-wide shortcut. False when nothing happened, so the key keeps its usual meaning.
-    /// Fullscreen is handled by the window itself.</summary>
+    /// Fullscreen keys are handled by the window itself.</summary>
     public static bool Run(string id)
     {
         var main = MainViewModel.Instance;
         if (main == null || main.Onboarding != null || main.Dialog != null || !main.IsShellEnabled) return false;
+        if (id != Search) main.Search.Close();
         switch (id)
         {
+            case Search:
+                main.Search.Toggle();
+                return true;
+            case Fullscreen when ToggleFullscreen != null:
+                ToggleFullscreen();
+                return true;
             case "home":
                 main.GoHomeCommand.Execute(null);
                 return true;

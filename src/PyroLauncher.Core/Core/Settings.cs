@@ -121,6 +121,9 @@ public class LauncherSettings
 
     /// <summary>Settings → Keybinds: shortcuts changed from their defaults, by action id (see Keybinds). Empty means no shortcut.</summary>
     public Dictionary<string, string> Keybinds { get; set; } = [];
+
+    /// <summary>Global search: ids of the entries opened last, newest first.</summary>
+    public List<string> SearchRecent { get; set; } = [];
 }
 
 public class SoundSettings
