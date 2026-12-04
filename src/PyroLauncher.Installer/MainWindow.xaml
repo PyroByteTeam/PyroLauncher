@@ -81,6 +81,20 @@
                             <TextBlock x:Name="DataHint" Foreground="{StaticResource Fg3}" FontSize="12" Margin="0,6,0,0" TextWrapping="Wrap"/>
                         </StackPanel>
 
+                        <!-- Updating, or reinstalling onto kept data: an optional copy of that data first -->
+                        <StackPanel x:Name="BackupPanel" Margin="0,18,0,0">
+                            <CheckBox x:Name="BackupData" Content="{local:T 'Back up my data first'}" Click="BackupData_Click"/>
+                            <TextBlock Foreground="{StaticResource Fg3}" FontSize="12" Margin="27,4,0,0" TextWrapping="Wrap"
+                                       Text="{local:T 'Copies settings, accounts, instances and server packs to another folder before anything is changed, in case something goes wrong.'}"/>
+                            <StackPanel x:Name="BackupOptions" Margin="27,10,0,0" Visibility="Collapsed">
+                                <DockPanel>
+                                    <Button DockPanel.Dock="Right" Content="{local:T 'Browse…'}" Click="BrowseBackup_Click" Margin="8,0,0,0"/>
+                                    <TextBox x:Name="BackupBox" TextChanged="BackupBox_TextChanged"/>
+                                </DockPanel>
+                                <TextBlock x:Name="BackupWarning" Foreground="{StaticResource Warn}" FontSize="12" Margin="0,6,0,0" TextWrapping="Wrap"/>
+                            </StackPanel>
+                        </StackPanel>
+
                         <CheckBox x:Name="DesktopShortcut" Content="{local:T 'Create a desktop shortcut'}" IsChecked="True" Margin="0,18,0,0"/>
                     </StackPanel>
                     </ScrollViewer>

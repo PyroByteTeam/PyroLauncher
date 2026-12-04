@@ -1736,5 +1736,17 @@
   "Copied. Paste it into your AI assistant.": "Скопировано. Вставьте в ИИ-ассистента.",
   "Still not solved? Report it": "Всё ещё не решено? Сообщите об этом",
   "If neither the steps above nor the AI assistant helped, open a bug report on GitHub. It opens in your browser already filled in with this problem; read it, add what else you noticed, attach launcher.log from the logs folder and submit it. A GitHub account is needed.": "Если не помогли ни шаги выше, ни ИИ-ассистент, создайте отчёт об ошибке на GitHub. Он откроется в браузере уже заполненным; прочитайте его, добавьте, что ещё заметили, приложите launcher.log из папки логов и отправьте. Нужен аккаунт GitHub.",
-  "Report on GitHub": "Сообщить на GitHub"
+  "Report on GitHub": "Сообщить на GitHub",
+  "Back up my data first": "Сначала сделать резервную копию данных",
+  "Copies settings, accounts, instances and server packs to another folder before updating, in case something goes wrong.": "Копирует настройки, аккаунты, сборки и серверные сборки в другую папку перед обновлением — на случай, если что-то пойдёт не так.",
+  "Choose where to keep the backup": "Выберите, где хранить резервную копию",
+  "Measuring your data…": "Подсчёт размера данных…",
+  "All of your settings, accounts, instances and server packs will be copied: this takes about {0} more on {1}. Downloaded game files, Java and caches are not copied, they are downloaded again when needed.\nThe backup is never deleted automatically. Delete it yourself once you no longer need it.": "Все ваши настройки, аккаунты, сборки и серверные сборки будут скопированы: это займёт примерно {0} дополнительно на диске {1}. Скачанные файлы игры, Java и кэш не копируются — при необходимости они скачаются заново.\nРезервная копия не удаляется автоматически. Удалите её сами, когда она станет не нужна.",
+  "That backup folder isn't valid.": "Неверная папка для резервной копии.",
+  "The backup folder can't be inside the folders that are backed up, or contain them.": "Папка резервной копии не может находиться внутри копируемых папок или содержать их.",
+  "Not enough free space for the backup: it needs {0}, but only {1} is free.": "Недостаточно места для резервной копии: нужно {0}, а свободно только {1}.",
+  "PyroLauncher backup made on {0}.\n\nTo restore it, close PyroLauncher and copy back:\n  the contents of \"settings\" to {1}\n  \"instances\" and \"servers\" to {2}\n\nThis backup is never deleted automatically. Delete this folder yourself once you no longer need it.\n": "Резервная копия PyroLauncher от {0}.\n\nЧтобы восстановить её, закройте PyroLauncher и скопируйте обратно:\n  содержимое «settings» в {1}\n  «instances» и «servers» в {2}\n\nЭта копия не удаляется автоматически. Удалите эту папку сами, когда она станет не нужна.\n",
+  "The backup failed, so nothing was changed: {0}": "Не удалось сделать резервную копию, поэтому ничего не изменено: {0}",
+  "Backing up your data before updating…": "Резервное копирование данных перед обновлением…",
+  "Your data was backed up to {0}. It is not deleted automatically: delete it yourself once you no longer need it.": "Данные сохранены в {0}. Копия не удаляется автоматически: удалите её сами, когда она станет не нужна."
 }

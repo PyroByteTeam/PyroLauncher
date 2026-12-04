@@ -44,6 +44,22 @@
                 </ItemsControl>
             </ScrollViewer>
 
+            <!-- Optional backup of the data before updating; its warning only shows once it is turned on -->
+            <StackPanel Margin="0,16,0,0" IsVisible="{Binding CanBackup}">
+                <CheckBox Content="{l:T 'Back up my data first'}" IsChecked="{Binding Backup}"/>
+                <TextBlock Classes="faint" TextWrapping="Wrap" Margin="0,2,0,0"
+                           Text="{l:T 'Copies settings, accounts, instances and server packs to another folder before updating, in case something goes wrong.'}"/>
+                <StackPanel Margin="0,10,0,0" IsVisible="{Binding Backup}">
+                    <DockPanel>
+                        <Button DockPanel.Dock="Right" Content="{l:T 'Browse…'}" Command="{Binding BrowseBackupCommand}" Margin="8,0,0,0"/>
+                        <TextBox Text="{Binding BackupFolder}" ToolTip.Tip="{Binding BackupFolder}"/>
+                    </DockPanel>
+                    <TextBlock Text="{Binding BackupWarning}" Foreground="{StaticResource LogWarn}" TextWrapping="Wrap" Margin="0,6,0,0"/>
+                    <TextBlock Text="{Binding BackupError}" Foreground="{StaticResource LogError}" TextWrapping="Wrap" Margin="0,6,0,0"
+                               IsVisible="{Binding BackupError, Converter={x:Static StringConverters.IsNotNullOrEmpty}}"/>
+                </StackPanel>
+            </StackPanel>
+
             <StackPanel Orientation="Horizontal" HorizontalAlignment="Right" Margin="0,20,0,0" Spacing="10">
                 <Button Content="{l:T 'Cancel'}" Command="{Binding CancelCommand}" IsCancel="True"/>
                 <Button Content="{Binding SecondaryText}" Command="{Binding SecondaryCommand}" IsVisible="{Binding HasSecondary}"/>

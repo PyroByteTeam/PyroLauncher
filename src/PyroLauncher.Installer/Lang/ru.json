@@ -20,7 +20,6 @@
   "Uninstall PyroLauncher": "Удаление PyroLauncher",
   "Uninstall…": "Удалить…",
   "Worlds, mods, resource packs, shader packs, screenshots and play time of every instance and server pack.": "Миры, моды, ресурспаки, шейдеры, скриншоты и время игры каждой сборки и серверной сборки.",
-
   "A file with that name already exists.": "Файл с таким именем уже существует.",
   "A newer version is installed": "Установлена более новая версия",
   "All set": "Всё готово",
@@ -102,5 +101,17 @@
   "Measuring…": "Подсчёт…",
   "{0} files ({1}) will be permanently deleted. This can't be undone. Open a folder to see what is in it; everything not listed here is kept.": "Будет безвозвратно удалено файлов: {0} ({1}). Это действие нельзя отменить. Раскройте папку, чтобы увидеть её содержимое; всё, чего нет в списке, останется.",
   "The record of where your kept data is goes with the settings. To use it again, tick \"Connect to data from an earlier install\" and choose:\n{0}": "Вместе с настройками удаляется запись о том, где лежат сохраняемые данные. Чтобы снова использовать их, отметьте «Подключить данные прошлой установки» и выберите:\n{0}",
-  "{0}  (the folder itself is removed too)": "{0}  (сама папка тоже будет удалена)"
+  "{0}  (the folder itself is removed too)": "{0}  (сама папка тоже будет удалена)",
+  "Back up my data first": "Сначала сделать резервную копию данных",
+  "Copies settings, accounts, instances and server packs to another folder before anything is changed, in case something goes wrong.": "Копирует настройки, аккаунты, сборки и серверные сборки в другую папку до любых изменений — на случай, если что-то пойдёт не так.",
+  "Choose where to keep the backup": "Выберите, где хранить резервную копию",
+  "Measuring your data…": "Подсчёт размера данных…",
+  "All of your settings, accounts, instances and server packs will be copied: this takes about {0} more on {1}. Downloaded game files, Java and caches are not copied, they are downloaded again when needed.\nThe backup is never deleted automatically. Delete it yourself once you no longer need it.": "Все ваши настройки, аккаунты, сборки и серверные сборки будут скопированы: это займёт примерно {0} дополнительно на диске {1}. Скачанные файлы игры, Java и кэш не копируются — при необходимости они скачаются заново.\nРезервная копия не удаляется автоматически. Удалите её сами, когда она станет не нужна.",
+  "That backup folder isn't valid.": "Неверная папка для резервной копии.",
+  "The backup folder can't be inside the folders that are backed up, or contain them.": "Папка резервной копии не может находиться внутри копируемых папок или содержать их.",
+  "Not enough free space for the backup: it needs {0}, but only {1} is free.": "Недостаточно места для резервной копии: нужно {0}, а свободно только {1}.",
+  "PyroLauncher backup made on {0}.\r\n\r\nTo restore it, close PyroLauncher and copy back:\r\n  the contents of \"settings\" to {1}\r\n  \"instances\" and \"servers\" to {2}\r\n\r\nThis backup is never deleted automatically. Delete this folder yourself once you no longer need it.\r\n": "Резервная копия PyroLauncher от {0}.\r\n\r\nЧтобы восстановить её, закройте PyroLauncher и скопируйте обратно:\r\n  содержимое «settings» в {1}\r\n  «instances» и «servers» в {2}\r\n\r\nЭта копия не удаляется автоматически. Удалите эту папку сами, когда она станет не нужна.\r\n",
+  "The backup failed, so nothing was changed: {0}": "Не удалось сделать резервную копию, поэтому ничего не изменено: {0}",
+  "Backing up {0}": "Резервное копирование: {0}",
+  "A backup of your data is in {0}. It is not deleted automatically: delete it yourself once you no longer need it.": "Резервная копия ваших данных находится в {0}. Она не удаляется автоматически: удалите её сами, когда она станет не нужна."
 }
