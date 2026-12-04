@@ -41,6 +41,8 @@ public partial class MainViewModel : ObservableObject
     [ObservableProperty] private string _nav = "home";
     /// <summary>First-run welcome screens, shown over the whole window until finished.</summary>
     [ObservableProperty] private OnboardingViewModel? _onboarding;
+    /// <summary>Start-up data check, shown over everything (the welcome screens too) until it's finished.</summary>
+    [ObservableProperty] private StartupCheckViewModel? _startupCheck;
     [ObservableProperty] private Account? _account;
     public string AccountLabel => Account?.Username ?? L.T("No account");
     partial void OnAccountChanged(Account? value) => OnPropertyChanged(nameof(AccountLabel));
@@ -55,6 +57,13 @@ public partial class MainViewModel : ObservableObject
         _currentPage = Home;
         Account = AccountManager.Selected;
         if (SettingsService.Current.OnboardingPending) _onboarding = new OnboardingViewModel();
+        if (DataIntegrity.Reason() is { } reason)
+        {
+            DataIntegrity.CheckPending = true;
+            _startupCheck = new StartupCheckViewModel(reason);
+            _startupCheck.Finished += () => StartupCheck = null;
+        }
+        else DataIntegrity.SaveSnapshot();
         AccountManager.SelectionChanged += () => Account = AccountManager.Selected;
         Updater.AvailableChanged += () => Ui.Post(() =>
         {

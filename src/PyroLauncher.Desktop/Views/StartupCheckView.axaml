@@ -1,0 +1,255 @@
+<UserControl xmlns="https://github.com/avaloniaui"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:l="clr-namespace:PyroLauncher.Desktop"
+             xmlns:i="clr-namespace:PyroLauncher.Desktop"
+             xmlns:c="clr-namespace:PyroLauncher.Desktop.Controls"
+             x:Class="PyroLauncher.Desktop.Views.StartupCheckView"
+             Background="{StaticResource Bg0}">
+    <UserControl.Styles>
+        <!-- Rows fade and slide in as their check starts -->
+        <Style Selector="Border.checkRow">
+            <Setter Property="Padding" Value="16,12"/>
+            <Setter Property="CornerRadius" Value="10"/>
+            <Setter Property="Background" Value="Transparent"/>
+            <Setter Property="RenderTransform" Value="translateX(0px)"/>
+            <Setter Property="Transitions">
+                <Transitions>
+                    <DoubleTransition Property="Opacity" Duration="0:0:0.25"/>
+                    <TransformOperationsTransition Property="RenderTransform" Duration="0:0:0.3" Easing="CubicEaseOut"/>
+                    <BrushTransition Property="Background" Duration="0:0:0.25"/>
+                </Transitions>
+            </Setter>
+        </Style>
+        <Style Selector="Border.checkRow.pending">
+            <Setter Property="Opacity" Value="0.4"/>
+            <Setter Property="RenderTransform" Value="translateX(8px)"/>
+        </Style>
+        <Style Selector="Border.checkRow.running">
+            <Setter Property="Background" Value="{StaticResource Bg3}"/>
+        </Style>
+        <Style Selector="TextBlock.problem">
+            <Setter Property="Foreground" Value="{StaticResource LogWarn}"/>
+            <Setter Property="FontSize" Value="{l:F 12.5}"/>
+            <Setter Property="TextWrapping" Value="Wrap"/>
+        </Style>
+        <Style Selector="TextBlock.problem.error">
+            <Setter Property="Foreground" Value="{StaticResource LogError}"/>
+        </Style>
+        <!-- "How to fix ›" under a problem -->
+        <Style Selector="Button.link">
+            <Setter Property="Background" Value="Transparent"/>
+            <Setter Property="BorderThickness" Value="0"/>
+            <Setter Property="Padding" Value="0"/>
+            <Setter Property="MinHeight" Value="0"/>
+            <Setter Property="FontSize" Value="{l:F 12.5}"/>
+            <Setter Property="FontWeight" Value="SemiBold"/>
+            <Setter Property="Foreground" Value="{StaticResource Fg}"/>
+            <Setter Property="Cursor" Value="Hand"/>
+        </Style>
+        <Style Selector="Button.link:pointerover /template/ ContentPresenter#PART_ContentPresenter">
+            <Setter Property="Background" Value="Transparent"/>
+            <Setter Property="Foreground" Value="{StaticResource Fg2}"/>
+        </Style>
+        <Style Selector="Grid.footer">
+            <Setter Property="Opacity" Value="0"/>
+            <Setter Property="IsHitTestVisible" Value="False"/>
+            <Setter Property="Transitions">
+                <Transitions><DoubleTransition Property="Opacity" Duration="0:0:0.25"/></Transitions>
+            </Setter>
+        </Style>
+        <Style Selector="Grid.footer.shown">
+            <Setter Property="Opacity" Value="1"/>
+            <Setter Property="IsHitTestVisible" Value="True"/>
+        </Style>
+        <Style Selector="StackPanel.summary">
+            <Setter Property="Transitions">
+                <Transitions>
+                    <DoubleTransition Property="Opacity" Duration="0:0:0.3"/>
+                </Transitions>
+            </Setter>
+        </Style>
+    </UserControl.Styles>
+
+    <Panel>
+        <!-- Drag strip over the top edge (the window's caption buttons sit on the right). It doesn't take part in the layout,
+             so the content below is centred in the whole window. -->
+        <Border Height="44" VerticalAlignment="Top" Background="Transparent" PointerPressed="Drag_PointerPressed"/>
+
+        <!-- Results: sized to its content and centred; the list scrolls only when the window is too short for it.
+             The same margin above and below keeps it clear of the caption buttons and visually centred. -->
+        <Grid RowDefinitions="Auto,Auto,*,Auto" MaxWidth="{l:F 620}"
+              HorizontalAlignment="Stretch" VerticalAlignment="Center" Margin="24,48" IsVisible="{Binding !IsHelpOpen}">
+            <!-- Header: the logo while checking, the overall result when done -->
+            <StackPanel HorizontalAlignment="Center">
+                <Panel Width="{l:F 60}" Height="{l:F 60}" HorizontalAlignment="Center">
+                    <Border CornerRadius="16" ClipToBounds="True" IsVisible="{Binding !IsDone}">
+                        <Image Source="avares://PyroLauncher/Assets/logo.png" Stretch="UniformToFill" RenderOptions.BitmapInterpolationMode="HighQuality"/>
+                    </Border>
+                    <c:CheckGlyph State="{Binding Overall}" IsVisible="{Binding IsDone}"/>
+                </Panel>
+                <TextBlock Classes="h1" Text="{Binding Title}" HorizontalAlignment="Center" Margin="0,16,0,6"/>
+                <TextBlock Classes="muted" Text="{Binding Subtitle}" HorizontalAlignment="Center" TextAlignment="Center" TextWrapping="Wrap" MaxWidth="{l:F 500}"/>
+            </StackPanel>
+
+            <ProgressBar Grid.Row="1" Maximum="1" Value="{Binding Progress}" Margin="0,18,0,12" Height="4" MinHeight="4">
+                <ProgressBar.Transitions>
+                    <Transitions><DoubleTransition Property="Value" Duration="0:0:0.35" Easing="CubicEaseOut"/></Transitions>
+                </ProgressBar.Transitions>
+            </ProgressBar>
+
+            <Border Grid.Row="2" Classes="card" Padding="6">
+                <ScrollViewer>
+                    <ItemsControl ItemsSource="{Binding Items}">
+                        <ItemsControl.ItemTemplate>
+                            <DataTemplate>
+                                <Border Classes="checkRow" DataContextChanged="Row_DataContextChanged"
+                                        Classes.pending="{Binding State, Converter={StaticResource Eq}, ConverterParameter=Pending}"
+                                        Classes.running="{Binding State, Converter={StaticResource Eq}, ConverterParameter=Running}">
+                                    <DockPanel>
+                                        <c:CheckGlyph DockPanel.Dock="Left" State="{Binding State}" Width="{l:F 22}" Height="{l:F 22}" VerticalAlignment="Top" Margin="0,1,14,0"/>
+                                        <StackPanel>
+                                            <TextBlock Text="{Binding Title}" FontWeight="SemiBold"/>
+                                            <!-- Always laid out (an empty line while pending), so rows don't grow as results come in -->
+                                            <TextBlock Classes="faint" Text="{Binding Detail}" TextWrapping="Wrap" Margin="0,2,0,0" MinHeight="{l:F 17}"/>
+                                            <ItemsControl ItemsSource="{Binding Problems}" IsVisible="{Binding HasProblems}" Margin="0,6,0,0">
+                                                <ItemsControl.ItemTemplate>
+                                                    <DataTemplate>
+                                                        <DockPanel Margin="0,2">
+                                                            <TextBlock DockPanel.Dock="Left" Classes="problem" Classes.error="{Binding IsError}" Text="•" Margin="0,0,8,0"/>
+                                                            <StackPanel>
+                                                                <TextBlock Classes="problem" Classes.error="{Binding IsError}" Text="{Binding Text}"/>
+                                                                <Button Classes="link" Content="{l:T 'How to fix ›'}" Margin="0,3,0,0"
+                                                                        Command="{Binding $parent[UserControl].DataContext.ShowHelpCommand}" CommandParameter="{Binding}"/>
+                                                            </StackPanel>
+                                                        </DockPanel>
+                                                    </DataTemplate>
+                                                </ItemsControl.ItemTemplate>
+                                            </ItemsControl>
+                                        </StackPanel>
+                                    </DockPanel>
+                                </Border>
+                            </DataTemplate>
+                        </ItemsControl.ItemTemplate>
+                    </ItemsControl>
+                </ScrollViewer>
+            </Border>
+
+            <!-- Shown when something needs a look; with everything in place the launcher continues on its own. It takes no
+                 space while checking, so the block stays centred; it fades in together with the result in the header. -->
+            <Grid Grid.Row="3" Classes="footer" Classes.shown="{Binding ShowContinue}" IsVisible="{Binding ShowContinue}"
+                  ColumnDefinitions="Auto,Auto,*,Auto,Auto" Margin="0,18,0,0">
+                <Button Classes="ghost" Content="{l:T 'Open data folder'}" Command="{Binding OpenDataFolderCommand}"/>
+                <Button Grid.Column="1" Classes="ghost" Content="{l:T 'Check again'}" Command="{Binding CheckAgainCommand}" Margin="8,0,0,0"/>
+                <Button Grid.Column="3" Content="{l:T 'How to fix'}" Command="{Binding ShowFirstHelpCommand}" Padding="20,8" Margin="0,0,8,0"/>
+                <Button Grid.Column="4" Classes="primary" Content="{l:T 'Continue'}" Command="{Binding ContinueCommand}" Padding="28,8" IsDefault="True"/>
+            </Grid>
+        </Grid>
+
+        <!-- How to fix one problem: what it means and what to try, then an AI prompt, then a GitHub report -->
+        <Grid RowDefinitions="Auto,*" MaxWidth="{l:F 680}"
+              HorizontalAlignment="Stretch" VerticalAlignment="Center" Margin="24,48"
+              DataContext="{Binding Help}" IsVisible="{Binding $parent[UserControl].DataContext.IsHelpOpen}">
+            <Button Classes="ghost" HorizontalAlignment="Left" Padding="10,6" Command="{Binding BackCommand}" IsCancel="True" Margin="-10,0,0,10">
+                <StackPanel Orientation="Horizontal" Spacing="8">
+                    <TextBlock Classes="icon" Text="{i:I E72B}" FontSize="{l:F 13}" VerticalAlignment="Center"/>
+                    <TextBlock Text="{l:T 'Back to results'}" VerticalAlignment="Center"/>
+                </StackPanel>
+            </Button>
+
+            <ScrollViewer Grid.Row="1" x:Name="HelpScroll">
+                <StackPanel Margin="0,0,14,0">
+                    <DockPanel>
+                        <c:CheckGlyph DockPanel.Dock="Left" State="{Binding State}" Width="{l:F 40}" Height="{l:F 40}" VerticalAlignment="Top" Margin="0,2,16,0"/>
+                        <StackPanel>
+                            <TextBlock Classes="overline" Text="{Binding Check}"/>
+                            <TextBlock Classes="h1" Text="{Binding Guide.Title}" TextWrapping="Wrap" Margin="0,4,0,0"/>
+                        </StackPanel>
+                    </DockPanel>
+
+                    <Border Classes="card" Padding="14,12" Margin="0,18,0,0">
+                        <TextBlock Classes="problem" Classes.error="{Binding Problem.IsError}" Text="{Binding Problem.Text}"/>
+                    </Border>
+                    <TextBlock Text="{Binding Guide.Summary}" Foreground="{StaticResource Fg2}" TextWrapping="Wrap" LineHeight="21" Margin="0,14,0,0"/>
+
+                    <!-- 1. What to try -->
+                    <TextBlock Classes="h3" Text="{l:T 'What to try'}" Margin="0,24,0,10"/>
+                    <ItemsControl ItemsSource="{Binding Steps}">
+                        <ItemsControl.ItemTemplate>
+                            <DataTemplate>
+                                <DockPanel Margin="0,0,0,10">
+                                    <Border DockPanel.Dock="Left" Width="{l:F 24}" Height="{l:F 24}" CornerRadius="12" Background="{StaticResource Bg3}"
+                                            BorderBrush="{StaticResource Line2}" BorderThickness="1" VerticalAlignment="Top" Margin="0,0,12,0">
+                                        <TextBlock Text="{Binding Number}" FontSize="{l:F 12}" FontWeight="SemiBold" HorizontalAlignment="Center" VerticalAlignment="Center"/>
+                                    </Border>
+                                    <TextBlock Text="{Binding Text}" TextWrapping="Wrap" LineHeight="21" VerticalAlignment="Center"/>
+                                </DockPanel>
+                            </DataTemplate>
+                        </ItemsControl.ItemTemplate>
+                    </ItemsControl>
+                    <ItemsControl ItemsSource="{Binding Actions}" IsVisible="{Binding HasActions}" Margin="36,2,0,0">
+                        <ItemsControl.ItemsPanel>
+                            <ItemsPanelTemplate><WrapPanel/></ItemsPanelTemplate>
+                        </ItemsControl.ItemsPanel>
+                        <ItemsControl.ItemTemplate>
+                            <DataTemplate>
+                                <Button Command="{Binding RunCommand}" Margin="0,0,8,8" Padding="12,7">
+                                    <StackPanel Orientation="Horizontal" Spacing="8">
+                                        <TextBlock Classes="icon" Text="{Binding Glyph, Converter={StaticResource Icon}}" FontSize="{l:F 13}" VerticalAlignment="Center"/>
+                                        <TextBlock Text="{Binding Label}" VerticalAlignment="Center"/>
+                                    </StackPanel>
+                                </Button>
+                            </DataTemplate>
+                        </ItemsControl.ItemTemplate>
+                    </ItemsControl>
+
+                    <Button Content="{l:T 'I tried this, still not fixed'}" Command="{Binding NotFixedCommand}" IsVisible="{Binding !ShowAi}"
+                            HorizontalAlignment="Left" Margin="0,14,0,0" Padding="16,8"/>
+
+                    <!-- 2. Ask an AI assistant -->
+                    <Border Classes="card helpStage" Padding="18,16" Margin="0,22,0,0" IsVisible="{Binding ShowAi}">
+                        <StackPanel>
+                            <StackPanel Orientation="Horizontal" Spacing="10">
+                                <TextBlock Classes="icon" Text="{i:I E946}" FontSize="{l:F 16}" VerticalAlignment="Center" Foreground="{StaticResource Accent}"/>
+                                <TextBlock Classes="h3" Text="{l:T 'Ask an AI assistant'}" VerticalAlignment="Center"/>
+                            </StackPanel>
+                            <TextBlock Classes="muted" TextWrapping="Wrap" Margin="0,8,0,12"
+                                       Text="{l:T 'Copy this question and paste it into the AI assistant you use (ChatGPT, Claude, Gemini, Copilot…). It describes the problem and what you already tried; the folder with your user name is shortened to ~. Nothing is sent until you paste it yourself.'}"/>
+                            <TextBox Text="{Binding AiPrompt, Mode=OneWay}" IsReadOnly="True" TextWrapping="Wrap" AcceptsReturn="True"
+                                     MaxHeight="{l:F 190}" FontSize="{l:F 12.5}" FontFamily="{StaticResource MonoFont}"/>
+                            <StackPanel Orientation="Horizontal" Spacing="12" Margin="0,12,0,0">
+                                <Button Classes="primary" Command="{Binding CopyPromptCommand}" Padding="16,8">
+                                    <StackPanel Orientation="Horizontal" Spacing="8">
+                                        <TextBlock Classes="icon" Text="{i:I E8C8}" FontSize="{l:F 13}" VerticalAlignment="Center"/>
+                                        <TextBlock Text="{l:T 'Copy question'}" VerticalAlignment="Center"/>
+                                    </StackPanel>
+                                </Button>
+                                <TextBlock Classes="faint" Text="{l:T 'Copied. Paste it into your AI assistant.'}" VerticalAlignment="Center" IsVisible="{Binding Copied}"/>
+                            </StackPanel>
+                        </StackPanel>
+                    </Border>
+
+                    <!-- 3. Report it, once the AI couldn't help either -->
+                    <Border Classes="card helpStage" Padding="18,16" Margin="0,14,0,0" IsVisible="{Binding ShowReport}">
+                        <StackPanel>
+                            <StackPanel Orientation="Horizontal" Spacing="10">
+                                <TextBlock Classes="icon" Text="{i:I E7BA}" FontSize="{l:F 16}" VerticalAlignment="Center" Foreground="{StaticResource LogWarn}"/>
+                                <TextBlock Classes="h3" Text="{l:T 'Still not solved? Report it'}" VerticalAlignment="Center"/>
+                            </StackPanel>
+                            <TextBlock Classes="muted" TextWrapping="Wrap" Margin="0,8,0,12"
+                                       Text="{l:T 'If neither the steps above nor the AI assistant helped, open a bug report on GitHub. It opens in your browser already filled in with this problem; read it, add what else you noticed, attach launcher.log from the logs folder and submit it. A GitHub account is needed.'}"/>
+                            <StackPanel Orientation="Horizontal" Spacing="8">
+                                <Button Command="{Binding ReportCommand}" Padding="16,8">
+                                    <StackPanel Orientation="Horizontal" Spacing="8">
+                                        <TextBlock Classes="icon" Text="{i:I E8A7}" FontSize="{l:F 13}" VerticalAlignment="Center"/>
+                                        <TextBlock Text="{l:T 'Report on GitHub'}" VerticalAlignment="Center"/>
+                                    </StackPanel>
+                                </Button>
+                                <Button Classes="ghost" Content="{l:T 'Open logs'}" Command="{Binding OpenLogsCommand}" Padding="12,8"/>
+                            </StackPanel>
+                        </StackPanel>
+                    </Border>
+                </StackPanel>
+            </ScrollViewer>
+        </Grid>
+    </Panel>
+</UserControl>

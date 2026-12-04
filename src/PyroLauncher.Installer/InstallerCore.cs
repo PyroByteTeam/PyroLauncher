@@ -180,6 +180,7 @@ public static class InstallerCore
             var size = entries.Sum(e => e.Length) + new FileInfo(setupCopy).Length;
             key.SetValue("EstimatedSize", (int)(size / 1024), RegistryValueKind.DWord);
             key.SetValue("NoRepair", 1, RegistryValueKind.DWord);
+            Storage.RequestStartupCheck();
             progress.Report((Loc.T("Done"), 1));
         });
     }
@@ -221,6 +222,8 @@ public static class InstallerCore
         var entries = new List<string> { StartMenuShortcut, DesktopShortcut };
         if (info != null) entries.AddRange(ProgramEntries(info.Path, folders));
         foreach (var cat in DataCategories.Where(c => removeData.Contains(c.Key))) entries.AddRange(cat.Paths());
+        // The launcher's record of its data: removed data mustn't be reported as lost after a reinstall.
+        if (removeData.Count > 0) entries.Add(Path.Combine(launcherDir, "integrity.json"));
         if (all)
         {
             // Everything selected: the launcher's subfolders in every storage folder, and the whole default folder.
