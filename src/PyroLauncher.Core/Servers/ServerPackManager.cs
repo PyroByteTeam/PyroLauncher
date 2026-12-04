@@ -75,6 +75,10 @@ public static class ServerPackManager
     public static void Delete(ServerPack pack)
     {
         pack.Kill();
+        // The server's working directory is inside the pack, so it stays locked until the process is gone.
+        var deadline = DateTime.Now.AddSeconds(10);
+        while (pack.IsProcessAlive && DateTime.Now < deadline) Thread.Sleep(100);
+        ContentStore.Release(pack.Instance.Dir);
         Directory.Delete(pack.Dir, true);
         Packs.Remove(pack);
         NotifyChanged();

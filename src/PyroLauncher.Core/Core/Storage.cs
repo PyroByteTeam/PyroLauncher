@@ -42,6 +42,9 @@ public static class StorageLocations
     private static StorageConfig? _config;
     private static StorageConfig Config => _config ??= LoadConfig();
 
+    /// <summary>Reads storage.json again and re-checks which folders are reachable (call <see cref="AppPaths.Ensure"/> after it).</summary>
+    public static void Reload() => _config = null;
+
     private static StorageConfig LoadConfig()
     {
         var cfg = JsonUtil.Load<StorageConfig>(ConfigFile) ?? new StorageConfig();

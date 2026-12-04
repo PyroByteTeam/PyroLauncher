@@ -12,6 +12,7 @@
         <SolidColorBrush x:Key="Fg" Color="#FFF4F4F4"/>
         <SolidColorBrush x:Key="Fg2" Color="#FFA6A6A6"/>
         <SolidColorBrush x:Key="Fg3" Color="#FF6E6E6E"/>
+        <SolidColorBrush x:Key="Warn" Color="#FFE8C468"/>
         <FontFamily x:Key="IconFont">Segoe Fluent Icons, Segoe MDL2 Assets</FontFamily>
 
         <Style TargetType="Button">

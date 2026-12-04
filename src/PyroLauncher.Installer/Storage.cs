@@ -21,7 +21,7 @@ public static class Storage
 
     /// <summary>What the "Settings and accounts" part of the launcher folder consists of.</summary>
     public static readonly string[] SettingsFiles =
-        ["settings.json", "settings.json.tmp", "accounts.dat", "accounts.key", "skins", "themes", "sounds"];
+        ["settings.json", "settings.json.tmp", "accounts.dat", "accounts.key", "skins", "themes", "sounds", "integrity.json"];
 
     /// <summary>Everything the launcher itself puts in its folder, apart from the storage subfolders.</summary>
     public static string[] LauncherFiles => [.. SettingsFiles, "storage.json", "storage.json.tmp", "logs", "tools"];
@@ -44,6 +44,13 @@ public static class Storage
     }
 
     public static void ForgetLauncherDir() => Registry.CurrentUser.DeleteSubKeyTree(LauncherKey, false);
+
+    /// <summary>Asks the launcher to run its start-up data check on its next start (PyroLauncher.Core/Core/DataIntegrity.cs clears it).</summary>
+    public static void RequestStartupCheck()
+    {
+        using var key = Registry.CurrentUser.CreateSubKey(LauncherKey);
+        key.SetValue("PendingCheck", 1, RegistryValueKind.DWord);
+    }
 
     /// <summary>
     /// Copies settings, accounts, themes and the like to a new launcher folder. What is already there wins and is not

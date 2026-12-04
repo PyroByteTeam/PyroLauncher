@@ -41,6 +41,8 @@ public partial class MainViewModel : ObservableObject
     [ObservableProperty] private string _nav = "home";
     /// <summary>First-run welcome screens, shown over the whole window until finished.</summary>
     [ObservableProperty] private OnboardingViewModel? _onboarding;
+    /// <summary>Start-up data check, shown over everything (the welcome screens too) until it's finished.</summary>
+    [ObservableProperty] private StartupCheckViewModel? _startupCheck;
     [ObservableProperty] private Account? _account;
     public string AccountLabel => Account?.Username ?? L.T("No account");
     partial void OnAccountChanged(Account? value) => OnPropertyChanged(nameof(AccountLabel));
@@ -55,6 +57,13 @@ public partial class MainViewModel : ObservableObject
         _currentPage = Home;
         Account = AccountManager.Selected;
         if (SettingsService.Current.OnboardingPending) _onboarding = new OnboardingViewModel();
+        if (DataIntegrity.Reason() is { } reason)
+        {
+            DataIntegrity.CheckPending = true;
+            _startupCheck = new StartupCheckViewModel(reason);
+            _startupCheck.Finished += () => StartupCheck = null;
+        }
+        else DataIntegrity.SaveSnapshot();
         AccountManager.SelectionChanged += () => Account = AccountManager.Selected;
         Updater.AvailableChanged += () => Ui.Post(() =>
         {
@@ -108,7 +117,7 @@ public partial class MainViewModel : ObservableObject
         var dialog = Updater.AutoUpdateUrl(info) != null
             ? new UpdateDialogViewModel(info.Version, L.F("Update to {0}", version),
                 L.F("PyroLauncher {0} is available (you have {1}). The launcher can download it, close, replace itself and start again. If you installed it in an unusual way, download the update yourself instead.",
-                    version, Updater.Current.ToString(3)), auto, manual)
+                    version, Updater.Current.ToString(3)), auto, manual, canBackup: true)
             : new UpdateDialogViewModel(info.Version, L.F("Update to {0}", version),
                 L.F("PyroLauncher {0} is available (you have {1}). This copy was installed by your package manager or in a way the launcher can't update itself, so download the new version from the releases page.",
                     version, Updater.Current.ToString(3)), L.T("Open releases page"), null);
@@ -123,6 +132,13 @@ public partial class MainViewModel : ObservableObject
         UpdateProgress = 0;
         try
         {
+            if (dialog.BackupRoot is { } backupRoot)
+            {
+                Dialogs.Toast(L.T("Backing up your data before updating…"));
+                var folder = await DataBackup.CreateAsync(backupRoot, new Progress<double>(p => UpdateProgress = p));
+                Dialogs.Toast(L.F("Your data was backed up to {0}. It is not deleted automatically: delete it yourself once you no longer need it.", folder));
+                UpdateProgress = 0;
+            }
             await Updater.PrepareAsync(info, new Progress<double>(p => UpdateProgress = p));
             Ui.Platform.MainWindow(WindowAction.Quit);
         }

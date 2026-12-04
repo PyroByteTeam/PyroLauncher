@@ -142,6 +142,9 @@
         <!-- First-run welcome screens cover the whole window -->
         <ContentControl Grid.ColumnSpan="2" Content="{Binding Onboarding}" IsVisible="{Binding Onboarding, Converter={StaticResource VisibleIf}}" Focusable="False"/>
 
+        <!-- Start-up data check (first launch, after an update or reinstall), before everything else -->
+        <ContentControl Grid.ColumnSpan="2" Content="{Binding StartupCheck}" IsVisible="{Binding StartupCheck, Converter={StaticResource VisibleIf}}" Focusable="False"/>
+
         <ItemsControl Grid.ColumnSpan="2" ItemsSource="{Binding Toasts}" HorizontalAlignment="Right" VerticalAlignment="Bottom" Margin="0,0,20,20" Width="380">
             <ItemsControl.ItemTemplate>
                 <DataTemplate>

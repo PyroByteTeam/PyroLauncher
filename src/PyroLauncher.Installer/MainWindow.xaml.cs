@@ -78,6 +78,7 @@ public partial class MainWindow : Window
             ? Loc.T("Your existing instances and settings are kept. To move instances and game files to another folder, use Settings → Storage in the launcher.")
             : Loc.T("Instances, game files, Java and caches - the large part.");
         DescribeExisting();
+        ShowBackupWarning();
         if (!_busy && ProgressPage.Visibility != Visibility.Visible) SetupMain();
     }
 
@@ -117,6 +118,9 @@ public partial class MainWindow : Window
         var connect = _installed == null && ConnectData.IsChecked == true;
         ExistingPanel.Visibility = connect ? Visibility.Visible : Visibility.Collapsed;
         DataPanel.Visibility = connect ? Visibility.Collapsed : Visibility.Visible;
+        // A fresh start has no data to keep, so nothing to back up.
+        BackupPanel.Visibility = _installed != null || connect ? Visibility.Visible : Visibility.Collapsed;
+        BackupOptions.Visibility = BackingUp ? Visibility.Visible : Visibility.Collapsed;
         var payload = _payload?.ToString(3);
 
         if (!InstallerCore.HasPayload)
@@ -165,9 +169,88 @@ public partial class MainWindow : Window
     {
         DescribeExisting();
         SetupMain();
+        MeasureBackup();
     }
 
-    private void ExistingBox_TextChanged(object sender, TextChangedEventArgs e) => DescribeExisting();
+    private void ExistingBox_TextChanged(object sender, TextChangedEventArgs e)
+    {
+        DescribeExisting();
+        MeasureBackup();
+    }
+
+    // ---- Backup ----
+
+    private bool BackingUp => BackupData.IsChecked == true && BackupPanel.Visibility == Visibility.Visible;
+    private string _backupDefault = "";
+    private long? _backupBytes;
+    private int _measureId;
+
+    /// <summary>Where the settings and the instances to back up are now: the installed launcher's, or the kept data being connected to.</summary>
+    private (string LauncherDir, string InstancesDir)? BackupSources()
+    {
+        if (_installed != null) return (InstallerCore.UserDataDir, Storage.InstancesDir);
+        if (FullFolder(ExistingBox.Text) is not { } dir || !Storage.CanConnect(dir)) return null;
+        return (InstallerCore.UserDataDir, Storage.Connect(dir).Instances);
+    }
+
+    private void BackupData_Click(object sender, RoutedEventArgs e)
+    {
+        if (BackupData.IsChecked == true && (BackupBox.Text.Trim().Length == 0 || BackupBox.Text == _backupDefault))
+        {
+            _backupDefault = Backup.DefaultRoot(_installed?.Path ?? PathBox.Text.Trim());
+            BackupBox.Text = _backupDefault;
+        }
+        SetupMain();
+        MeasureBackup();
+    }
+
+    private void BrowseBackup_Click(object sender, RoutedEventArgs e)
+    {
+        var dlg = new OpenFolderDialog { Title = Loc.T("Choose where to keep the backup") };
+        try { if (Directory.Exists(BackupBox.Text)) dlg.InitialDirectory = BackupBox.Text; } catch { }
+        if (dlg.ShowDialog(this) == true) BackupBox.Text = dlg.FolderName;
+    }
+
+    private void BackupBox_TextChanged(object sender, TextChangedEventArgs e) => ShowBackupWarning();
+
+    /// <summary>Works out how much the backup takes, in the background, then shows the warning.</summary>
+    private async void MeasureBackup()
+    {
+        var id = ++_measureId;
+        _backupBytes = null;
+        ShowBackupWarning();
+        if (!BackingUp || BackupSources() is not { } src) return;
+        var bytes = await Task.Run(() => Backup.Measure(Backup.Items(src.LauncherDir, src.InstancesDir)));
+        if (id != _measureId) return;
+        _backupBytes = bytes;
+        ShowBackupWarning();
+    }
+
+    /// <summary>Shown only once the backup is ticked: what it copies, how much space it takes and that it stays until deleted by hand.</summary>
+    private void ShowBackupWarning()
+    {
+        if (!BackingUp) { BackupWarning.Text = ""; return; }
+        if (BackupSources() == null) { BackupWarning.Text = Loc.T("No PyroLauncher data found in that folder."); return; }
+        if (_backupBytes is not { } bytes) { BackupWarning.Text = Loc.T("Measuring your data…"); return; }
+        var root = FullFolder(BackupBox.Text);
+        var drive = root != null ? Path.GetPathRoot(root) ?? root : "?";
+        var text = Loc.F("All of your settings, accounts, instances and server packs will be copied: this takes about {0} more on {1}. Downloaded game files, Java and caches are not copied, they are downloaded again when needed.\nThe backup is never deleted automatically. Delete it yourself once you no longer need it.",
+            Storage.FormatBytes(bytes), drive);
+        if (root == null) text += "\n" + Loc.T("That backup folder isn't valid.");
+        else if (BackupSources() is { } src && Backup.Validate(root, Backup.Items(src.LauncherDir, src.InstancesDir), bytes) is { } err) text += "\n" + err;
+        BackupWarning.Text = text;
+    }
+
+    /// <summary>The backup to make, after checking the folder and the free space; null with nothing ticked. False: it can't be made.</summary>
+    private async Task<(bool Ok, InstallerCore.BackupChoice? Choice)> PrepareBackup(string launcherDir, string instancesDir)
+    {
+        if (!BackingUp) return (true, null);
+        if (FullFolder(BackupBox.Text) is not { } root) { Tell(Loc.T("That backup folder isn't valid.")); return (false, null); }
+        var items = Backup.Items(launcherDir, instancesDir);
+        var bytes = await Task.Run(() => Backup.Measure(items));
+        if (Backup.Validate(root, items, bytes) is { } err) { Tell(err); return (false, null); }
+        return (true, new InstallerCore.BackupChoice(Backup.NewFolder(root, _installed?.Version), items, launcherDir, instancesDir));
+    }
 
     private void BrowseExisting_Click(object sender, RoutedEventArgs e)
     {
@@ -323,6 +406,10 @@ public partial class MainWindow : Window
             }
         }
 
+        // Kept data being connected to, or the installed launcher's.
+        var (backupOk, backup) = await PrepareBackup(InstallerCore.UserDataDir, data?.InstancesDir ?? Storage.InstancesDir);
+        if (!backupOk) return;
+
         if (InstallerCore.IsLauncherRunning(dir) &&
             !Confirm(Loc.T("PyroLauncher is running"), Loc.T("It has to be closed to continue."), Loc.T("Close and continue"), false))
             return;
@@ -331,9 +418,10 @@ public partial class MainWindow : Window
         CloseX.IsEnabled = false;
         ProgressHeading.Text = fresh ? Loc.T("Installing…") : Loc.T("Updating…");
         ShowPage(ProgressPage);
+        var backupNote = backup == null ? "" : "\n\n" + Loc.F("A backup of your data is in {0}. It is not deleted automatically: delete it yourself once you no longer need it.", backup.Folder);
         try
         {
-            await InstallerCore.InstallAsync(dir, DesktopShortcut.IsChecked == true, MakeProgress(), data);
+            await InstallerCore.InstallAsync(dir, DesktopShortcut.IsChecked == true, MakeProgress(), data, backup);
             _launchDir = dir;
             ProgressHeading.Text = Loc.T("All set");
             ProgressText.Text = Loc.F("PyroLauncher {0} is installed in {1}.", _payload?.ToString(3), dir);
@@ -346,12 +434,14 @@ public partial class MainWindow : Window
                 if (!Storage.SamePath(data.LauncherDir, InstallerCore.DefaultUserDataDir))
                     ProgressText.Text += "\n" + Loc.F("Settings and accounts are stored in {0}.", data.LauncherDir);
             }
+            ProgressText.Text += backupNote;
             LaunchAfter.Visibility = Visibility.Visible;
         }
         catch (Exception ex)
         {
             ProgressHeading.Text = Loc.T("Setup failed");
             ProgressText.Text = ex.Message;
+            if (backup != null && Directory.Exists(backup.Folder)) ProgressText.Text += backupNote;
         }
         finally
         {

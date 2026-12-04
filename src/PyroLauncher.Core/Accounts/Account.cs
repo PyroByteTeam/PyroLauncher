@@ -59,9 +59,15 @@ public static class AccountManager
         SelectionChanged?.Invoke();
     }
 
+    /// <summary>Set when accounts.dat exists but couldn't be read; the start-up check shows it.</summary>
+    public static string? LoadError { get; private set; }
+    /// <summary>The copy of an unreadable accounts.dat made this session; loading again doesn't make another.</summary>
+    private static string? _brokenCopy;
+
     public static void Load()
     {
         Accounts.Clear();
+        LoadError = null;
         try
         {
             if (File.Exists(AppPaths.AccountsFile))
@@ -71,7 +77,19 @@ public static class AccountManager
                 foreach (var a in list) Accounts.Add(a);
             }
         }
-        catch (Exception ex) { Log.Error("Loading accounts failed", ex); }
+        catch (Exception ex)
+        {
+            Log.Error("Loading accounts failed", ex);
+            // The next save would replace the file with an empty list, so keep what was there.
+            var copy = _brokenCopy ?? $"{AppPaths.AccountsFile}.broken-{DateTime.Now:yyyyMMdd-HHmmss}";
+            if (_brokenCopy == null)
+            {
+                try { File.Copy(AppPaths.AccountsFile, copy, true); _brokenCopy = copy; } catch { copy = null; }
+            }
+            LoadError = copy != null
+                ? L.F("Accounts couldn't be read, so a copy was kept as {0}. Sign in again to add them back.", Path.GetFileName(copy))
+                : L.T("Accounts couldn't be read. Sign in again to add them back.");
+        }
 
         var sel = Accounts.FirstOrDefault(a => a.Id == SettingsService.Current.SelectedAccountId) ?? Accounts.FirstOrDefault();
         if (sel != null) sel.IsSelected = true;

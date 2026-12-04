@@ -19,6 +19,7 @@ public partial class App : Application
         Controls.AnimatedBitmap.Install();
         Controls.IdleProgress.Install();
         Sfx.Install();
+        DataIntegrity.Preflight();
         AppPaths.Ensure();
         if (OperatingSystem.IsWindows()) Task.Run(FileAssociation.EnsureRegistered);
         Log.Info($"PyroLauncher {Http.AppVersion} starting on {System.Runtime.InteropServices.RuntimeInformation.OSDescription}");
@@ -41,8 +42,12 @@ public partial class App : Application
         DownloadManager.Init();
         AccountManager.Load();
         Lan.LanService.Init();
+        DataIntegrity.RecoverConfigs();
         InstanceManager.LoadAll();
         Servers.ServerPackManager.LoadAll();
+        InstanceManager.Changed += DataIntegrity.QueueSave;
+        Servers.ServerPackManager.Changed += DataIntegrity.QueueSave;
+        AccountManager.Accounts.CollectionChanged += (_, _) => DataIntegrity.QueueSave();
 
         if (ApplicationLifetime is IClassicDesktopStyleApplicationLifetime desktop)
         {
@@ -50,6 +55,7 @@ public partial class App : Application
             desktop.MainWindow = window;
             window.Closed += (_, _) =>
             {
+                DataIntegrity.SaveSnapshot();
                 Views.ConsoleWindow.CloseAll();
                 Servers.ServerPackManager.StopAll();
                 Lan.LanService.Shutdown();
@@ -57,6 +63,7 @@ public partial class App : Application
             };
             window.Opened += (_, _) =>
             {
+                UI.ViewModels.MainViewModel.Instance.StartupCheck?.Start();
                 UI.ViewModels.MainViewModel.Instance.CheckForUpdatesOnStartup();
                 // Started by opening a modpack file in Explorer.
                 if (desktop.Args?.FirstOrDefault(IsModpackFile) is { } pack)

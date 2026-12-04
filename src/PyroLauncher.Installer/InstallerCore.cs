@@ -102,12 +102,26 @@ public static class InstallerCore
     /// or deleted, and its settings and accounts move to <see cref="LauncherDir"/> if that is a different folder.</summary>
     public record DataChoice(string LauncherDir, string InstancesDir, string GameDataDir, IReadOnlyList<string> DeleteEntries, bool Existing = false);
 
-    public static async Task InstallAsync(string dir, bool desktopShortcut, IProgress<(string msg, double pct)> progress, DataChoice? data = null)
+    /// <summary>A copy of the data made before anything is changed: <see cref="Items"/> go into <see cref="Folder"/>.
+    /// <see cref="LauncherDir"/> and <see cref="InstancesDir"/> are where they came from, for the restore note.</summary>
+    public record BackupChoice(string Folder, IReadOnlyList<Backup.Item> Items, string LauncherDir, string InstancesDir);
+
+    public static async Task InstallAsync(string dir, bool desktopShortcut, IProgress<(string msg, double pct)> progress, DataChoice? data = null,
+        BackupChoice? backup = null)
     {
         await Task.Run(() =>
         {
             progress.Report((Loc.T("Closing running launcher…"), 0.02));
             CloseRunning(dir);
+
+            if (backup != null)
+            {
+                // After closing the launcher, so its files are complete; before anything is deleted or moved.
+                var outer = progress;
+                Backup.Create(backup.Folder, backup.Items, backup.LauncherDir, backup.InstancesDir,
+                    (msg, pct) => outer.Report((msg, 0.02 + 0.48 * pct)));
+                progress = new ScaledProgress(outer, 0.5);
+            }
 
             using var zip = OpenPayload() ?? throw new InvalidOperationException(Loc.T("This setup has no launcher payload. Build it with build.ps1."));
 
@@ -180,8 +194,15 @@ public static class InstallerCore
             var size = entries.Sum(e => e.Length) + new FileInfo(setupCopy).Length;
             key.SetValue("EstimatedSize", (int)(size / 1024), RegistryValueKind.DWord);
             key.SetValue("NoRepair", 1, RegistryValueKind.DWord);
+            Storage.RequestStartupCheck();
             progress.Report((Loc.T("Done"), 1));
         });
+    }
+
+    /// <summary>Squeezes 0..1 into <paramref name="from"/>..1 of <paramref name="inner"/>, on the caller's thread so the order is kept.</summary>
+    private sealed class ScaledProgress(IProgress<(string msg, double pct)> inner, double from) : IProgress<(string msg, double pct)>
+    {
+        public void Report((string msg, double pct) p) => inner.Report((p.msg, from + (1 - from) * p.pct));
     }
 
     /// <summary>A group of user data that can optionally be removed on uninstall. Title and description are English keys for <see cref="Loc"/>.</summary>
@@ -221,6 +242,8 @@ public static class InstallerCore
         var entries = new List<string> { StartMenuShortcut, DesktopShortcut };
         if (info != null) entries.AddRange(ProgramEntries(info.Path, folders));
         foreach (var cat in DataCategories.Where(c => removeData.Contains(c.Key))) entries.AddRange(cat.Paths());
+        // The launcher's record of its data: removed data mustn't be reported as lost after a reinstall.
+        if (removeData.Count > 0) entries.Add(Path.Combine(launcherDir, "integrity.json"));
         if (all)
         {
             // Everything selected: the launcher's subfolders in every storage folder, and the whole default folder.
