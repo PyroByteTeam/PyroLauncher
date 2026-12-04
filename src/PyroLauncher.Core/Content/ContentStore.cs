@@ -63,8 +63,19 @@ public partial class ContentList : ObservableObject
         catch (Exception ex) { Log.Warn($"Folder watch failed for {Folder}: {ex.Message}"); }
     }
 
+    /// <summary>Stops watching the folder so its handle is released (Windows can't delete a watched directory).</summary>
+    internal void StopWatching()
+    {
+        _debounce.Stop();
+        if (_watcher == null) return;
+        _watcher.EnableRaisingEvents = false;
+        _watcher.Dispose();
+        _watcher = null;
+    }
+
     private void ScheduleRefresh(string? name)
     {
+        if (_watcher == null) return;
         if (name != null && (name.EndsWith(".part") || name.EndsWith(".tmp"))) return;
         Ui.Post(() => { _debounce.Stop(); _debounce.Start(); });
     }
@@ -199,5 +210,16 @@ public static class ContentStore
             Lists[key] = list;
         }
         return list;
+    }
+
+    /// <summary>Drops every list under an instance folder and releases its folder watchers, so the folder can be deleted.</summary>
+    public static void Release(string instanceDir)
+    {
+        var root = Path.TrimEndingDirectorySeparator(instanceDir).ToLowerInvariant();
+        foreach (var key in Lists.Keys.Where(k => k.dir == root || k.dir.StartsWith(root + Path.DirectorySeparatorChar)).ToList())
+        {
+            Lists[key].StopWatching();
+            Lists.Remove(key);
+        }
     }
 }
