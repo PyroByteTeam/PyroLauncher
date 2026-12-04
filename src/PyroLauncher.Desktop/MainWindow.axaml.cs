@@ -74,17 +74,26 @@ public partial class MainWindow : Window
         if (state != WindowState.Minimized) RestoreState = state;
     }
 
-    /// <summary>F11 switches windowed fullscreen (maximized) on and off.</summary>
+    /// <summary>Switches windowed fullscreen (maximized) on and off.</summary>
     public void ToggleFullscreen() =>
         WindowState = WindowState == WindowState.Maximized ? WindowState.Normal : WindowState.Maximized;
 
+    /// <summary>Launcher shortcuts (Settings → Keybinds). Keys a focused control already used never get here.</summary>
     protected override void OnKeyDown(KeyEventArgs e)
     {
-        if (e.Key == Key.F11 && e.KeyModifiers == KeyModifiers.None)
+        if (KeyText.From(e) is { } gesture && Keybinds.Find(Keybinds.Normalize(gesture)) is { } action)
         {
-            ToggleFullscreen();
-            e.Handled = true;
-            return;
+            if (action.Id == Keybinds.Fullscreen)
+            {
+                ToggleFullscreen();
+                e.Handled = true;
+                return;
+            }
+            if (Keybinds.Run(action.Id))
+            {
+                e.Handled = true;
+                return;
+            }
         }
         base.OnKeyDown(e);
     }

@@ -95,6 +95,7 @@ public partial class SettingsViewModel
     partial void OnSectionChanged(string value)
     {
         if (value == "storage") _ = RefreshUsage();
+        Keybinds.CancelRecording();
     }
 
     [RelayCommand]

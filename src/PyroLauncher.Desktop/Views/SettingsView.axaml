@@ -31,7 +31,35 @@
         <Style Selector="ComboBox.rowInput"><Setter Property="Width" Value="320"/><Setter Property="Margin" Value="12,0,0,0"/></Style>
         <Style Selector="ScrollViewer.narrow Slider.rowSlider"><Setter Property="Width" Value="180"/></Style>
         <Style Selector="ScrollViewer.narrow ComboBox.rowInput"><Setter Property="Width" Value="220"/></Style>
+        <Style Selector="Button.keybind">
+            <Setter Property="MinWidth" Value="150"/>
+            <Setter Property="HorizontalContentAlignment" Value="Center"/>
+            <Setter Property="FontFamily" Value="{StaticResource MonoFont}"/>
+        </Style>
+        <Style Selector="Button.keybind.unset"><Setter Property="Foreground" Value="{StaticResource Fg3}"/></Style>
+        <Style Selector="Button.keybind.recording /template/ ContentPresenter#PART_ContentPresenter">
+            <Setter Property="BorderBrush" Value="{StaticResource Accent}"/><Setter Property="BorderThickness" Value="1"/>
+        </Style>
     </UserControl.Styles>
+    <UserControl.Resources>
+        <!-- One shortcut: click the key button, then press the new keys (see SettingsView.OnKeyDownTunnel). -->
+        <DataTemplate x:Key="KeybindRow">
+            <Border Classes="settingRow">
+                <DockPanel>
+                    <Button DockPanel.Dock="Right" Classes="icon" Content="{i:I E894}" FontSize="{l:F 14}" Margin="6,0,0,0" VerticalAlignment="Center"
+                            ToolTip.Tip="{l:T 'Reset to default'}" Command="{Binding ResetCommand}" IsEnabled="{Binding !IsDefault}"/>
+                    <Button DockPanel.Dock="Right" Classes="icon" Content="{i:I E711}" FontSize="{l:F 14}" Margin="6,0,0,0" VerticalAlignment="Center"
+                            ToolTip.Tip="{l:T 'Remove shortcut'}" Command="{Binding ClearCommand}" IsEnabled="{Binding IsSet}"/>
+                    <Button DockPanel.Dock="Right" Classes="keybind" Classes.recording="{Binding IsRecording}" Classes.unset="{Binding !IsSet}"
+                            Content="{Binding GestureText}" Command="{Binding RecordCommand}" LostFocus="KeybindButton_LostFocus" VerticalAlignment="Center"/>
+                    <StackPanel VerticalAlignment="Center">
+                        <TextBlock Classes="rowTitle" Text="{Binding Title}"/>
+                        <TextBlock Classes="faint" Text="{Binding Description}" Margin="0,3,16,0"/>
+                    </StackPanel>
+                </DockPanel>
+            </Border>
+        </DataTemplate>
+    </UserControl.Resources>
 
     <Grid Margin="36,0,20,0" RowDefinitions="Auto,*">
         <StackPanel Margin="0,0,0,18">
@@ -45,6 +73,7 @@
                 <c:SectionItem Key="appearance" Title="{l:T 'Appearance'}" Glyph="{i:I E1C1}" Group="{l:T 'General'}"/>
                 <c:SectionItem Key="themes" Title="{l:T 'Themes'}" Glyph="{i:I E790}" Group="{l:T 'General'}"/>
                 <c:SectionItem Key="sounds" Title="{l:T 'Sounds'}" Glyph="{i:I E767}" Group="{l:T 'General'}"/>
+                <c:SectionItem Key="keybinds" Title="{l:T 'Keybinds'}" Glyph="{i:I E765}" Group="{l:T 'General'}"/>
                 <c:SectionItem Key="minecraft" Title="{l:T 'Minecraft (all instances)'}" Glyph="{i:I E7FC}" Group="{l:T 'Game'}"/>
                 <c:SectionItem Key="storage" Title="{l:T 'Storage'}" Glyph="{i:I EDA2}" Group="{l:T 'System'}"/>
                 <c:SectionItem Key="about" Title="{l:T 'About'}" Glyph="{i:I E946}" Group="{l:T 'System'}"/>
@@ -179,6 +208,27 @@
                                 </DataTemplate>
                             </ItemsControl.ItemTemplate>
                         </ItemsControl>
+                    </StackPanel>
+                </StackPanel>
+                <StackPanel Classes="section" IsVisible="{Binding Section, Converter={StaticResource Eq}, ConverterParameter=keybinds}">
+                    <StackPanel DataContext="{Binding Keybinds}">
+                        <DockPanel Margin="0,0,0,4">
+                            <Button DockPanel.Dock="Right" Command="{Binding ResetAllCommand}" IsEnabled="{Binding AnyChanged}" VerticalAlignment="Center">
+                                <StackPanel Orientation="Horizontal" Spacing="7">
+                                    <TextBlock Classes="icon" Text="{i:I E894}" FontSize="{l:F 13}"/>
+                                    <TextBlock Text="{l:T 'Reset all'}"/>
+                                </StackPanel>
+                            </Button>
+                            <TextBlock Classes="h2" Text="{l:T 'Keybinds'}" VerticalAlignment="Center"/>
+                        </DockPanel>
+                        <TextBlock Classes="muted" Text="{l:T 'Click a shortcut and press the new keys. Esc cancels.'}" Margin="0,0,0,6"/>
+                        <TextBlock Classes="faint" Text="{Binding Hint}" Foreground="{StaticResource LogWarn}" Margin="0,0,0,6"
+                                   IsVisible="{Binding Hint, Converter={x:Static ObjectConverters.IsNotNull}}"/>
+
+                        <TextBlock Classes="h3" Text="{l:T 'General'}" Margin="0,10,0,0"/>
+                        <ItemsControl ItemsSource="{Binding General}" ItemTemplate="{StaticResource KeybindRow}"/>
+                        <TextBlock Classes="h3" Text="{l:T 'Pages'}" Margin="0,22,0,0"/>
+                        <ItemsControl ItemsSource="{Binding Pages}" ItemTemplate="{StaticResource KeybindRow}"/>
                     </StackPanel>
                 </StackPanel>
                 <StackPanel Classes="section" IsVisible="{Binding Section, Converter={StaticResource Eq}, ConverterParameter=launcher}">
@@ -893,7 +943,7 @@
                             <ToggleSwitch DockPanel.Dock="Right" IsChecked="{Binding StartFullscreen}" VerticalAlignment="Center"/>
                             <StackPanel>
                                 <TextBlock Classes="rowTitle" Text="{l:T 'Open the launcher in fullscreen'}"/>
-                                <TextBlock Classes="faint" Text="{l:T 'Takes effect the next time the launcher starts. Press F11 to switch fullscreen at any time.'}" TextWrapping="Wrap" Margin="0,3,16,0"/>
+                                <TextBlock Classes="faint" Text="{l:T 'Takes effect the next time the launcher starts. The fullscreen shortcut (Settings → Keybinds) switches it at any time.'}" TextWrapping="Wrap" Margin="0,3,16,0"/>
                             </StackPanel>
                         </DockPanel>
                     </Border>

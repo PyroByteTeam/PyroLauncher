@@ -118,6 +118,9 @@ public class LauncherSettings
 
     /// <summary>Settings → Sounds.</summary>
     public SoundSettings Sounds { get; set; } = new();
+
+    /// <summary>Settings → Keybinds: shortcuts changed from their defaults, by action id (see Keybinds). Empty means no shortcut.</summary>
+    public Dictionary<string, string> Keybinds { get; set; } = [];
 }
 
 public class SoundSettings
@@ -243,6 +246,7 @@ public static class SettingsService
         Current.Sounds.Library ??= [];
         Current.Sounds.Packs ??= [];
         Current.Sounds.BuiltInVolumes ??= [];
+        Current.Keybinds ??= [];
         if (Current.CompactMode) Current.UseCompactLayouts();
         PyroLauncher.UI.SoundService.Migrate();
         Downloader.Concurrency = Current.ConcurrentDownloads;

@@ -23,6 +23,7 @@ public partial class SettingsViewModel : ObservableObject
     [ObservableProperty] private string _section = "launcher";
     public ThemesViewModel Themes { get; } = new();
     public SoundsViewModel Sounds { get; } = new();
+    public KeybindsViewModel Keybinds { get; } = new();
     public ObservableCollection<JavaRuntime> JavaRuntimes { get; } = [];
     [ObservableProperty] private string? _javaStatus;
     [ObservableProperty] private bool _installingJava;
@@ -60,7 +61,7 @@ public partial class SettingsViewModel : ObservableObject
 
     public string CurseForgeApiKey { get => S.CurseForgeApiKey; set { S.CurseForgeApiKey = value; Changed(); } }
     public bool OpenConsoleOnLaunch { get => S.OpenConsoleOnLaunch; set { S.OpenConsoleOnLaunch = value; Changed(); SettingsService.NotifyAppearance(); } }
-    /// <summary>Used when the launcher starts; F11 switches fullscreen at any time.</summary>
+    /// <summary>Used when the launcher starts; the fullscreen shortcut switches it at any time.</summary>
     public bool StartFullscreen { get => S.StartFullscreen; set { S.StartFullscreen = value; Changed(); } }
     public bool CompactMode
     {

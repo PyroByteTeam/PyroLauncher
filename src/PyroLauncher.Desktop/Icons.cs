@@ -11,6 +11,7 @@ public static class Icons
     private static readonly Dictionary<char, char> Map = new()
     {
         [(char)0xE896] = (char)0xE0B2, // download
+        [(char)0xE765] = (char)0xE284, // keyboard
         [(char)0xE74D] = (char)0xE18E, // trash-2
         [(char)0xE8C8] = (char)0xE09E, // copy
         [(char)0xE8BB] = (char)0xE1B2, // x
