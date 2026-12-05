@@ -216,18 +216,30 @@ public partial class StartupCheckViewModel : ObservableObject
             case GuideActionKind.OpenReleases: Ui.OpenUrl(Updater.ReleasesPage); break;
             case GuideActionKind.OpenLogs: Ui.OpenPath(AppPaths.Logs); break;
             case GuideActionKind.CheckAgain: _ = CheckAgain(); break;
-            // These pages are behind this screen: continue to them.
-            case GuideActionKind.OpenStorageSettings: ContinueTo(() => MainViewModel.Instance.OpenSettings("storage")); break;
-            case GuideActionKind.OpenSettings: ContinueTo(() => MainViewModel.Instance.OpenSettings("launcher")); break;
-            case GuideActionKind.OpenProfile: ContinueTo(() => MainViewModel.Instance.Nav = "profile"); break;
+            // These pages are behind this screen: it steps aside for them and stays reachable from the header.
+            case GuideActionKind.OpenStorageSettings: StepAway(() => MainViewModel.Instance.OpenSettings("storage")); break;
+            case GuideActionKind.OpenSettings: StepAway(() => MainViewModel.Instance.OpenSettings("launcher")); break;
+            case GuideActionKind.OpenProfile: StepAway(() => MainViewModel.Instance.Nav = "profile"); break;
         }
     }
 
-    private void ContinueTo(Action open)
+    /// <summary>True while the user is on a page the check sent them to; the check isn't finished and its baseline is kept.</summary>
+    [ObservableProperty] private bool _isAway;
+
+    private void StepAway(Action open)
     {
-        if (!IsDone) return;
-        Continue();
+        if (!IsDone || _closed) return;
+        IsAway = true;
         open();
+    }
+
+    /// <summary>Back from a page the check sent the user to: the checks run again, since something may have been fixed there.</summary>
+    [RelayCommand]
+    private async Task Return()
+    {
+        if (!IsAway || _closed) return;
+        IsAway = false;
+        await CheckAgain();
     }
 }
 

@@ -43,6 +43,25 @@ public partial class MainViewModel : ObservableObject
     [ObservableProperty] private OnboardingViewModel? _onboarding;
     /// <summary>Start-up data check, shown over everything (the welcome screens too) until it's finished.</summary>
     [ObservableProperty] private StartupCheckViewModel? _startupCheck;
+    /// <summary>The check covers the window unless the user stepped away to a page it pointed them to.</summary>
+    public bool IsStartupCheckShown => StartupCheck is { IsAway: false };
+    /// <summary>The header offers the way back while the user is on such a page.</summary>
+    public bool IsStartupCheckAway => StartupCheck is { IsAway: true };
+    partial void OnStartupCheckChanged(StartupCheckViewModel? oldValue, StartupCheckViewModel? newValue)
+    {
+        if (oldValue != null) oldValue.PropertyChanged -= OnStartupCheckPropertyChanged;
+        if (newValue != null) newValue.PropertyChanged += OnStartupCheckPropertyChanged;
+        RefreshStartupCheck();
+    }
+    private void OnStartupCheckPropertyChanged(object? sender, System.ComponentModel.PropertyChangedEventArgs e)
+    {
+        if (e.PropertyName == nameof(StartupCheckViewModel.IsAway)) RefreshStartupCheck();
+    }
+    private void RefreshStartupCheck()
+    {
+        OnPropertyChanged(nameof(IsStartupCheckShown));
+        OnPropertyChanged(nameof(IsStartupCheckAway));
+    }
     [ObservableProperty] private Account? _account;
     public string AccountLabel => Account?.Username ?? L.T("No account");
     partial void OnAccountChanged(Account? value) => OnPropertyChanged(nameof(AccountLabel));
@@ -60,8 +79,9 @@ public partial class MainViewModel : ObservableObject
         if (DataIntegrity.Reason() is { } reason)
         {
             DataIntegrity.CheckPending = true;
-            _startupCheck = new StartupCheckViewModel(reason);
-            _startupCheck.Finished += () => StartupCheck = null;
+            var check = new StartupCheckViewModel(reason);
+            check.Finished += () => StartupCheck = null;
+            StartupCheck = check;
         }
         else DataIntegrity.SaveSnapshot();
         AccountManager.SelectionChanged += () => Account = AccountManager.Selected;
