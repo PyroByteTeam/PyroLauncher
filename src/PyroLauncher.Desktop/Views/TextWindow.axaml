@@ -1,0 +1,23 @@
+<Window xmlns="https://github.com/avaloniaui"
+        xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+        xmlns:l="clr-namespace:PyroLauncher.Desktop"
+        xmlns:i="clr-namespace:PyroLauncher.Desktop"
+        x:Class="PyroLauncher.Desktop.Views.TextWindow"
+        Icon="avares://PyroLauncher/Assets/pyro.ico"
+        Width="620" Height="560" MinWidth="360" MinHeight="240"
+        Background="{StaticResource Bg0}" Foreground="{StaticResource Fg}" FontSize="{l:F 14}">
+    <Grid RowDefinitions="Auto,*" Margin="14,12,14,14">
+        <DockPanel Margin="0,0,0,10">
+            <Button DockPanel.Dock="Right" Click="Copy_Click" Margin="12,0,0,0">
+                <StackPanel Orientation="Horizontal" Spacing="8">
+                    <TextBlock Classes="icon" Text="{i:I E8C8}"/>
+                    <TextBlock Text="{l:T 'Copy'}"/>
+                </StackPanel>
+            </Button>
+            <TextBlock x:Name="Heading" FontWeight="SemiBold" VerticalAlignment="Center" TextTrimming="CharacterEllipsis"/>
+        </DockPanel>
+        <TextBox x:Name="Body" Grid.Row="1" IsReadOnly="True" AcceptsReturn="True" TextWrapping="Wrap"
+                 FontFamily="{StaticResource MonoFont}" FontSize="{l:F 13}" VerticalContentAlignment="Top"
+                 ScrollViewer.VerticalScrollBarVisibility="Auto"/>
+    </Grid>
+</Window>

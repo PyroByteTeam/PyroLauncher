@@ -66,6 +66,7 @@ public partial class InstanceViewModel : ObservableObject
         foreach (var u in _unsub) u();
         _unsub.Clear();
         foreach (var t in _tabs.Values.OfType<ContentTabViewModel>()) t.Detach();
+        foreach (var t in _tabs.Values.OfType<VersionsViewModel>()) t.Detach();
     }
 
     private void OnAppearanceChanged()
@@ -82,6 +83,8 @@ public partial class InstanceViewModel : ObservableObject
             OnPropertyChanged(nameof(LaunchGlyph));
             OnPropertyChanged(nameof(LaunchTip));
         }
+        if (e.PropertyName == nameof(Instance.IsVersionControlled) && !Instance.IsVersionControlled && Tab == "versions")
+            Tab = "settings";
     }
 
     public string LaunchText => Instance.IsBusy ? L.T("Cancel") : Instance.IsRunning ? L.T("Stop") : Instance.IsInstalled ? L.T("Play") : L.T("Install");
@@ -96,6 +99,8 @@ public partial class InstanceViewModel : ObservableObject
         {
             if (vm is ContentTabViewModel c) c.RefreshIfStale();
             if (vm is ScreenshotsViewModel s) s.Load();
+            if (vm is VersionsViewModel v) v.Load();
+            if (vm is InstanceSettingsViewModel st) st.SyncVersionControl();
             return vm;
         }
         vm = key switch
@@ -104,6 +109,7 @@ public partial class InstanceViewModel : ObservableObject
             "mods" => new ContentTabViewModel(Instance, ContentType.Mod),
             "resourcepacks" => new ContentTabViewModel(Instance, ContentType.ResourcePack),
             "shaders" => new ContentTabViewModel(Instance, ContentType.ShaderPack),
+            "versions" => new VersionsViewModel(Instance),
             "screenshots" => new ScreenshotsViewModel(Instance),
             "servers" => new ServersViewModel(Instance),
             "logs" => new LogsViewModel(Instance),

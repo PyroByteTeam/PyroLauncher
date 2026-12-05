@@ -42,6 +42,8 @@ public interface IPlatformUi
 
     void ShowConsole(Instance instance, bool activate);
     void CloseConsoles();
+    /// <summary>Opens a separate window with read-only text that stays open until the user closes it.</summary>
+    void ShowTextWindow(string title, string text);
     void MainWindow(WindowAction action);
     /// <summary>Shows a notification from the operating system (Windows notification, notify-send, macOS banner).</summary>
     void ShowSystemNotification(string title, string body);
