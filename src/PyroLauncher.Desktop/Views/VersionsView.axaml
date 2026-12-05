@@ -1,0 +1,212 @@
+<UserControl xmlns="https://github.com/avaloniaui"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:l="clr-namespace:PyroLauncher.Desktop"
+             xmlns:i="clr-namespace:PyroLauncher.Desktop"
+             xmlns:c="clr-namespace:PyroLauncher.Desktop.Controls"
+             x:Class="PyroLauncher.Desktop.Views.VersionsView">
+    <UserControl.Styles>
+        <Style Selector="TextBlock.faint"><Setter Property="TextWrapping" Value="Wrap"/></Style>
+        <Style Selector="TextBlock.change"><Setter Property="FontFamily" Value="{StaticResource MonoFont}"/><Setter Property="FontSize" Value="{l:F 12.5}"/><Setter Property="TextWrapping" Value="Wrap"/></Style>
+        <Style Selector="Border.version">
+            <Setter Property="Background" Value="{StaticResource Bg2}"/>
+            <Setter Property="BorderBrush" Value="{StaticResource Line}"/>
+            <Setter Property="BorderThickness" Value="1"/>
+            <Setter Property="CornerRadius" Value="10"/>
+            <Setter Property="Padding" Value="14,10"/>
+            <Setter Property="Margin" Value="0,0,0,8"/>
+        </Style>
+        <Style Selector="Border.version.head"><Setter Property="BorderBrush" Value="{StaticResource Fg3}"/></Style>
+    </UserControl.Styles>
+
+    <ScrollViewer>
+        <StackPanel Margin="0,0,16,24">
+            <!-- Storage note -->
+            <Border Background="{StaticResource Bg3}" BorderBrush="{StaticResource Line2}" BorderThickness="1" CornerRadius="10" Padding="14,10" Margin="0,0,0,14"
+                    IsVisible="{Binding ShowHint}">
+                <DockPanel>
+                    <TextBlock DockPanel.Dock="Left" Classes="icon" Text="{i:I E7BA}" Foreground="{StaticResource LogWarn}" Margin="0,1,12,0" VerticalAlignment="Top"/>
+                    <Button DockPanel.Dock="Right" Classes="icon" Width="26" Height="26" FontSize="{l:F 12}" Content="{i:I E8BB}" VerticalAlignment="Top" Margin="12,0,0,0"
+                            ToolTip.Tip="{l:T 'Hide this note'}" Command="{Binding DismissHintCommand}"/>
+                    <TextBlock TextWrapping="Wrap" VerticalAlignment="Center"><TextBlock.Text><l:T Key="Every version is kept on disk. Mods and packs from Modrinth or CurseForge are saved as links, but configs and files you added yourself are stored as copies, so delete old versions you don't need to free the space."/></TextBlock.Text></TextBlock>
+                </DockPanel>
+            </Border>
+
+            <!-- New version -->
+            <DockPanel Margin="0,0,0,4">
+                <Button DockPanel.Dock="Right" Classes="icon" Content="{i:I E838}" ToolTip.Tip="{l:T 'Open history folder'}" Command="{Binding OpenFolderCommand}" VerticalAlignment="Center"/>
+                <TextBlock Classes="muted" Text="{Binding StorageText}" DockPanel.Dock="Right" VerticalAlignment="Center" Margin="12,0,8,0"/>
+                <TextBlock Classes="h2" Text="{l:T 'Save a version'}"/>
+            </DockPanel>
+            <Border Classes="settingRow">
+                <StackPanel>
+                    <DockPanel>
+                        <Button DockPanel.Dock="Right" Classes="primary" Command="{Binding CreateCommand}" IsEnabled="{Binding !IsWorking}" Margin="10,0,0,0">
+                            <StackPanel Orientation="Horizontal" Spacing="8">
+                                <TextBlock Classes="icon" Text="{i:I E710}"/>
+                                <TextBlock Text="{l:T 'Save version'}"/>
+                            </StackPanel>
+                        </Button>
+                        <TextBox Text="{Binding NewName}" Watermark="{l:T 'Version name (optional)'}" IsEnabled="{Binding !IsWorking}"/>
+                    </DockPanel>
+                    <StackPanel Margin="0,10,0,0" IsVisible="{Binding IsWorking}">
+                        <TextBlock Classes="faint" Text="{Binding WorkText}" TextTrimming="CharacterEllipsis"/>
+                        <ProgressBar Margin="0,6,0,0" Maximum="100" Value="{Binding WorkProgress, Converter={StaticResource Percent}}"
+                                     IsIndeterminate="{Binding WorkProgress, Converter={StaticResource Indeterminate}}"/>
+                    </StackPanel>
+
+                    <!-- Unsaved changes -->
+                    <DockPanel Margin="0,14,0,0">
+                        <StackPanel DockPanel.Dock="Right" Orientation="Horizontal" Spacing="2">
+                            <Button Classes="icon" Content="{i:I E8C8}" ToolTip.Tip="{l:T 'Copy changes'}" Command="{Binding CopyPendingCommand}" IsVisible="{Binding HasPending}"/>
+                            <Button Classes="icon" Content="{i:I E8A7}" ToolTip.Tip="{l:T 'Open in a separate window'}" Command="{Binding PopOutPendingCommand}" IsVisible="{Binding HasPending}"/>
+                            <Button Classes="icon" Content="{i:I E72C}" ToolTip.Tip="{l:T 'Check again'}" Command="{Binding RefreshPendingCommand}" IsEnabled="{Binding !IsCheckingPending}"/>
+                        </StackPanel>
+                        <StackPanel VerticalAlignment="Center">
+                            <TextBlock Text="{l:T 'Unsaved changes'}" FontWeight="SemiBold"/>
+                            <TextBlock Classes="faint" Text="{l:T 'Checking files…'}" Margin="0,2,0,0" IsVisible="{Binding IsCheckingPending}"/>
+                            <TextBlock Classes="faint" Text="{Binding PendingSummary}" Margin="0,2,0,0" IsVisible="{Binding !IsCheckingPending}"/>
+                        </StackPanel>
+                    </DockPanel>
+                    <Border Classes="row" Padding="12,8" Margin="0,8,0,0" IsVisible="{Binding HasPending}">
+                        <ScrollViewer MaxHeight="220">
+                            <ItemsControl ItemsSource="{Binding PendingGroups}">
+                                <ItemsControl.ItemTemplate>
+                                    <DataTemplate>
+                                        <StackPanel Margin="0,2,0,6">
+                                            <TextBlock Text="{Binding Title}" FontWeight="SemiBold" FontSize="{l:F 13}" Margin="0,0,0,2"/>
+                                            <ItemsControl ItemsSource="{Binding Lines}">
+                                                <ItemsControl.ItemTemplate>
+                                                    <DataTemplate><TextBlock Classes="change" Text="{Binding}" Foreground="{StaticResource Fg2}" Margin="8,1,0,1"/></DataTemplate>
+                                                </ItemsControl.ItemTemplate>
+                                            </ItemsControl>
+                                        </StackPanel>
+                                    </DataTemplate>
+                                </ItemsControl.ItemTemplate>
+                            </ItemsControl>
+                        </ScrollViewer>
+                    </Border>
+                </StackPanel>
+            </Border>
+
+            <!-- Saved versions -->
+            <TextBlock Classes="h2" Text="{l:T 'Versions'}" Margin="0,24,0,10"/>
+            <TextBlock Classes="muted" Text="{l:T 'No versions yet. Save one to be able to come back to the current state.'}" TextWrapping="Wrap" IsVisible="{Binding !HasVersions}"/>
+            <ItemsControl ItemsSource="{Binding Versions}">
+                <ItemsControl.ItemTemplate>
+                    <DataTemplate>
+                        <Border Classes="version" Classes.head="{Binding IsHead}">
+                            <StackPanel>
+                                <DockPanel>
+                                    <StackPanel DockPanel.Dock="Right" Orientation="Horizontal" Spacing="2" VerticalAlignment="Center">
+                                        <Button Padding="12,5" Margin="0,0,6,0" Command="{Binding $parent[UserControl].DataContext.RestoreCommand}" CommandParameter="{Binding}"
+                                                ToolTip.Tip="{l:T 'Make the instance match this version'}">
+                                            <StackPanel Orientation="Horizontal" Spacing="6">
+                                                <TextBlock Classes="icon" Text="{i:I E894}" FontSize="{l:F 13}"/>
+                                                <TextBlock Text="{l:T 'Restore'}"/>
+                                            </StackPanel>
+                                        </Button>
+                                        <Button Classes="icon" Content="{i:I E8C8}" ToolTip.Tip="{l:T 'Copy changes'}"
+                                                Command="{Binding $parent[UserControl].DataContext.CopyChangesCommand}" CommandParameter="{Binding}"/>
+                                        <Button Classes="icon" Content="{i:I E8A7}" ToolTip.Tip="{l:T 'Open changes in a separate window'}"
+                                                Command="{Binding $parent[UserControl].DataContext.PopOutChangesCommand}" CommandParameter="{Binding}"/>
+                                        <Button Classes="icon" Content="{i:I E70F}" ToolTip.Tip="{l:T 'Rename'}"
+                                                Command="{Binding $parent[UserControl].DataContext.RenameCommand}" CommandParameter="{Binding}"/>
+                                        <Button Classes="icon" Content="{i:I E74D}" ToolTip.Tip="{l:T 'Delete version'}"
+                                                Command="{Binding $parent[UserControl].DataContext.DeleteCommand}" CommandParameter="{Binding}"/>
+                                    </StackPanel>
+                                    <ToggleButton Classes="plain" Padding="0" HorizontalAlignment="Stretch" IsChecked="{Binding IsExpanded}">
+                                        <StackPanel>
+                                            <StackPanel Orientation="Horizontal" Spacing="8">
+                                                <TextBlock Classes="icon" Text="{i:I E76C}" FontSize="{l:F 11}" Foreground="{StaticResource Fg3}" IsVisible="{Binding !IsExpanded}"/>
+                                                <TextBlock Classes="icon" Text="{i:I E70D}" FontSize="{l:F 11}" Foreground="{StaticResource Fg3}" IsVisible="{Binding IsExpanded}"/>
+                                                <TextBlock Text="{Binding Name}" FontWeight="SemiBold" TextTrimming="CharacterEllipsis" VerticalAlignment="Center"/>
+                                                <Border Classes="badge" IsVisible="{Binding IsHead}"><TextBlock Classes="badgeText" Text="{l:T 'Current'}"/></Border>
+                                                <Border Classes="badge" IsVisible="{Binding IsTemp}"><TextBlock Classes="badgeText" Text="{l:T 'Temp'}"/></Border>
+                                            </StackPanel>
+                                            <TextBlock Classes="faint" Margin="19,3,0,0">
+                                                <Run Text="{Binding DateText}"/><Run Text="  ·  "/><Run Text="{Binding Summary}"/>
+                                            </TextBlock>
+                                        </StackPanel>
+                                    </ToggleButton>
+                                </DockPanel>
+                                <StackPanel IsVisible="{Binding IsExpanded}" Margin="19,10,0,2">
+                                    <TextBlock Classes="faint" Margin="0,0,0,6">
+                                        <Run Text="{Binding ComparedWith}"/><Run Text="  ·  "/><Run Text="{Binding StoredText}"/>
+                                    </TextBlock>
+                                    <TextBlock Classes="faint" Text="{l:T 'No changes.'}" IsVisible="{Binding !HasChanges}"/>
+                                    <ItemsControl ItemsSource="{Binding Groups}">
+                                        <ItemsControl.ItemTemplate>
+                                            <DataTemplate>
+                                                <StackPanel Margin="0,2,0,6">
+                                                    <TextBlock Text="{Binding Title}" FontWeight="SemiBold" FontSize="{l:F 13}" Margin="0,0,0,2"/>
+                                                    <ItemsControl ItemsSource="{Binding Lines}">
+                                                        <ItemsControl.ItemTemplate>
+                                                            <DataTemplate><TextBlock Classes="change" Text="{Binding}" Foreground="{StaticResource Fg2}" Margin="8,1,0,1"/></DataTemplate>
+                                                        </ItemsControl.ItemTemplate>
+                                                    </ItemsControl>
+                                                </StackPanel>
+                                            </DataTemplate>
+                                        </ItemsControl.ItemTemplate>
+                                    </ItemsControl>
+                                </StackPanel>
+                            </StackPanel>
+                        </Border>
+                    </DataTemplate>
+                </ItemsControl.ItemTemplate>
+            </ItemsControl>
+
+            <!-- Compare any two -->
+            <StackPanel IsVisible="{Binding HasVersions}">
+                <TextBlock Classes="h2" Text="{l:T 'Compare versions'}" Margin="0,24,0,4"/>
+                <Border Classes="settingRow" BorderThickness="0">
+                    <StackPanel>
+                        <Grid ColumnDefinitions="Auto,*,Auto,*,Auto">
+                            <TextBlock Classes="muted" Text="{l:T 'From'}" VerticalAlignment="Center" Margin="0,0,8,0"/>
+                            <ComboBox Grid.Column="1" ItemsSource="{Binding CompareOptions}" SelectedItem="{Binding CompareFrom}" HorizontalAlignment="Stretch" MinWidth="120"/>
+                            <TextBlock Grid.Column="2" Classes="muted" Text="{l:T 'To'}" VerticalAlignment="Center" Margin="12,0,8,0"/>
+                            <ComboBox Grid.Column="3" ItemsSource="{Binding CompareOptions}" SelectedItem="{Binding CompareTo}" HorizontalAlignment="Stretch" MinWidth="120"/>
+                            <Button Grid.Column="4" Margin="10,0,0,0" Command="{Binding CompareCommand}" IsEnabled="{Binding !IsComparing}">
+                                <StackPanel Orientation="Horizontal" Spacing="8">
+                                    <TextBlock Classes="icon" Text="{i:I E8FD}"/>
+                                    <TextBlock Text="{l:T 'Compare'}"/>
+                                </StackPanel>
+                            </Button>
+                        </Grid>
+                        <StackPanel IsVisible="{Binding HasCompareText}" Margin="0,10,0,0">
+                            <StackPanel Orientation="Horizontal" Spacing="6" HorizontalAlignment="Right" Margin="0,0,0,6">
+                                <Button Classes="ghost" Command="{Binding CopyCompareCommand}">
+                                    <StackPanel Orientation="Horizontal" Spacing="6">
+                                        <TextBlock Classes="icon" Text="{i:I E8C8}" FontSize="{l:F 13}"/>
+                                        <TextBlock Text="{l:T 'Copy'}"/>
+                                    </StackPanel>
+                                </Button>
+                                <Button Classes="ghost" Command="{Binding PopOutCompareCommand}">
+                                    <StackPanel Orientation="Horizontal" Spacing="6">
+                                        <TextBlock Classes="icon" Text="{i:I E8A7}" FontSize="{l:F 13}"/>
+                                        <TextBlock Text="{l:T 'Open in a separate window'}"/>
+                                    </StackPanel>
+                                </Button>
+                            </StackPanel>
+                            <TextBox Text="{Binding CompareText}" IsReadOnly="True" AcceptsReturn="True" TextWrapping="Wrap" MaxHeight="320"
+                                     FontFamily="{StaticResource MonoFont}" FontSize="{l:F 12.5}" VerticalContentAlignment="Top"/>
+                        </StackPanel>
+                    </StackPanel>
+                </Border>
+            </StackPanel>
+
+            <!-- Remove version control -->
+            <TextBlock Classes="h2" Text="{l:T 'Remove version control'}" Margin="0,24,0,4"/>
+            <Border Classes="settingRow" BorderThickness="0">
+                <DockPanel>
+                    <Button DockPanel.Dock="Right" Command="{Binding RemoveVersionControlCommand}" IsEnabled="{Binding !IsWorking}" VerticalAlignment="Center" Margin="12,0,0,0">
+                        <StackPanel Orientation="Horizontal" Spacing="8">
+                            <TextBlock Classes="icon" Text="{i:I E74D}" Foreground="{StaticResource LogError}"/>
+                            <TextBlock Text="{l:T 'Remove…'}"/>
+                        </StackPanel>
+                    </Button>
+                    <TextBlock Classes="faint" Text="{l:T 'Deletes every saved version and change list and turns version control off. The current files stay as they are. This cannot be undone.'}"/>
+                </DockPanel>
+            </Border>
+        </StackPanel>
+    </ScrollViewer>
+</UserControl>

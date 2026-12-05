@@ -31,6 +31,9 @@ public class InstanceConfig
 
     /// <summary>Set for instances created from a Modrinth / CurseForge modpack.</summary>
     public ModpackSource? Modpack { get; set; }
+
+    /// <summary>Version control is on: the instance gets a Versions tab for saving and restoring its mods, packs and configs.</summary>
+    public bool VersionControl { get; set; }
 }
 
 public partial class Instance : ObservableObject
@@ -84,6 +87,7 @@ public partial class Instance : ObservableObject
         }
     }
     public bool IsModpack => Config.Modpack != null;
+    public bool IsVersionControlled => Config.VersionControl && !IsServer;
 
     public void MarkInstalled()
     {
@@ -172,6 +176,7 @@ public partial class Instance : ObservableObject
         OnPropertyChanged(nameof(ShortLoaderVersion));
         OnPropertyChanged(nameof(IsInstalled));
         OnPropertyChanged(nameof(IsModpack));
+        OnPropertyChanged(nameof(IsVersionControlled));
         TickPlaytime();
         OnPropertyChanged(nameof(LastPlayedText));
     }

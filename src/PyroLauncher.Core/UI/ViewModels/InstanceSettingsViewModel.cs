@@ -34,6 +34,10 @@ public partial class InstanceSettingsViewModel : ObservableObject
     [ObservableProperty] private bool _useFullscreen;
     [ObservableProperty] private bool _fullscreen;
     [ObservableProperty] private bool _isDirty;
+    /// <summary>Applied right away (not with Save): it shows or hides the Version control tab.</summary>
+    [ObservableProperty] private bool _versionControl;
+    public bool CanUseVersionControl => !Instance.IsServer;
+    private bool _revertingVersionControl;
 
     public List<Content.ContentPreset> Presets => SettingsService.Current.Presets;
     public bool HasPresets => Presets.Count > 0;
@@ -71,6 +75,7 @@ public partial class InstanceSettingsViewModel : ObservableObject
         _fullscreen = o.Fullscreen ?? G.Fullscreen ?? false;
         if (c.LoaderVersion != null) LoaderVersions.Add(c.LoaderVersion);
         _selectedPreset = Presets.FirstOrDefault();
+        _versionControl = c.VersionControl;
         if (HasLoader) _ = LoadLoaderVersionsAsync();
     }
 
@@ -92,7 +97,7 @@ public partial class InstanceSettingsViewModel : ObservableObject
     protected override void OnPropertyChanged(System.ComponentModel.PropertyChangedEventArgs e)
     {
         base.OnPropertyChanged(e);
-        if (e.PropertyName is not (nameof(IsDirty) or nameof(SelectedPreset))) IsDirty = true;
+        if (e.PropertyName is not (nameof(IsDirty) or nameof(SelectedPreset) or nameof(VersionControl))) IsDirty = true;
     }
 
     [RelayCommand]
@@ -125,6 +130,54 @@ public partial class InstanceSettingsViewModel : ObservableObject
         InstanceManager.NotifyChanged();
         IsDirty = false;
         Dialogs.Toast(L.T("Instance settings saved"));
+    }
+
+    /// <summary>Picks up a change made outside this page (version control removed from its own tab).</summary>
+    public void SyncVersionControl()
+    {
+        if (VersionControl == Instance.Config.VersionControl) return;
+        _revertingVersionControl = true;
+        VersionControl = Instance.Config.VersionControl;
+        _revertingVersionControl = false;
+    }
+
+    partial void OnVersionControlChanged(bool value)
+    {
+        if (_revertingVersionControl) return;
+        _ = ApplyVersionControlAsync(value);
+    }
+
+    private async Task ApplyVersionControlAsync(bool on)
+    {
+        if (!on)
+        {
+            var count = ModpackVersions.Load(Instance).Versions.Count;
+            if (count > 0)
+            {
+                var size = DownloadManager.FormatBytes(await Task.Run(() => ModpackVersions.StorageSize(Instance)));
+                var keep = L.T("Keep versions");
+                var delete = L.T("Delete versions");
+                var choice = await Dialogs.ChooseAsync(L.T("Turn off version control"),
+                    L.F("This instance has {0} saved version(s) using {1}. Keep them for when you turn version control back on, or delete them to free the space?", count, size),
+                    [keep, delete]);
+                if (choice == null)
+                {
+                    _revertingVersionControl = true;
+                    VersionControl = true;
+                    _revertingVersionControl = false;
+                    return;
+                }
+                if (choice == delete)
+                {
+                    try { await ModpackVersions.DeleteAllAsync(Instance); }
+                    catch (Exception ex) { Dialogs.Toast(L.F("Delete failed: {0}", ex.Message), true); }
+                }
+            }
+        }
+        Instance.Config.VersionControl = on;
+        Instance.Save();
+        Instance.Refresh();
+        if (on) Dialogs.Toast(L.T("Version control is on. Save and restore versions in the Version control tab."));
     }
 
     [RelayCommand]

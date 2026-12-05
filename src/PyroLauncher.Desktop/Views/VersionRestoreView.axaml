@@ -1,0 +1,27 @@
+<UserControl xmlns="https://github.com/avaloniaui"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:l="clr-namespace:PyroLauncher.Desktop"
+             xmlns:i="clr-namespace:PyroLauncher.Desktop"
+             x:Class="PyroLauncher.Desktop.Views.VersionRestoreView"
+             Focusable="True">
+    <Border Classes="dialog" Width="500">
+        <StackPanel>
+            <TextBlock Classes="h2" Text="{Binding Heading}" TextWrapping="Wrap"/>
+
+            <StackPanel IsVisible="{Binding IsWorking}" Margin="0,14,0,0">
+                <TextBlock Classes="muted" Text="{Binding ProgressText}" TextTrimming="CharacterEllipsis"/>
+                <ProgressBar Margin="0,12,0,0" Maximum="100" Value="{Binding Progress, Converter={StaticResource Percent}}"
+                             IsIndeterminate="{Binding Progress, Converter={StaticResource Indeterminate}}"/>
+                <TextBlock Classes="faint" Text="{l:T 'The launcher stays locked until the files match the version.'}" TextWrapping="Wrap" Margin="0,10,0,0"/>
+            </StackPanel>
+
+            <StackPanel IsVisible="{Binding IsFailed}" Margin="0,14,0,0">
+                <DockPanel>
+                    <TextBlock DockPanel.Dock="Left" Classes="icon" Text="{i:I E783}" Foreground="{StaticResource LogError}" Margin="0,1,10,0" VerticalAlignment="Top"/>
+                    <TextBlock Text="{Binding Error}" TextWrapping="Wrap" Foreground="{StaticResource Fg2}"/>
+                </DockPanel>
+                <Button Classes="primary" Content="{l:T 'Close'}" Command="{Binding CloseCommand}" HorizontalAlignment="Right" Margin="0,20,0,0" IsDefault="True"/>
+            </StackPanel>
+        </StackPanel>
+    </Border>
+</UserControl>

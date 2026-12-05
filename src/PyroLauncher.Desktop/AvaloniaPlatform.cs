@@ -144,6 +144,7 @@ public sealed class AvaloniaPlatform : IPlatformUi
 
     public void ShowConsole(Instance instance, bool activate) => ConsoleWindow.ShowFor(instance, activate);
     public void CloseConsoles() => ConsoleWindow.CloseAll();
+    public void ShowTextWindow(string title, string text) => TextWindow.Open(title, text);
 
     public void MainWindow(WindowAction action)
     {

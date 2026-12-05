@@ -90,6 +90,8 @@ public class LauncherSettings
     /// <summary>Remember when mods / resource packs / shaders were added or updated in an instance or server pack, show those
     /// dates and allow filtering by them. Release dates from Modrinth / CurseForge are shown either way.</summary>
     public bool TrackContentDates { get; set; } = true;
+    /// <summary>Show the note on the Versions tab that every saved version takes disk space until it is deleted.</summary>
+    public bool ShowVersionStorageHint { get; set; } = true;
     /// <summary>Where resizable splits (version list vs changelog) were left: share of the top part, by split name.</summary>
     public Dictionary<string, double> SplitRatios { get; set; } = [];
 

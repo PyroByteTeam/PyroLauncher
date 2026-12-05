@@ -83,6 +83,7 @@
                 <c:SectionItem Key="mods" Title="{l:T 'Mods'}" Glyph="{i:I EA86}" Group="{l:T 'Content'}"/>
                 <c:SectionItem Key="resourcepacks" Title="{l:T 'Resource Packs'}" Glyph="{i:I E790}" Group="{l:T 'Content'}"/>
                 <c:SectionItem Key="shaders" Title="{l:T 'Shaders'}" Glyph="{i:I E706}" Group="{l:T 'Content'}"/>
+                <c:SectionItem Key="versions" Title="{l:T 'Version control'}" Glyph="{i:I E81C}" Group="{l:T 'Content'}" IsVisible="{Binding Instance.IsVersionControlled}"/>
                 <c:SectionItem Key="screenshots" Title="{l:T 'Screenshots'}" Glyph="{i:I EB9F}" Group="{l:T 'World'}"/>
                 <c:SectionItem Key="servers" Title="{l:T 'Servers'}" Glyph="{i:I E774}" Group="{l:T 'World'}"/>
                 <c:SectionItem Key="logs" Title="{l:T 'Logs'}" Glyph="{i:I E9D9}" Group="{l:T 'Manage'}"/>

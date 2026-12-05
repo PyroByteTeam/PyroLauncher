@@ -154,6 +154,19 @@
                     </Grid>
                 </Border>
 
+                <StackPanel IsVisible="{Binding CanUseVersionControl}">
+                    <TextBlock Classes="h2" Text="{l:T 'Version control'}" Margin="0,28,0,4"/>
+                    <Border Classes="settingRow">
+                        <DockPanel>
+                            <ToggleSwitch DockPanel.Dock="Right" IsChecked="{Binding VersionControl}" MinWidth="0" Margin="12,0,0,0" VerticalAlignment="Center"/>
+                            <StackPanel Margin="0,0,16,0">
+                                <TextBlock Text="{l:T 'Manage versions of this modpack'}" FontWeight="SemiBold"/>
+                                <TextBlock Classes="faint" Text="{l:T 'Adds a Version control tab: save the mods, resource packs, shaders and configs as versions, see what changed between them and go back to any of them.'}" Margin="0,2,0,0" TextWrapping="Wrap"/>
+                            </StackPanel>
+                        </DockPanel>
+                    </Border>
+                </StackPanel>
+
                 <TextBlock Classes="h2" Text="{l:T 'Share'}" Margin="0,28,0,4"/>
                 <Border Classes="settingRow">
                     <DockPanel>
