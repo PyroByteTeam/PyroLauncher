@@ -399,8 +399,18 @@ foreach ($rid in $Runtime) {
                 ln -s /Applications (Join-Path $stage "Applications")
                 $dmg = Join-Path $artifacts "PyroLauncher-$version-$rid.dmg"
                 if (Test-Path $dmg) { Remove-Item $dmg -Force }
-                hdiutil create -volname "PyroLauncher" -srcfolder $stage -ov -format UDZO $dmg
-                $failed = $LASTEXITCODE -ne 0
+                # hdiutil intermittently fails with "Resource busy" while XProtect/Spotlight still hold
+                # the temporary image (common on CI runners), so retry a few times before giving up.
+                for ($attempt = 1; $attempt -le 5; $attempt++) {
+                    hdiutil create -volname "PyroLauncher" -srcfolder $stage -ov -format UDZO $dmg
+                    $failed = $LASTEXITCODE -ne 0
+                    if (-not $failed) { break }
+                    if ($attempt -lt 5) {
+                        Write-Warning "hdiutil failed ($rid), retrying in $($attempt * 5)s (attempt $attempt/5)"
+                        if (Test-Path $dmg) { Remove-Item $dmg -Force }
+                        Start-Sleep -Seconds ($attempt * 5)
+                    }
+                }
                 Remove-Item $stage -Recurse -Force
                 if ($failed) { throw "hdiutil failed ($rid)" }
                 $built += $dmg
