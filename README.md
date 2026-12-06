@@ -30,6 +30,17 @@ and skins · Server packs with a server panel · LAN over the internet · Partia
 
 The main reason behind the project was to make a launcher I actually want to play with, without sitting around waiting seconds for menus to load. Now, after the 2.0 update, I believe I have all the core features anyone would need without... overbloating the launcher
 
+## Platform testing
+
+Temporary, until every platform is tested.
+
+| Platform | Tested | Notes |
+| --- | :---: | --- |
+| Windows x64 | ✅ | Works. Rare edge cases or older versions may slip past our tests, [open an issue](https://github.com/PyroByteTeam/PyroLauncher/issues/new?template=bug_report.yml) |
+| Linux (`.deb`, AppImage) | ✅ | Works fully on Ubuntu. Same caveat as Windows |
+| macOS | ❔ | Not tested yet. Tried it? Share results in a [Suggestion issue](https://github.com/PyroByteTeam/PyroLauncher/issues/new?template=feature_request.yml) |
+| Windows ARM64 | ❔ | Not tested yet. Same as macOS |
+
 ## Building from source
 
 Requires the [.NET 10 SDK](https://dotnet.microsoft.com/download).
