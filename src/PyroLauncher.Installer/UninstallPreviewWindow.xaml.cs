@@ -96,7 +96,7 @@ public partial class UninstallPreviewWindow : Window
         var header = new StackPanel { Orientation = Orientation.Horizontal };
         var icon = new TextBlock { Text = glyph, Width = 22, VerticalAlignment = VerticalAlignment.Center };
         icon.SetResourceReference(TextBlock.FontFamilyProperty, "IconFont");
-        icon.SetResourceReference(TextBlock.ForegroundProperty, "Fg2");
+        icon.SetResourceReference(TextBlock.ForegroundProperty, "Muted");
         header.Children.Add(icon);
         header.Children.Add(new TextBlock { Text = text });
         var item = new TreeViewItem { Header = header, Padding = new Thickness(2) };

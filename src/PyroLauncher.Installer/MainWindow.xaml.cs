@@ -2,6 +2,9 @@ using System.Diagnostics;
 using System.IO;
 using System.Windows;
 using System.Windows.Controls;
+using System.Windows.Input;
+using System.Windows.Media;
+using System.Windows.Media.Animation;
 using Microsoft.Win32;
 
 namespace PyroLauncher.Installer;
@@ -25,6 +28,7 @@ public partial class MainWindow : Window
         LauncherBox.Text = _launcherText;
         _installed = InstallerCore.GetInstalled();
         _payload = InstallerCore.HasPayload ? InstallerCore.PayloadVersion() : null;
+        VersionText.Text = "v" + ((_payload ?? _installed?.Version)?.ToString(3) ?? "dev");
         PathBox.Text = _installed?.Path ?? InstallerCore.DefaultInstallDir;
         // Installed: show where the data is. Fresh: a new data folder; kept data is offered through "Connect" (ticked when found).
         DataBox.Text = _installed != null ? Storage.InstancesDir : InstallerCore.UserDataDir;
@@ -34,8 +38,8 @@ public partial class MainWindow : Window
         BuildDataOptions();
         ApplyTexts();
         Loc.Changed += ApplyTexts;
-        if (uninstallMode) ShowPage(UninstallPage);
-        else if (autoUpdate && _installed != null && InstallerCore.HasPayload) Loaded += async (_, _) => await AutoUpdateAsync(_installed.Path);
+        ShowPage(uninstallMode ? UninstallPage : MainPage, animate: false);
+        if (!uninstallMode && autoUpdate && _installed != null && InstallerCore.HasPayload) Loaded += async (_, _) => await AutoUpdateAsync(_installed.Path);
     }
 
     // ---- Language ----
@@ -47,7 +51,8 @@ public partial class MainWindow : Window
             var b = new Button
             {
                 Content = lang.Name, Tag = lang.Code, Style = (Style)FindResource("Ghost"),
-                Padding = new Thickness(8, 4, 8, 4), FontSize = 12, Margin = new Thickness(2, 0, 0, 0), Focusable = false,
+                Padding = new Thickness(8, 5, 8, 5), FontSize = 11.5, FontFamily = (FontFamily)FindResource("MonoFont"),
+                Margin = new Thickness(2, 0, 0, 0), Focusable = false,
             };
             b.Click += (_, _) => Loc.SetLanguage(lang.Code);
             LanguageBar.Children.Add(b);
@@ -61,7 +66,7 @@ public partial class MainWindow : Window
         {
             var active = (string)b.Tag == Loc.Language;
             b.FontWeight = active ? FontWeights.SemiBold : FontWeights.Normal;
-            b.Foreground = (System.Windows.Media.Brush)FindResource(active ? "Fg" : "Fg3");
+            b.Foreground = (Brush)FindResource(active ? "Fg" : "Dim");
         }
 
         UninstallInfo.Text = _installed == null
@@ -79,31 +84,27 @@ public partial class MainWindow : Window
             : Loc.T("Instances, game files, Java and caches - the large part.");
         DescribeExisting();
         ShowBackupWarning();
-        if (!_busy && ProgressPage.Visibility != Visibility.Visible) SetupMain();
+        if (_progressTitle != null) ProgressTitle.Text = _progressTitle();
+        if (_result != null) { DoneTitle.Text = _result.Value.Title(); DoneText.Text = _result.Value.Text(); }
+        if (!_busy && ProgressPage.Visibility != Visibility.Visible && DonePage.Visibility != Visibility.Visible) SetupMain();
     }
 
     // ---- Main page ----
 
     private async Task AutoUpdateAsync(string dir)
     {
-        _busy = true;
-        CloseX.IsEnabled = false;
-        ProgressHeading.Text = Loc.T("Updating…");
-        ShowPage(ProgressPage);
-        try
+        StartWork(() => Loc.T("Updating…"));
+        Exception? error = null;
+        try { await InstallerCore.InstallAsync(dir, InstallerCore.HasDesktopShortcut, MakeProgress()); }
+        catch (Exception ex) { error = ex; }
+        await FinishWork(error == null);
+        if (error == null)
         {
-            await InstallerCore.InstallAsync(dir, InstallerCore.HasDesktopShortcut, MakeProgress());
             StartLauncher(dir);
             Close();
+            return;
         }
-        catch (Exception ex)
-        {
-            ProgressHeading.Text = Loc.T("Update failed");
-            ProgressText.Text = ex.Message;
-            _busy = false;
-            CloseX.IsEnabled = true;
-            FinishButton.Visibility = Visibility.Visible;
-        }
+        ShowResult(false, () => Loc.T("Update failed"), () => error.Message, canLaunch: false);
     }
 
     private void SetupMain()
@@ -300,17 +301,73 @@ public partial class MainWindow : Window
         ExistingHint.Text = text;
     }
 
-    private void ShowPage(FrameworkElement page)
+    // ---- Pages, progress and result ----
+
+    /// <summary>Texts of the progress and result pages, kept as functions so they follow a language switch.</summary>
+    private Func<string>? _progressTitle;
+    private (Func<string> Title, Func<string> Text)? _result;
+    private Stopwatch? _workClock;
+
+    private void ShowPage(FrameworkElement page, bool animate = true)
     {
-        MainPage.Visibility = page == MainPage ? Visibility.Visible : Visibility.Collapsed;
-        UninstallPage.Visibility = page == UninstallPage ? Visibility.Visible : Visibility.Collapsed;
-        ProgressPage.Visibility = page == ProgressPage ? Visibility.Visible : Visibility.Collapsed;
+        foreach (var p in new FrameworkElement[] { MainPage, UninstallPage, ProgressPage, DonePage })
+            if (p != page) p.Visibility = Visibility.Collapsed;
+        page.Visibility = Visibility.Visible;
+        if (!animate) return;
+
+        var dur = TimeSpan.FromMilliseconds(380);
+        var ease = new CubicEase { EasingMode = EasingMode.EaseOut };
+        var shift = new TranslateTransform(24, 0);
+        page.RenderTransform = shift;
+        shift.BeginAnimation(TranslateTransform.XProperty, new DoubleAnimation(24, 0, dur) { EasingFunction = ease });
+        page.BeginAnimation(OpacityProperty, new DoubleAnimation(0, 1, dur) { EasingFunction = ease });
+    }
+
+    /// <summary>Locks the window and shows the progress ring.</summary>
+    private void StartWork(Func<string> title)
+    {
+        _busy = true;
+        CloseX.IsEnabled = false;
+        _progressTitle = title;
+        ProgressTitle.Text = title();
+        ProgressStatus.Text = "";
+        Orb.Reset();
+        _workClock = Stopwatch.StartNew();
+        ShowPage(ProgressPage);
+    }
+
+    /// <summary>Lets the ring visibly finish before the result replaces it.</summary>
+    private async Task FinishWork(bool ok)
+    {
+        var minimum = TimeSpan.FromSeconds(1.6) - (_workClock?.Elapsed ?? TimeSpan.Zero);
+        if (minimum > TimeSpan.Zero) await Task.Delay(minimum);
+        if (ok) { Orb.Progress = 1; await Task.Delay(650); }
+        _busy = false;
+        CloseX.IsEnabled = true;
+        _progressTitle = null;
+    }
+
+    private void ShowResult(bool ok, Func<string> title, Func<string> text, bool canLaunch)
+    {
+        _result = (title, text);
+        DoneTitle.Text = title();
+        DoneText.Text = text();
+        DoneCheck.Visibility = ok ? Visibility.Visible : Visibility.Collapsed;
+        DoneCross.Visibility = ok ? Visibility.Collapsed : Visibility.Visible;
+        LaunchAfter.Visibility = canLaunch ? Visibility.Visible : Visibility.Collapsed;
+        ShowPage(DonePage);
+
+        var ease = new CubicEase { EasingMode = EasingMode.EaseOut };
+        DoneRing.BeginAnimation(System.Windows.Shapes.Shape.StrokeDashOffsetProperty, new DoubleAnimation(93, 0, TimeSpan.FromMilliseconds(650)) { EasingFunction = ease });
+        var mark = ok ? DoneCheck : DoneCross;
+        mark.BeginAnimation(System.Windows.Shapes.Shape.StrokeDashOffsetProperty, new DoubleAnimation(ok ? 16 : 12, 0, TimeSpan.FromMilliseconds(420))
+            { BeginTime = TimeSpan.FromMilliseconds(450), EasingFunction = ease });
     }
 
     private Progress<(string msg, double pct)> MakeProgress() => new(p =>
     {
-        ProgressText.Text = p.msg;
-        Bar.Value = p.pct;
+        ProgressStatus.Text = p.msg;
+        Orb.Progress = p.pct;
     });
 
     /// <summary>A message with only an OK button.</summary>
@@ -414,41 +471,35 @@ public partial class MainWindow : Window
             !Confirm(Loc.T("PyroLauncher is running"), Loc.T("It has to be closed to continue."), Loc.T("Close and continue"), false))
             return;
 
-        _busy = true;
-        CloseX.IsEnabled = false;
-        ProgressHeading.Text = fresh ? Loc.T("Installing…") : Loc.T("Updating…");
-        ShowPage(ProgressPage);
-        var backupNote = backup == null ? "" : "\n\n" + Loc.F("A backup of your data is in {0}. It is not deleted automatically: delete it yourself once you no longer need it.", backup.Folder);
-        try
+        StartWork(() => fresh ? Loc.T("Installing…") : Loc.T("Updating…"));
+        string BackupNote() => backup == null ? "" : "\n\n" + Loc.F("A backup of your data is in {0}. It is not deleted automatically: delete it yourself once you no longer need it.", backup.Folder);
+        Exception? error = null;
+        try { await InstallerCore.InstallAsync(dir, DesktopShortcut.IsChecked == true, MakeProgress(), data, backup); }
+        catch (Exception ex) { error = ex; }
+        await FinishWork(error == null);
+
+        if (error != null)
         {
-            await InstallerCore.InstallAsync(dir, DesktopShortcut.IsChecked == true, MakeProgress(), data, backup);
-            _launchDir = dir;
-            ProgressHeading.Text = Loc.T("All set");
-            ProgressText.Text = Loc.F("PyroLauncher {0} is installed in {1}.", _payload?.ToString(3), dir);
+            var backupKept = backup != null && Directory.Exists(backup.Folder);
+            ShowResult(false, () => Loc.T("Setup failed"), () => error.Message + (backupKept ? BackupNote() : ""), canLaunch: false);
+            return;
+        }
+
+        _launchDir = dir;
+        ShowResult(true, () => Loc.T("All set"), () =>
+        {
+            var text = Loc.F("PyroLauncher {0} is installed in {1}.", _payload?.ToString(3), dir);
             if (data != null)
             {
                 var custom = new[] { data.InstancesDir, data.GameDataDir }.Distinct(StringComparer.OrdinalIgnoreCase)
                     .Where(d => !Storage.SamePath(d, InstallerCore.UserDataDir)).ToList();
                 if (custom.Count > 0)
-                    ProgressText.Text += "\n" + Loc.F("Instances and game files are stored in {0}.", string.Join(", ", custom));
+                    text += "\n" + Loc.F("Instances and game files are stored in {0}.", string.Join(", ", custom));
                 if (!Storage.SamePath(data.LauncherDir, InstallerCore.DefaultUserDataDir))
-                    ProgressText.Text += "\n" + Loc.F("Settings and accounts are stored in {0}.", data.LauncherDir);
+                    text += "\n" + Loc.F("Settings and accounts are stored in {0}.", data.LauncherDir);
             }
-            ProgressText.Text += backupNote;
-            LaunchAfter.Visibility = Visibility.Visible;
-        }
-        catch (Exception ex)
-        {
-            ProgressHeading.Text = Loc.T("Setup failed");
-            ProgressText.Text = ex.Message;
-            if (backup != null && Directory.Exists(backup.Folder)) ProgressText.Text += backupNote;
-        }
-        finally
-        {
-            _busy = false;
-            CloseX.IsEnabled = true;
-            FinishButton.Visibility = Visibility.Visible;
-        }
+            return text + BackupNote();
+        }, canLaunch: true);
     }
 
     // ---- Uninstall page ----
@@ -464,9 +515,9 @@ public partial class MainWindow : Window
             var desc = new TextBlock
             {
                 FontSize = 12,
-                Margin = new Thickness(27, 3, 0, 0),
+                Margin = new Thickness(28, 3, 0, 0),
                 TextWrapping = TextWrapping.Wrap,
-                Foreground = (System.Windows.Media.Brush)FindResource("Fg3"),
+                Foreground = (Brush)FindResource("Muted"),
             };
             panel.Children.Add(desc);
             CategoryList.Children.Add(panel);
@@ -500,32 +551,26 @@ public partial class MainWindow : Window
         var plan = InstallerCore.PlanUninstall(InstallerCore.GetInstalled(), selected.Select(c => c.Key).ToList());
         if (!UninstallPreviewWindow.Show(this, plan)) return;
 
-        _busy = true;
-        CloseX.IsEnabled = false;
-        ProgressHeading.Text = Loc.T("Uninstalling…");
-        ShowPage(ProgressPage);
-        try
+        StartWork(() => Loc.T("Uninstalling…"));
+        Exception? error = null;
+        try { await InstallerCore.UninstallAsync(plan, MakeProgress()); }
+        catch (Exception ex) { error = ex; }
+        await FinishWork(error == null);
+
+        if (error != null)
         {
-            await InstallerCore.UninstallAsync(plan, MakeProgress());
-            ProgressHeading.Text = Loc.T("PyroLauncher was removed");
+            ShowResult(false, () => Loc.T("Uninstall failed"), () => error.Message, canLaunch: false);
+            return;
+        }
+        ShowResult(true, () => Loc.T("PyroLauncher was removed"), () =>
+        {
             var kept = InstallerCore.DataCategories.Where(c => !selected.Contains(c)).Select(c => Loc.T(c.Title).ToLower(Loc.Culture)).ToList();
-            ProgressText.Text = kept.Count == 0
+            return kept.Count == 0
                 ? Loc.T("The launcher and all of its data were deleted.")
                 : selected.Count == 0
                     ? Loc.F("Your data is still in {0}.", folders.Replace("\n", ", "))
                     : Loc.F("Kept: {0} (in {1}).", string.Join(", ", kept), folders.Replace("\n", ", "));
-        }
-        catch (Exception ex)
-        {
-            ProgressHeading.Text = Loc.T("Uninstall failed");
-            ProgressText.Text = ex.Message;
-        }
-        finally
-        {
-            _busy = false;
-            CloseX.IsEnabled = true;
-            FinishButton.Visibility = Visibility.Visible;
-        }
+        }, canLaunch: false);
     }
 
     // ---- Buttons ----
@@ -596,4 +641,9 @@ public partial class MainWindow : Window
     private void ShowUninstall_Click(object sender, RoutedEventArgs e) => ShowPage(UninstallPage);
     private void Back_Click(object sender, RoutedEventArgs e) => ShowPage(MainPage);
     private void Close_Click(object sender, RoutedEventArgs e) { if (!_busy) Close(); }
+
+    private void Frame_MouseLeftButtonDown(object sender, MouseButtonEventArgs e)
+    {
+        if (e.ButtonState == MouseButtonState.Pressed && e.OriginalSource is not TextBox) DragMove();
+    }
 }

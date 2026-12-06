@@ -2,134 +2,182 @@
         xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
         xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
         xmlns:local="clr-namespace:PyroLauncher.Installer"
-        Title="{local:T 'PyroLauncher Setup'}" Icon="/pyro.ico" Width="640" Height="720" ResizeMode="NoResize"
-        WindowStartupLocation="CenterScreen" Background="{StaticResource Bg0}" Foreground="{StaticResource Fg}"
-        FontFamily="Segoe UI Variable Text, Segoe UI" FontSize="13" UseLayoutRounding="True" TextOptions.TextFormattingMode="Display">
-    <WindowChrome.WindowChrome>
-        <WindowChrome CaptionHeight="40" ResizeBorderThickness="0" GlassFrameThickness="0" CornerRadius="0"/>
-    </WindowChrome.WindowChrome>
-    <Border BorderBrush="{StaticResource Line}" BorderThickness="1">
-        <Grid>
+        Title="{local:T 'PyroLauncher Setup'}" Icon="/pyro.ico" Width="720" Height="780" ResizeMode="NoResize"
+        WindowStyle="None" AllowsTransparency="True" Background="Transparent"
+        WindowStartupLocation="CenterScreen" Foreground="{StaticResource Fg}"
+        FontFamily="{StaticResource UiFont}" FontSize="13" UseLayoutRounding="True" TextOptions.TextFormattingMode="Display">
+
+    <Border Style="{StaticResource Frame}" MouseLeftButtonDown="Frame_MouseLeftButtonDown">
+        <Grid ClipToBounds="True">
             <Grid.RowDefinitions>
-                <RowDefinition Height="40"/>
+                <RowDefinition Height="60"/>
                 <RowDefinition Height="*"/>
             </Grid.RowDefinitions>
-            <DockPanel>
-                <Button DockPanel.Dock="Right" Style="{StaticResource TitleButton}" Content="&#xE8BB;" Click="Close_Click" x:Name="CloseX"/>
-                <!-- Language switch: one button per language, the active one is highlighted -->
-                <StackPanel x:Name="LanguageBar" DockPanel.Dock="Right" Orientation="Horizontal" VerticalAlignment="Center" Margin="0,0,8,0"
-                            WindowChrome.IsHitTestVisibleInChrome="True"/>
-                <StackPanel Orientation="Horizontal" Margin="16,0,0,0" VerticalAlignment="Center">
-                    <Border Width="22" Height="22" CornerRadius="6" RenderOptions.BitmapScalingMode="HighQuality">
+
+            <Rectangle Grid.RowSpan="2" Style="{StaticResource Dots}"/>
+
+            <!-- Header: logo, version, language switch and close -->
+            <Grid Margin="22,0,14,0">
+                <StackPanel Orientation="Horizontal" VerticalAlignment="Center">
+                    <Border Width="30" Height="30" CornerRadius="8" RenderOptions.BitmapScalingMode="HighQuality">
                         <Border.Background><ImageBrush ImageSource="/logo.png" Stretch="UniformToFill"/></Border.Background>
                     </Border>
-                    <TextBlock Text="{local:T 'PyroLauncher Setup'}" Margin="10,0,0,0" VerticalAlignment="Center" Foreground="{StaticResource Fg2}"/>
+                    <TextBlock Text="PyroLauncher" FontSize="15" FontWeight="Bold" VerticalAlignment="Center" Margin="12,0,0,0"/>
+                    <TextBlock Text="{local:T 'Setup'}" FontSize="15" Foreground="{StaticResource Muted}" VerticalAlignment="Center" Margin="6,0,0,0"/>
+                    <Border BorderBrush="{StaticResource LineStrong}" BorderThickness="1" CornerRadius="10" Padding="8,2" Margin="12,0,0,0" VerticalAlignment="Center">
+                        <TextBlock x:Name="VersionText" FontSize="11" FontFamily="{StaticResource MonoFont}" Foreground="{StaticResource Muted}"/>
+                    </Border>
                 </StackPanel>
-            </DockPanel>
+                <StackPanel Orientation="Horizontal" HorizontalAlignment="Right" VerticalAlignment="Center">
+                    <!-- One button per language, the active one is highlighted -->
+                    <StackPanel x:Name="LanguageBar" Orientation="Horizontal" Margin="0,0,4,0"/>
+                    <Button x:Name="CloseX" Style="{StaticResource ChromeButton}" Click="Close_Click" ToolTip="{local:T 'Close'}">
+                        <Path Data="M0,0 L10,10 M10,0 L0,10" StrokeThickness="1.2"
+                              Stroke="{Binding Foreground, RelativeSource={RelativeSource AncestorType=Button}}"/>
+                    </Button>
+                </StackPanel>
+            </Grid>
 
-            <Grid Grid.Row="1" Margin="36,18,36,28">
+            <Grid Grid.Row="1" Margin="44,6,44,34">
+
+                <!-- Install / update / repair: locations and options -->
                 <DockPanel x:Name="MainPage">
                     <StackPanel DockPanel.Dock="Top">
-                        <TextBlock x:Name="Heading" FontSize="26" FontWeight="SemiBold" FontFamily="Segoe UI Variable Display, Segoe UI"/>
-                        <TextBlock x:Name="SubHeading" Foreground="{StaticResource Fg2}" Margin="0,6,0,0" TextWrapping="Wrap"/>
+                        <TextBlock x:Name="Heading" FontSize="30" FontWeight="SemiBold"/>
+                        <TextBlock x:Name="SubHeading" Style="{StaticResource Hint}" Margin="0,8,0,0" MaxWidth="560" HorizontalAlignment="Left"/>
                     </StackPanel>
-                    <DockPanel DockPanel.Dock="Bottom" LastChildFill="False">
+                    <DockPanel DockPanel.Dock="Bottom" LastChildFill="False" Margin="0,18,0,0">
                         <Button x:Name="UninstallLink" DockPanel.Dock="Left" Style="{StaticResource Ghost}" Content="{local:T 'Uninstall…'}" Click="ShowUninstall_Click"/>
-                        <Button x:Name="PrimaryButton" DockPanel.Dock="Right" Style="{StaticResource Primary}" Click="Install_Click" MinWidth="130"/>
+                        <Button x:Name="PrimaryButton" DockPanel.Dock="Right" Style="{StaticResource Primary}" Click="Install_Click"/>
                         <Button x:Name="LaunchButton" DockPanel.Dock="Right" Content="{local:T 'Launch'}" Click="Launch_Click" Margin="0,0,10,0"/>
                     </DockPanel>
-                    <ScrollViewer VerticalScrollBarVisibility="Auto" Margin="0,22,0,12" Focusable="False">
+                    <ScrollViewer VerticalScrollBarVisibility="Auto" Margin="0,24,-14,0" Padding="0,0,14,0" Focusable="False">
                     <StackPanel x:Name="Options">
                         <!-- Reinstalling after a partial uninstall (fresh installs only) -->
-                        <StackPanel x:Name="ConnectPanel" Margin="0,0,0,18">
+                        <StackPanel x:Name="ConnectPanel" Margin="0,0,0,20">
                             <CheckBox x:Name="ConnectData" Content="{local:T 'Connect to data from an earlier install'}" Click="ConnectData_Click"/>
-                            <TextBlock Foreground="{StaticResource Fg3}" FontSize="12" Margin="27,4,0,0" TextWrapping="Wrap"
+                            <TextBlock Style="{StaticResource Hint}" FontSize="12" Margin="28,4,0,0"
                                        Text="{local:T 'For reinstalling: keeps using instances, game files or settings that were not deleted.'}"/>
-                            <StackPanel x:Name="ExistingPanel" Margin="27,10,0,0">
+                            <StackPanel x:Name="ExistingPanel" Margin="28,10,0,0">
                                 <DockPanel>
                                     <Button DockPanel.Dock="Right" Content="{local:T 'Browse…'}" Click="BrowseExisting_Click" Margin="8,0,0,0"/>
                                     <TextBox x:Name="ExistingBox" TextChanged="ExistingBox_TextChanged"/>
                                 </DockPanel>
-                                <TextBlock x:Name="ExistingHint" Foreground="{StaticResource Fg2}" FontSize="12" Margin="0,6,0,0" TextWrapping="Wrap"/>
+                                <TextBlock x:Name="ExistingHint" Style="{StaticResource Hint}" FontSize="12" Margin="0,8,0,0"/>
                             </StackPanel>
                         </StackPanel>
 
-                        <TextBlock Text="{local:T 'LAUNCHER LOCATION'}" FontSize="11" FontWeight="SemiBold" Foreground="{StaticResource Fg3}" Margin="0,0,0,6"/>
+                        <TextBlock Text="{local:T 'LAUNCHER LOCATION'}" Style="{StaticResource Caption}" Margin="0,0,0,8"/>
                         <DockPanel>
                             <Button x:Name="BrowseInstall" DockPanel.Dock="Right" Content="{local:T 'Browse…'}" Click="Browse_Click" Margin="8,0,0,0"/>
                             <TextBox x:Name="PathBox"/>
                         </DockPanel>
-                        <TextBlock Foreground="{StaticResource Fg3}" FontSize="12" Margin="0,6,0,0" TextWrapping="Wrap"
+                        <TextBlock Style="{StaticResource Hint}" FontSize="12" Margin="0,8,0,0"
                                    Text="{local:T 'The program itself. Installs for the current user only - no administrator rights needed.'}"/>
 
-                        <TextBlock Text="{local:T 'SETTINGS FOLDER'}" FontSize="11" FontWeight="SemiBold" Foreground="{StaticResource Fg3}" Margin="0,18,0,6"/>
+                        <TextBlock Text="{local:T 'SETTINGS FOLDER'}" Style="{StaticResource Caption}" Margin="0,20,0,8"/>
                         <DockPanel>
                             <Button x:Name="ResetLauncher" DockPanel.Dock="Right" Style="{StaticResource Ghost}" Content="{local:T 'Default'}" Click="ResetLauncher_Click" Margin="4,0,0,0"/>
                             <Button x:Name="BrowseLauncher" DockPanel.Dock="Right" Content="{local:T 'Browse…'}" Click="BrowseLauncher_Click" Margin="8,0,0,0"/>
                             <TextBox x:Name="LauncherBox" TextChanged="LauncherBox_TextChanged"/>
                         </DockPanel>
-                        <TextBlock Foreground="{StaticResource Fg3}" FontSize="12" Margin="0,6,0,0" TextWrapping="Wrap"
+                        <TextBlock Style="{StaticResource Hint}" FontSize="12" Margin="0,8,0,0"
                                    Text="{local:T 'Settings, accounts, skins, themes, sounds and logs - the small part.'}"/>
 
                         <StackPanel x:Name="DataPanel">
-                            <TextBlock Text="{local:T 'DATA FOLDER'}" FontSize="11" FontWeight="SemiBold" Foreground="{StaticResource Fg3}" Margin="0,18,0,6"/>
+                            <TextBlock Text="{local:T 'DATA FOLDER'}" Style="{StaticResource Caption}" Margin="0,20,0,8"/>
                             <DockPanel>
                                 <Button x:Name="ResetData" DockPanel.Dock="Right" Style="{StaticResource Ghost}" Content="{local:T 'Default'}" Click="ResetData_Click" Margin="4,0,0,0"/>
                                 <Button x:Name="BrowseData" DockPanel.Dock="Right" Content="{local:T 'Browse…'}" Click="BrowseData_Click" Margin="8,0,0,0"/>
                                 <TextBox x:Name="DataBox"/>
                             </DockPanel>
-                            <TextBlock x:Name="DataHint" Foreground="{StaticResource Fg3}" FontSize="12" Margin="0,6,0,0" TextWrapping="Wrap"/>
+                            <TextBlock x:Name="DataHint" Style="{StaticResource Hint}" FontSize="12" Margin="0,8,0,0"/>
                         </StackPanel>
 
                         <!-- Updating, or reinstalling onto kept data: an optional copy of that data first -->
-                        <StackPanel x:Name="BackupPanel" Margin="0,18,0,0">
+                        <StackPanel x:Name="BackupPanel" Margin="0,22,0,0">
                             <CheckBox x:Name="BackupData" Content="{local:T 'Back up my data first'}" Click="BackupData_Click"/>
-                            <TextBlock Foreground="{StaticResource Fg3}" FontSize="12" Margin="27,4,0,0" TextWrapping="Wrap"
+                            <TextBlock Style="{StaticResource Hint}" FontSize="12" Margin="28,4,0,0"
                                        Text="{local:T 'Copies settings, accounts, instances and server packs to another folder before anything is changed, in case something goes wrong.'}"/>
-                            <StackPanel x:Name="BackupOptions" Margin="27,10,0,0" Visibility="Collapsed">
+                            <StackPanel x:Name="BackupOptions" Margin="28,10,0,0" Visibility="Collapsed">
                                 <DockPanel>
                                     <Button DockPanel.Dock="Right" Content="{local:T 'Browse…'}" Click="BrowseBackup_Click" Margin="8,0,0,0"/>
                                     <TextBox x:Name="BackupBox" TextChanged="BackupBox_TextChanged"/>
                                 </DockPanel>
-                                <TextBlock x:Name="BackupWarning" Foreground="{StaticResource Warn}" FontSize="12" Margin="0,6,0,0" TextWrapping="Wrap"/>
+                                <TextBlock x:Name="BackupWarning" Foreground="{StaticResource Warn}" FontSize="12" Margin="0,8,0,0" TextWrapping="Wrap"/>
                             </StackPanel>
                         </StackPanel>
 
-                        <CheckBox x:Name="DesktopShortcut" Content="{local:T 'Create a desktop shortcut'}" IsChecked="True" Margin="0,18,0,0"/>
+                        <CheckBox x:Name="DesktopShortcut" Content="{local:T 'Create a desktop shortcut'}" IsChecked="True" Margin="0,22,0,0"/>
                     </StackPanel>
                     </ScrollViewer>
                 </DockPanel>
 
+                <!-- Uninstall: what else to delete besides the program -->
                 <DockPanel x:Name="UninstallPage" Visibility="Collapsed">
                     <StackPanel DockPanel.Dock="Top">
-                        <TextBlock Text="{local:T 'Uninstall PyroLauncher'}" FontSize="26" FontWeight="SemiBold" FontFamily="Segoe UI Variable Display, Segoe UI"/>
-                        <TextBlock x:Name="UninstallInfo" Foreground="{StaticResource Fg2}" Margin="0,6,0,0" TextWrapping="Wrap"/>
+                        <TextBlock Text="{local:T 'Uninstall PyroLauncher'}" FontSize="30" FontWeight="SemiBold"/>
+                        <TextBlock x:Name="UninstallInfo" Style="{StaticResource Hint}" Margin="0,8,0,0"/>
                     </StackPanel>
-                    <DockPanel DockPanel.Dock="Bottom" LastChildFill="False">
+                    <DockPanel DockPanel.Dock="Bottom" LastChildFill="False" Margin="0,18,0,0">
                         <Button x:Name="BackButton" DockPanel.Dock="Left" Style="{StaticResource Ghost}" Content="{local:T 'Back'}" Click="Back_Click"/>
-                        <Button DockPanel.Dock="Right" Style="{StaticResource Primary}" Content="{local:T 'Uninstall'}" Click="Uninstall_Click" MinWidth="130"/>
+                        <Button DockPanel.Dock="Right" Style="{StaticResource Primary}" Content="{local:T 'Uninstall'}" Click="Uninstall_Click"/>
                     </DockPanel>
-                    <StackPanel Margin="0,20,0,0">
-                        <TextBlock x:Name="UninstallExplain" Foreground="{StaticResource Fg2}" FontSize="12" TextWrapping="Wrap" Margin="0,0,0,12"/>
-                        <CheckBox x:Name="SelectAll" Content="{local:T 'Delete everything'}" FontWeight="SemiBold" IsThreeState="True"
-                                  Click="SelectAll_Click"/>
-                        <StackPanel x:Name="CategoryList" Margin="27,10,0,0"/>
-                        <TextBlock Foreground="{StaticResource Fg3}" FontSize="12" Margin="0,6,0,0" TextWrapping="Wrap"
-                                   Text="{local:T 'Deleted data cannot be recovered.'}"/>
-                    </StackPanel>
+                    <ScrollViewer VerticalScrollBarVisibility="Auto" Margin="0,24,-14,0" Padding="0,0,14,0" Focusable="False">
+                        <StackPanel>
+                            <TextBlock x:Name="UninstallExplain" Style="{StaticResource Hint}" FontSize="12" Margin="0,0,0,16"/>
+                            <CheckBox x:Name="SelectAll" Content="{local:T 'Delete everything'}" FontWeight="SemiBold" IsThreeState="True"
+                                      Click="SelectAll_Click"/>
+                            <StackPanel x:Name="CategoryList" Margin="28,12,0,0"/>
+                            <TextBlock Style="{StaticResource Hint}" FontSize="12" Margin="0,6,0,0"
+                                       Text="{local:T 'Deleted data cannot be recovered.'}"/>
+                        </StackPanel>
+                    </ScrollViewer>
                 </DockPanel>
 
-                <DockPanel x:Name="ProgressPage" Visibility="Collapsed">
-                    <StackPanel DockPanel.Dock="Top">
-                        <TextBlock x:Name="ProgressHeading" FontSize="26" FontWeight="SemiBold" FontFamily="Segoe UI Variable Display, Segoe UI"/>
-                        <TextBlock x:Name="ProgressText" Foreground="{StaticResource Fg2}" Margin="0,6,0,0" TextWrapping="Wrap"/>
+                <!-- Progress ring while files are copied or removed -->
+                <Grid x:Name="ProgressPage" Visibility="Collapsed">
+                    <StackPanel VerticalAlignment="Center" HorizontalAlignment="Center">
+                        <local:ProgressOrb x:Name="Orb" Width="220" Height="220"/>
+                        <TextBlock x:Name="ProgressTitle" FontSize="20" FontWeight="SemiBold" HorizontalAlignment="Center" Margin="0,22,0,0"/>
+                        <TextBlock x:Name="ProgressStatus" FontFamily="{StaticResource MonoFont}" FontSize="11.5"
+                                   Foreground="{StaticResource Muted}" HorizontalAlignment="Center" Margin="0,8,0,0"
+                                   TextTrimming="CharacterEllipsis" MaxWidth="560"/>
                     </StackPanel>
-                    <DockPanel DockPanel.Dock="Bottom" LastChildFill="False">
-                        <Button x:Name="FinishButton" DockPanel.Dock="Right" Style="{StaticResource Primary}" Content="{local:T 'Finish'}" Click="Finish_Click" MinWidth="130" Visibility="Collapsed"/>
-                        <CheckBox x:Name="LaunchAfter" DockPanel.Dock="Left" Content="{local:T 'Launch PyroLauncher'}" IsChecked="True" VerticalAlignment="Center" Visibility="Collapsed"/>
+                </Grid>
+
+                <!-- Result: installed, updated, removed or failed -->
+                <Grid x:Name="DonePage" Visibility="Collapsed">
+                    <Grid.RowDefinitions>
+                        <RowDefinition Height="*"/>
+                        <RowDefinition Height="Auto"/>
+                    </Grid.RowDefinitions>
+                    <ScrollViewer VerticalScrollBarVisibility="Auto" Focusable="False" VerticalAlignment="Center">
+                        <StackPanel HorizontalAlignment="Center">
+                            <Canvas Width="96" Height="96" HorizontalAlignment="Center">
+                                <Ellipse x:Name="DoneRing" Width="88" Height="88" Canvas.Left="4" Canvas.Top="4" Stroke="White" StrokeThickness="3"
+                                         StrokeDashArray="93 93" StrokeDashOffset="93" RenderTransformOrigin="0.5,0.5">
+                                    <Ellipse.RenderTransform>
+                                        <RotateTransform Angle="-90"/>
+                                    </Ellipse.RenderTransform>
+                                </Ellipse>
+                                <Path x:Name="DoneCheck" Data="M30,49 L42,61 L67,35" Stroke="White" StrokeThickness="3.5"
+                                      StrokeStartLineCap="Round" StrokeEndLineCap="Round" StrokeLineJoin="Round"
+                                      StrokeDashArray="16 16" StrokeDashOffset="16"/>
+                                <Path x:Name="DoneCross" Data="M34,34 L62,62 M62,34 L34,62" Stroke="White" StrokeThickness="3.5"
+                                      StrokeStartLineCap="Round" StrokeEndLineCap="Round"
+                                      StrokeDashArray="12 12" StrokeDashOffset="12" Visibility="Collapsed"/>
+                            </Canvas>
+                            <TextBlock x:Name="DoneTitle" FontSize="26" FontWeight="SemiBold" HorizontalAlignment="Center"
+                                       TextAlignment="Center" TextWrapping="Wrap" Margin="0,24,0,0"/>
+                            <TextBlock x:Name="DoneText" Style="{StaticResource Hint}" TextAlignment="Center" MaxWidth="540" Margin="0,8,0,0"/>
+                        </StackPanel>
+                    </ScrollViewer>
+                    <DockPanel Grid.Row="1" LastChildFill="False" Margin="0,18,0,0">
+                        <CheckBox x:Name="LaunchAfter" DockPanel.Dock="Left" Content="{local:T 'Launch PyroLauncher'}" IsChecked="True" VerticalAlignment="Center"/>
+                        <Button x:Name="FinishButton" DockPanel.Dock="Right" Style="{StaticResource Primary}" Content="{local:T 'Finish'}" Click="Finish_Click"/>
                     </DockPanel>
-                    <ProgressBar x:Name="Bar" Margin="0,40,0,0" VerticalAlignment="Top" Maximum="1"/>
-                </DockPanel>
+                </Grid>
             </Grid>
         </Grid>
     </Border>
