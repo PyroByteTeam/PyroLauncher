@@ -20,13 +20,13 @@
                             <RadioButton x:Name="NavHome" Classes="nav" Content="{l:T 'Home'}" Tag="{i:I E80F}"/>
                             <RadioButton x:Name="NavServers" Classes="nav" Content="{l:T 'Servers'}" Tag="{i:I E968}"/>
                             <RadioButton x:Name="NavDiscover" Classes="nav" Content="{l:T 'Discover'}" Tag="{i:I E909}"/>
-                            <RadioButton x:Name="NavProfile" Classes="nav" Content="{l:T 'Profile'}" Tag="{i:I E77B}"/>
                             <RadioButton x:Name="NavPresets" Classes="nav" Content="{l:T 'Presets'}" Tag="{i:I E8FD}"/>
                             <RadioButton x:Name="NavDownloads" Classes="nav" Content="{l:T 'Downloads'}" Tag="{i:I E896}"/>
                             <RadioButton x:Name="NavLan" Classes="nav" Content="{l:T 'LAN'}" Tag="{i:I E125}"/>
                             <RadioButton x:Name="NavSettings" Classes="nav" Content="{l:T 'Settings'}" Tag="{i:I E713}"/>
                         </StackPanel>
-                        <Border DockPanel.Dock="Bottom" Width="{l:S 36}" Height="{l:S 36}" CornerRadius="8" Background="{StaticResource Bg3}" Margin="0,0,0,20">
+                        <Border x:Name="AccountHead" DockPanel.Dock="Bottom" Width="{l:S 36}" Height="{l:S 36}" CornerRadius="8" Background="{StaticResource Bg3}" Margin="0,0,0,20"
+                                BorderBrush="{StaticResource Accent}">
                             <TextBlock Classes="icon" Text="{i:I E77B}" FontSize="{l:S 15}" Foreground="{StaticResource Fg2}" HorizontalAlignment="Center"/>
                         </Border>
                         <TextBlock DockPanel.Dock="Bottom" Text="Steve" FontSize="{l:S 11}" Foreground="{StaticResource Fg3}" HorizontalAlignment="Center" Margin="0,0,0,4"/>

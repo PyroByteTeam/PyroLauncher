@@ -36,10 +36,9 @@ public static class Keybinds
         new("home", "pages", L.T("Home"), L.T("Open the Home page."), "Ctrl+D1"),
         new("serverpacks", "pages", L.T("Server packs"), L.T("Open the Server packs page."), "Ctrl+D2"),
         new("discover", "pages", L.T("Discover"), L.T("Open the Discover page."), "Ctrl+D3"),
-        new("profile", "pages", L.T("Profile"), L.T("Open the Profile page."), "Ctrl+D4"),
-        new("presets", "pages", L.T("Presets"), L.T("Open the Presets page."), "Ctrl+D5"),
-        new("downloads", "pages", L.T("Downloads"), L.T("Open the Downloads page."), "Ctrl+D6"),
-        new("lan", "pages", L.T("LAN"), L.T("Open the LAN page."), "Ctrl+D7"),
+        new("presets", "pages", L.T("Presets"), L.T("Open the Presets page."), "Ctrl+D4"),
+        new("downloads", "pages", L.T("Downloads"), L.T("Open the Downloads page."), "Ctrl+D5"),
+        new("lan", "pages", L.T("LAN"), L.T("Open the LAN page."), "Ctrl+D6"),
         new("settings", "pages", L.T("Settings"), L.T("Open the Settings page."), "Ctrl+OemComma"),
     ];
 
@@ -163,7 +162,7 @@ public static class Keybinds
             case "home":
                 main.GoHomeCommand.Execute(null);
                 return true;
-            case "serverpacks" or "discover" or "profile" or "presets" or "downloads" or "lan" or "settings":
+            case "serverpacks" or "discover" or "presets" or "downloads" or "lan" or "settings":
                 main.Nav = id;
                 return true;
             case "newinstance":
