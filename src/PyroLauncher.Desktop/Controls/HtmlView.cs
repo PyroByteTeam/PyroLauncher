@@ -1,5 +1,6 @@
 using Avalonia;
 using Avalonia.Controls;
+using Avalonia.Interactivity;
 using Avalonia.Media;
 using PyroLauncher.Core;
 using TheArtOfDev.HtmlRenderer.Avalonia;
@@ -65,6 +66,20 @@ public class HtmlView : UserControl
         return panel;
     }
 
+    /// <summary>
+    /// A scroller that keeps the wheel to itself while its text is taller than it: reaching the end does not pass the
+    /// scroll on to the page around it. Text that fits leaves the wheel to the page.
+    /// </summary>
+    private static ScrollViewer CreateScroller(Control content)
+    {
+        var sv = new ScrollViewer { Content = content, IsScrollChainingEnabled = false };
+        sv.AddHandler(PointerWheelChangedEvent, (_, e) =>
+        {
+            if (sv.Extent.Height > sv.Viewport.Height + 0.5) e.Handled = true;
+        }, RoutingStrategies.Bubble, handledEventsToo: true);
+        return sv;
+    }
+
     /// <summary>Sizes match the launcher's own text (14 px body) and follow the theme's font size.</summary>
     private static string BuildCss()
     {
@@ -86,7 +101,7 @@ public class HtmlView : UserControl
             _panel = CreatePanel(FitHeight);
             _panel.Text = string.IsNullOrWhiteSpace(Html) ? "<p class='empty'>Nothing here.</p>" : Html;
             // HtmlLabel does not scroll by itself.
-            Content = FitHeight ? new ScrollViewer { Content = _panel } : _panel;
+            Content = FitHeight ? CreateScroller(_panel) : _panel;
         }
         if (change.Property == HtmlProperty)
             _panel.Text = string.IsNullOrWhiteSpace(Html) ? "<p class='empty'>Nothing here.</p>" : Html;
