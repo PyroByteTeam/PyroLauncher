@@ -574,7 +574,7 @@ public partial class SearchViewModel : ObservableObject
                 Icon = p.Icon, Glyph = "", Keywords = "server",
                 Run = () => ServerService.Open(p),
             });
-            var verb = p.IsRunning ? L.T("Stop") : p.IsInstalled ? L.T("Start") : L.T("Install");
+            var verb = p.IsStopping ? L.T("Kill") : p.IsRunning ? L.T("Stop") : p.IsInstalled ? L.T("Start") : L.T("Install");
             list.Add(new()
             {
                 Id = "packrun:" + p.Id, Kind = SearchKind.Action, Title = $"{verb}: {p.Name}", Subtitle = p.VersionText,

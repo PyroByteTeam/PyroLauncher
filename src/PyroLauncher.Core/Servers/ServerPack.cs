@@ -91,15 +91,15 @@ public partial class ServerPack : ObservableObject
     /// <summary>The last memory samples as a fraction of the configured memory, oldest first.</summary>
     public IReadOnlyList<double> MemoryHistory { get; private set; } = [];
     private const int HistoryLength = 40;
-    public string ToggleGlyph => IsBusy ? "" : IsRunning ? "" : IsInstalled ? "" : "";
-    public string ToggleTip => IsBusy ? Status ?? "" : IsRunning ? L.T("Stop server") : IsInstalled ? L.T("Start server") : L.T("Install server");
+    public string ToggleGlyph => IsStopping ? "" : IsBusy ? "" : IsRunning ? "" : IsInstalled ? "" : "";
+    public string ToggleTip => IsStopping ? L.T("Kill server") : IsBusy ? Status ?? "" : IsRunning ? L.T("Stop server") : IsInstalled ? L.T("Start server") : L.T("Install server");
 
     protected override void OnPropertyChanged(System.ComponentModel.PropertyChangedEventArgs e)
     {
         base.OnPropertyChanged(e);
         switch (e.PropertyName)
         {
-            case nameof(IsRunning) or nameof(IsBusy) or nameof(IsReady) or nameof(Status):
+            case nameof(IsRunning) or nameof(IsBusy) or nameof(IsReady) or nameof(Status) or nameof(IsStopping):
                 base.OnPropertyChanged(new System.ComponentModel.PropertyChangedEventArgs(nameof(StateText)));
                 base.OnPropertyChanged(new System.ComponentModel.PropertyChangedEventArgs(nameof(ToggleGlyph)));
                 base.OnPropertyChanged(new System.ComponentModel.PropertyChangedEventArgs(nameof(ToggleTip)));

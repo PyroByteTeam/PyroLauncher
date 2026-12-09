@@ -71,9 +71,12 @@ public static class ServerService
         }
     }
 
+    /// <summary>Start, stop, or kill when a stop is already under way. Stopping isn't awaited, so the button
+    /// that called this is usable again right away and its second press kills the process.</summary>
     public static async Task ToggleAsync(ServerPack pack)
     {
-        if (pack.IsRunning) await pack.StopAsync();
+        if (pack.IsStopping) pack.Kill();
+        else if (pack.IsRunning) _ = pack.StopAsync();
         else await StartAsync(pack);
     }
 

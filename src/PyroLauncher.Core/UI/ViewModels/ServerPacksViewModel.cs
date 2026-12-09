@@ -321,15 +321,15 @@ public partial class ServerPackViewModel : ObservableObject
 
     private void OnPackChanged(object? s, PropertyChangedEventArgs e)
     {
-        if (e.PropertyName is nameof(ServerPack.IsRunning) or nameof(ServerPack.IsBusy) or nameof(ServerPack.IsInstalled))
+        if (e.PropertyName is nameof(ServerPack.IsRunning) or nameof(ServerPack.IsBusy) or nameof(ServerPack.IsInstalled) or nameof(ServerPack.IsStopping))
         {
             OnPropertyChanged(nameof(ToggleText));
             OnPropertyChanged(nameof(ToggleGlyph));
         }
     }
 
-    public string ToggleText => Pack.IsRunning ? L.T("Stop") : Pack.IsInstalled ? L.T("Start") : L.T("Install");
-    public string ToggleGlyph => Pack.IsRunning ? "" : Pack.IsInstalled ? "" : "";
+    public string ToggleText => Pack.IsStopping ? L.T("Kill") : Pack.IsRunning ? L.T("Stop") : Pack.IsInstalled ? L.T("Start") : L.T("Install");
+    public string ToggleGlyph => Pack.IsStopping ? "" : Pack.IsRunning ? "" : Pack.IsInstalled ? "" : "";
 
     partial void OnTabChanged(string value) => CurrentTab = GetTab(value);
 
