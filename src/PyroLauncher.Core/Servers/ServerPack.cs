@@ -42,6 +42,8 @@ public partial class ServerPack : ObservableObject
     [ObservableProperty] private bool _isRunning;
     [ObservableProperty] private bool _isBusy;
     [ObservableProperty] private bool _isReady;
+    /// <summary>A stop was requested and the process hasn't exited yet.</summary>
+    [ObservableProperty] private bool _isStopping;
     [ObservableProperty] private string? _status;
     [ObservableProperty] private double _progress = -1;
     [ObservableProperty] private double _cpuPercent;
@@ -209,6 +211,7 @@ public partial class ServerPack : ObservableObject
     {
         if (_process is not { } p || p.HasExited) return;
         Status = L.T("Stopping…");
+        IsStopping = true;
         SendCommand("stop");
         try { await p.WaitForExitAsync(new CancellationTokenSource(TimeSpan.FromSeconds(60)).Token); }
         catch (OperationCanceledException) { Kill(); }
@@ -233,6 +236,7 @@ public partial class ServerPack : ObservableObject
         _process = null;
         IsRunning = false;
         IsReady = false;
+        IsStopping = false;
         Instance.IsRunning = false;
         Status = null;
         StartedAt = null;

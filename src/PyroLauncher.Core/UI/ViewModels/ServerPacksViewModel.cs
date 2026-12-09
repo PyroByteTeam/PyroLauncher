@@ -457,6 +457,16 @@ public partial class ServerPanelViewModel : ObservableObject
         await ServerService.StartAsync(Pack);
     }
     [RelayCommand] private void Clear() => Pack.Instance.ClearLog();
+
+    [ObservableProperty] private bool _playersCollapsed = SettingsService.Current.ServerPlayersCollapsed;
+
+    partial void OnPlayersCollapsedChanged(bool value)
+    {
+        SettingsService.Current.ServerPlayersCollapsed = value;
+        SettingsService.Save();
+    }
+
+    [RelayCommand] private void TogglePlayers() => PlayersCollapsed = !PlayersCollapsed;
 }
 
 public partial class PropertyItem : ObservableObject

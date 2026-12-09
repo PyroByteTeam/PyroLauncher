@@ -17,6 +17,25 @@ public partial class ServerPanelView : UserControl
     }
 
     private ServerPanelViewModel? Vm => DataContext as ServerPanelViewModel;
+    private ServerPanelViewModel? _observed;
+
+    protected override void OnDataContextChanged(EventArgs e)
+    {
+        base.OnDataContextChanged(e);
+        if (_observed != null) _observed.PropertyChanged -= OnVmChanged;
+        _observed = Vm;
+        if (_observed != null) _observed.PropertyChanged += OnVmChanged;
+        ApplyPlayersWidth();
+    }
+
+    private void OnVmChanged(object? sender, System.ComponentModel.PropertyChangedEventArgs e)
+    {
+        if (e.PropertyName == nameof(ServerPanelViewModel.PlayersCollapsed)) ApplyPlayersWidth();
+    }
+
+    /// <summary>The players column shares the width with the console, or shrinks to the folded strip.</summary>
+    private void ApplyPlayersWidth() =>
+        Body.ColumnDefinitions[2].Width = Vm?.PlayersCollapsed == true ? GridLength.Auto : new GridLength(1, GridUnitType.Star);
 
     private void OnCommandKey(object? sender, KeyEventArgs e)
     {

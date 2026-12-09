@@ -94,6 +94,8 @@ public class LauncherSettings
     public bool ShowVersionStorageHint { get; set; } = true;
     /// <summary>Where resizable splits (version list vs changelog) were left: share of the top part, by split name.</summary>
     public Dictionary<string, double> SplitRatios { get; set; } = [];
+    /// <summary>Server console page: the "Online now" list is folded into a narrow strip so the console gets the width.</summary>
+    public bool ServerPlayersCollapsed { get; set; }
 
     /// <summary>Content presets (Settings → Presets).</summary>
     public List<Content.ContentPreset> Presets { get; set; } = [];

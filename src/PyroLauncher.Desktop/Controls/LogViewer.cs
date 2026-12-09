@@ -332,6 +332,8 @@ public class LogViewer : UserControl
 
     private void OnPressed(object? sender, PointerPressedEventArgs e)
     {
+        // Scrollbars handle their own presses (thumb drag, track paging).
+        if (e.Source is Visual v && v.FindAncestorOfType<Avalonia.Controls.Primitives.ScrollBar>(includeSelf: true) != null) return;
         var props = e.GetCurrentPoint(_list).Properties;
         e.Handled = true;
         Focus(NavigationMethod.Pointer);
