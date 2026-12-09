@@ -39,6 +39,20 @@
             <Setter Property="BorderBrush" Value="{StaticResource Fg3}"/>
             <Setter Property="Background" Value="{StaticResource Bg3}"/>
         </Style>
+        <!-- The icon tile of a choice card turns white under the pointer -->
+        <Style Selector="Border.choice Border.choiceIcon">
+            <Setter Property="Background" Value="{StaticResource Bg4}"/>
+            <Setter Property="Transitions">
+                <Transitions><l:BrushFade Property="Background" Duration="0:0:0.2"/></Transitions>
+            </Setter>
+        </Style>
+        <Style Selector="Border.choice:pointerover Border.choiceIcon"><Setter Property="Background" Value="{StaticResource Accent}"/></Style>
+        <Style Selector="Border.choice Border.choiceIcon TextBlock">
+            <Setter Property="Transitions">
+                <Transitions><l:BrushFade Property="Foreground" Duration="0:0:0.2"/></Transitions>
+            </Setter>
+        </Style>
+        <Style Selector="Border.choice:pointerover Border.choiceIcon TextBlock"><Setter Property="Foreground" Value="{StaticResource AccentFg}"/></Style>
         <Style Selector="Button.back">
             <Setter Property="Padding" Value="8,4"/>
             <Setter Property="Margin" Value="-8,0,0,10"/>
@@ -61,7 +75,7 @@
                                 <Panel>
 
                     <!-- ===== Off ===== -->
-                    <Border Classes="card" Padding="24,22" IsVisible="{Binding IsOffStep}" VerticalAlignment="Top">
+                    <Border Classes="card enter" Padding="24,22" IsVisible="{Binding IsOffStep}" VerticalAlignment="Top">
                         <DockPanel>
                             <Border DockPanel.Dock="Left" Width="52" Height="52" CornerRadius="12" Background="{StaticResource Bg3}" Margin="0,0,18,0" VerticalAlignment="Top">
                                 <TextBlock Classes="icon" Text="{i:I E125}" FontSize="{l:F 22}" HorizontalAlignment="Center" VerticalAlignment="Center"/>
@@ -78,7 +92,7 @@
                     </Border>
 
                     <!-- ===== Step 1: disclaimer ===== -->
-                    <Border Classes="warnCard" IsVisible="{Binding IsDisclaimerStep}" VerticalAlignment="Top">
+                    <Border Classes="warnCard enter" IsVisible="{Binding IsDisclaimerStep}" VerticalAlignment="Top">
                         <StackPanel Spacing="10">
                             <DockPanel>
                                 <TextBlock DockPanel.Dock="Left" Classes="icon" Text="{i:I E7BA}" FontSize="{l:F 22}" Foreground="{StaticResource LogWarn}" VerticalAlignment="Center" Margin="0,0,12,0"/>
@@ -104,12 +118,12 @@
                     </Border>
 
                     <!-- ===== Step 2: host or join ===== -->
-                    <StackPanel IsVisible="{Binding IsChooseStep}">
+                    <StackPanel Classes="enter" IsVisible="{Binding IsChooseStep}">
                         <TextBlock Classes="h2" Text="{l:T 'What do you want to do?'}" Margin="0,0,0,14"/>
                         <Grid ColumnDefinitions="*,14,*">
-                            <Border Classes="choice" c:Tap.Command="{Binding ChooseHostCommand}">
+                            <Border Classes="choice lift" c:Tap.Command="{Binding ChooseHostCommand}">
                                 <StackPanel Spacing="8">
-                                    <Border Width="48" Height="48" CornerRadius="12" Background="{StaticResource Bg4}" HorizontalAlignment="Left">
+                                    <Border Classes="choiceIcon" Width="48" Height="48" CornerRadius="12" HorizontalAlignment="Left">
                                         <TextBlock Classes="icon" Text="{i:I E968}" FontSize="{l:F 20}" HorizontalAlignment="Center" VerticalAlignment="Center"/>
                                     </Border>
                                     <TextBlock Classes="h3" Text="{l:T 'Host a lobby'}" Margin="0,6,0,0"/>
@@ -117,9 +131,9 @@
                                                Text="{l:T 'You open a world in Minecraft and friends join you with an invite code.'}"/>
                                 </StackPanel>
                             </Border>
-                            <Border Grid.Column="2" Classes="choice" c:Tap.Command="{Binding ChooseJoinCommand}">
+                            <Border Grid.Column="2" Classes="choice lift" c:Tap.Command="{Binding ChooseJoinCommand}">
                                 <StackPanel Spacing="8">
-                                    <Border Width="48" Height="48" CornerRadius="12" Background="{StaticResource Bg4}" HorizontalAlignment="Left">
+                                    <Border Classes="choiceIcon" Width="48" Height="48" CornerRadius="12" HorizontalAlignment="Left">
                                         <TextBlock Classes="icon" Text="{i:I E774}" FontSize="{l:F 20}" HorizontalAlignment="Center" VerticalAlignment="Center"/>
                                     </Border>
                                     <TextBlock Classes="h3" Text="{l:T 'Join a lobby'}" Margin="0,6,0,0"/>
@@ -168,7 +182,7 @@
                     </StackPanel>
 
                     <!-- ===== Step 3a: host form ===== -->
-                    <StackPanel IsVisible="{Binding IsHostStep}">
+                    <StackPanel Classes="enter" IsVisible="{Binding IsHostStep}">
                         <Button Classes="ghost back" Command="{Binding BackCommand}">
                             <StackPanel Orientation="Horizontal" Spacing="6">
                                 <TextBlock Classes="icon" Text="{i:I E72B}" VerticalAlignment="Center"/>
@@ -242,7 +256,7 @@
                     </StackPanel>
 
                     <!-- ===== Step 3b: join form ===== -->
-                    <StackPanel IsVisible="{Binding IsJoinStep}">
+                    <StackPanel Classes="enter" IsVisible="{Binding IsJoinStep}">
                         <Button Classes="ghost back" Command="{Binding BackCommand}">
                             <StackPanel Orientation="Horizontal" Spacing="6">
                                 <TextBlock Classes="icon" Text="{i:I E72B}" VerticalAlignment="Center"/>
@@ -297,7 +311,7 @@
                     </StackPanel>
 
                     <!-- ===== Lobby (hosting or joined) ===== -->
-                    <StackPanel IsVisible="{Binding IsLobbyStep}">
+                    <StackPanel Classes="enter" IsVisible="{Binding IsLobbyStep}">
                         <Border Classes="card" Padding="20,16">
                             <DockPanel>
                                 <Border DockPanel.Dock="Left" Width="48" Height="48" CornerRadius="12" Background="{StaticResource Bg3}" Margin="0,0,16,0" VerticalAlignment="Top">

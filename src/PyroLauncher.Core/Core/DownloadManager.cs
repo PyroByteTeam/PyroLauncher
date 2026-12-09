@@ -163,6 +163,9 @@ public partial class DownloadSummary : ObservableObject
     [ObservableProperty] private int _activeCount;
     [ObservableProperty] private double _progress = -1;
     [ObservableProperty] private string _text = "";
+    [ObservableProperty] private string _speedText = "";
+    /// <summary>Total speed of the last samples (bytes/s), oldest first; a new list per sample, for charts.</summary>
+    [ObservableProperty] private IReadOnlyList<double> _speedHistory = [];
 }
 
 /// <summary>Tracks all downloads for the Downloads page. Operations open a job with <see cref="Begin"/>; nested code picks it up via AsyncLocal.</summary>
@@ -281,9 +284,13 @@ public static class DownloadManager
             Summary.Progress = withProgress.Count == 0 ? -1 : withProgress.Average(j => j.Progress);
             var speed = active.Sum(j => j.SpeedBytes);
             var paused = active.All(j => j.IsPaused);
+            Summary.SpeedText = speed > 1 ? FormatBytes((long)speed) + "/s" : "-";
+            var h = Summary.SpeedHistory;
+            Summary.SpeedHistory = [.. h.Skip(Math.Max(0, h.Count + 1 - 60)), speed];
             Summary.Text = paused ? L.T("Paused")
                 : $"{(Summary.Progress >= 0 ? $"{Summary.Progress * 100:0}%" : "…")}{(speed > 1 ? " · " + FormatBytes((long)speed) + "/s" : "")}";
         }
+        else if (Summary.SpeedHistory.Count > 0) Summary.SpeedHistory = [];
     }
 
     public static void RunOnUi(Action a)

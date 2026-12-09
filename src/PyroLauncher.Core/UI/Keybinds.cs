@@ -177,9 +177,6 @@ public static class Keybinds
                     case ModpackPageViewModel:
                         main.ShowDiscover();
                         return true;
-                    case ServerPackViewModel:
-                        main.CloseServerPack();
-                        return true;
                 }
                 return false;
         }

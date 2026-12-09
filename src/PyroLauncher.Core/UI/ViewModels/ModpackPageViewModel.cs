@@ -35,12 +35,9 @@ public partial class ModpackPageViewModel : ObservableObject
 
     public ObservableCollection<VersionItem> Versions { get; } = [];
     [ObservableProperty] private VersionItem? _selectedVersion;
-    [ObservableProperty] private string? _changelogHtml;
     [ObservableProperty] private bool _loadingVersions;
-    [ObservableProperty] private bool _loadingChangelog;
     [ObservableProperty] private bool _releasesOnly = true;
     private List<ProjectVersion> _allVersions = [];
-    private CancellationTokenSource? _changelogCts;
 
     [ObservableProperty] private string _instanceName = "";
     public ObservableCollection<string> Categories { get; } = [L.T("- None -"), .. SettingsService.Current.Categories];
@@ -164,24 +161,36 @@ public partial class ModpackPageViewModel : ObservableObject
         OnPropertyChanged(nameof(ServerPackTip));
         OnPropertyChanged(nameof(ActionText));
         OnPropertyChanged(nameof(CanAct));
-        _ = LoadChangelogAsync(value);
+        // One version is open at a time, and it is always the selected one (the actions under it act on the selection).
+        foreach (var v in Versions) if (v != value) v.IsExpanded = false;
     }
 
-    private async Task LoadChangelogAsync(VersionItem? v)
+    /// <summary>Opens a version's changelog under it (selecting it), or closes it again.</summary>
+    [RelayCommand]
+    private void ToggleVersion(VersionItem v)
     {
-        _changelogCts?.Cancel();
-        if (v == null) { ChangelogHtml = null; return; }
-        var cts = _changelogCts = new CancellationTokenSource();
-        LoadingChangelog = true;
+        if (v.IsExpanded)
+        {
+            v.IsExpanded = false;
+            return;
+        }
+        SelectedVersion = v;
+        v.IsExpanded = true;
+        _ = LoadChangelogAsync(v);
+    }
+
+    /// <summary>Loads a version's changelog once; it stays on the item while the page is open.</summary>
+    private static async Task LoadChangelogAsync(VersionItem v)
+    {
+        if (v.ChangelogHtml != null || v.LoadingChangelog) return;
+        v.LoadingChangelog = true;
         try
         {
-            var html = await ContentService.GetChangelogAsync(v.Version, cts.Token);
-            if (!cts.IsCancellationRequested)
-                ChangelogHtml = string.IsNullOrWhiteSpace(html) ? $"<p class='empty'>{L.T("No changelog provided.")}</p>" : html;
+            var html = await ContentService.GetChangelogAsync(v.Version, CancellationToken.None);
+            v.ChangelogHtml = string.IsNullOrWhiteSpace(html) ? $"<p class='empty'>{L.T("No changelog provided.")}</p>" : html;
         }
-        catch (OperationCanceledException) { }
-        catch (Exception ex) { ChangelogHtml = $"<p class='empty'>{System.Net.WebUtility.HtmlEncode(L.F("Could not load changelog: {0}", ex.Message))}</p>"; }
-        finally { if (_changelogCts == cts) LoadingChangelog = false; }
+        catch (Exception ex) { v.ChangelogHtml = $"<p class='empty'>{System.Net.WebUtility.HtmlEncode(L.F("Could not load changelog: {0}", ex.Message))}</p>"; }
+        finally { v.LoadingChangelog = false; }
     }
 
     public string ActionText

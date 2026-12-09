@@ -176,7 +176,7 @@ public partial class MainViewModel : ObservableObject
             case "home":
                 if (CurrentPage is not HomeViewModel) CurrentPage = Home;
                 break;
-            case "serverpacks": CurrentPage = (object?)_serverPage ?? (_serverPacks ??= new ServerPacksViewModel()); break;
+            case "serverpacks": CurrentPage = ServerPacks; break;
             case "presets": CurrentPage = _presets ??= new PresetsViewModel(); break;
             case "discover": CurrentPage = (object?)_modpackPage ?? (_discover ??= new DiscoverViewModel()); break;
             case "settings": CurrentPage = _settings ??= new SettingsViewModel(); break;
@@ -272,33 +272,12 @@ public partial class MainViewModel : ObservableObject
         CurrentPage = Home;
     }
 
-    private ServerPackViewModel? _serverPage;
+    private ServerPacksViewModel ServerPacks => _serverPacks ??= new ServerPacksViewModel();
 
     public void OpenServerPack(Servers.ServerPack pack, string? tab = null)
     {
-        if (_serverPage?.Pack == pack)
-        {
-            if (tab != null) _serverPage.Tab = tab;
-        }
-        else
-        {
-            _serverPage?.Detach();
-            _serverPage = new ServerPackViewModel(pack, tab);
-        }
+        ServerPacks.Select(pack, tab);
         if (Nav != "serverpacks") Nav = "serverpacks";
-        CurrentPage = _serverPage;
-    }
-
-    [RelayCommand]
-    private void GoServers()
-    {
-        if (Nav == "serverpacks" && CurrentPage is ServerPackViewModel) CloseServerPack();
-    }
-
-    public void CloseServerPack()
-    {
-        _serverPage?.Detach();
-        _serverPage = null;
-        CurrentPage = _serverPacks ??= new ServerPacksViewModel();
+        CurrentPage = ServerPacks;
     }
 }

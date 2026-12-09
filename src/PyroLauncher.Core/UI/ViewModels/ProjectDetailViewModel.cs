@@ -10,6 +10,14 @@ public partial class VersionItem(ProjectVersion v) : ObservableObject
 {
     public ProjectVersion Version { get; } = v;
     [ObservableProperty] private bool _isInstalled;
+    /// <summary>The changelog is shown under the version (Versions tab of a modpack page).</summary>
+    [ObservableProperty] private bool _isExpanded;
+    [ObservableProperty] private string? _changelogHtml;
+    [ObservableProperty] private bool _loadingChangelog;
+    public bool IsRelease => Version.ReleaseType == "release";
+    /// <summary>This item while expanded, else null: a template bound to it is only built for the open version.</summary>
+    public VersionItem? Body => IsExpanded ? this : null;
+    partial void OnIsExpandedChanged(bool value) => OnPropertyChanged(nameof(Body));
 }
 
 public partial class DependencyItem : ObservableObject

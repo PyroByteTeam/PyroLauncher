@@ -83,6 +83,11 @@ public partial class ServerPack : ObservableObject
     public string MemoryUsageText => IsRunning ? $"{MemoryBytes / 1024.0 / 1024 / 1024:0.00} GB" : "-";
     public double MemoryUsageFraction => Config.MemoryMb > 0 ? Math.Min(1, MemoryBytes / (Config.MemoryMb * 1024.0 * 1024)) : 0;
     public string CpuText => IsRunning ? $"{CpuPercent:0}%" : "-";
+    /// <summary>The last <see cref="HistoryLength"/> CPU samples (percent), oldest first; a new list per sample, for charts.</summary>
+    public IReadOnlyList<double> CpuHistory { get; private set; } = [];
+    /// <summary>The last memory samples as a fraction of the configured memory, oldest first.</summary>
+    public IReadOnlyList<double> MemoryHistory { get; private set; } = [];
+    private const int HistoryLength = 40;
     public string ToggleGlyph => IsBusy ? "" : IsRunning ? "" : IsInstalled ? "" : "";
     public string ToggleTip => IsBusy ? Status ?? "" : IsRunning ? L.T("Stop server") : IsInstalled ? L.T("Start server") : L.T("Install server");
 
@@ -232,6 +237,9 @@ public partial class ServerPack : ObservableObject
         StartedAt = null;
         CpuPercent = 0;
         MemoryBytes = 0;
+        CpuHistory = MemoryHistory = [];
+        OnPropertyChanged(nameof(CpuHistory));
+        OnPropertyChanged(nameof(MemoryHistory));
         OnlinePlayers.Clear();
         OnPropertyChanged(nameof(PlayerCountText));
         PlayersChanged?.Invoke();
@@ -252,8 +260,18 @@ public partial class ServerPack : ObservableObject
             _lastCpu = cpu;
             _lastSample = now;
             MemoryBytes = p.WorkingSet64;
+            CpuHistory = Append(CpuHistory, CpuPercent);
+            MemoryHistory = Append(MemoryHistory, MemoryUsageFraction);
+            OnPropertyChanged(nameof(CpuHistory));
+            OnPropertyChanged(nameof(MemoryHistory));
         }
         catch { }
+    }
+
+    private static double[] Append(IReadOnlyList<double> list, double value)
+    {
+        var skip = Math.Max(0, list.Count + 1 - HistoryLength);
+        return [.. list.Skip(skip), value];
     }
 
     // ------------------------------------------------------------------ output parsing

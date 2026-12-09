@@ -9,6 +9,21 @@
             <Setter Property="Background" Value="#E6000000"/>
             <Setter Property="BorderBrush" Value="#33FFFFFF"/>
         </Style>
+        <!-- Old results fade back while a new search loads -->
+        <Style Selector="ItemsControl.results">
+            <Setter Property="Transitions">
+                <Transitions><DoubleTransition Property="Opacity" Duration="0:0:0.2"/></Transitions>
+            </Setter>
+        </Style>
+        <Style Selector="ItemsControl.results.dim"><Setter Property="Opacity" Value="0.45"/></Style>
+        <!-- The banner zooms in slightly under the pointer; the card clips it -->
+        <Style Selector="Border.lift Grid.banner">
+            <Setter Property="RenderTransform" Value="scale(1)"/>
+            <Setter Property="Transitions">
+                <Transitions><TransformOperationsTransition Property="RenderTransform" Duration="0:0:0.35" Easing="CubicEaseOut"/></Transitions>
+            </Setter>
+        </Style>
+        <Style Selector="Border.lift:pointerover Grid.banner"><Setter Property="RenderTransform" Value="scale(1.04)"/></Style>
     </UserControl.Styles>
 
     <Grid Margin="36,0,20,0" RowDefinitions="Auto,Auto,Auto,*">
@@ -18,11 +33,11 @@
         </StackPanel>
 
         <DockPanel Grid.Row="1" Margin="0,0,16,10">
-            <StackPanel DockPanel.Dock="Right" Orientation="Horizontal" Margin="12,0,0,0" VerticalAlignment="Center" Spacing="6">
-                <RadioButton Classes="segment" Content="{l:T 'All'}" Padding="14,7" GroupName="platform" IsChecked="{Binding Platform, Converter={StaticResource Eq}, ConverterParameter=All}"/>
-                <RadioButton Classes="segment" Content="Modrinth" Padding="14,7" GroupName="platform" IsChecked="{Binding Platform, Converter={StaticResource Eq}, ConverterParameter=Modrinth}"/>
-                <RadioButton Classes="segment" Content="CurseForge" Padding="14,7" GroupName="platform" IsChecked="{Binding Platform, Converter={StaticResource Eq}, ConverterParameter=CurseForge}"/>
-            </StackPanel>
+            <c:Segments DockPanel.Dock="Right" Margin="12,0,0,0">
+                <RadioButton Content="{l:T 'All'}" Padding="14,6" GroupName="platform" IsChecked="{Binding Platform, Converter={StaticResource Eq}, ConverterParameter=All}"/>
+                <RadioButton Content="Modrinth" Padding="14,6" GroupName="platform" IsChecked="{Binding Platform, Converter={StaticResource Eq}, ConverterParameter=Modrinth}"/>
+                <RadioButton Content="CurseForge" Padding="14,6" GroupName="platform" IsChecked="{Binding Platform, Converter={StaticResource Eq}, ConverterParameter=CurseForge}"/>
+            </c:Segments>
             <Grid>
                 <TextBox Classes="search" Text="{Binding Query}" Watermark="{l:T 'Search modpacks'}" Padding="34,9,10,9" FontSize="{l:F 15}"/>
                 <TextBlock Classes="icon" Text="{i:I E721}" Foreground="{StaticResource Fg3}" FontSize="{l:F 14}" Margin="13,0,0,0" IsHitTestVisible="False"/>
@@ -52,19 +67,33 @@
                         <TextBlock Text="{Binding Warning}" Foreground="{StaticResource Fg2}" TextWrapping="Wrap"/>
                     </DockPanel>
                 </Border>
-                <ProgressBar IsIndeterminate="True" Margin="0,0,0,12" IsVisible="{Binding IsLoading}"/>
+                <ProgressBar IsIndeterminate="True" Margin="0,0,0,12" IsVisible="{Binding IsLoading}" Height="2" MinHeight="2"/>
+
+                <!-- Placeholders in the shape of the results while the first page loads -->
+                <WrapPanel Classes="loading" IsVisible="{Binding ShowSkeleton}">
+                    <Border Classes="skeleton" Width="268" Height="300" Margin="0,0,16,16" IsVisible="{Binding IsGrid}"><Border Classes="shine"/></Border>
+                    <Border Classes="skeleton" Width="268" Height="300" Margin="0,0,16,16" IsVisible="{Binding IsGrid}"><Border Classes="shine"/></Border>
+                    <Border Classes="skeleton" Width="268" Height="300" Margin="0,0,16,16" IsVisible="{Binding IsGrid}"><Border Classes="shine"/></Border>
+                    <Border Classes="skeleton" Width="268" Height="300" Margin="0,0,16,16" IsVisible="{Binding IsGrid}"><Border Classes="shine"/></Border>
+                </WrapPanel>
+                <StackPanel Classes="loading" IsVisible="{Binding ShowSkeleton}">
+                    <Border Classes="skeleton" Height="100" Margin="0,0,0,10" IsVisible="{Binding !IsGrid}"><Border Classes="shine"/></Border>
+                    <Border Classes="skeleton" Height="100" Margin="0,0,0,10" IsVisible="{Binding !IsGrid}"><Border Classes="shine"/></Border>
+                    <Border Classes="skeleton" Height="100" Margin="0,0,0,10" IsVisible="{Binding !IsGrid}"><Border Classes="shine"/></Border>
+                    <Border Classes="skeleton" Height="100" Margin="0,0,0,10" IsVisible="{Binding !IsGrid}"><Border Classes="shine"/></Border>
+                </StackPanel>
                 <TextBlock Text="{Binding Error}" Foreground="{StaticResource Fg2}" TextWrapping="Wrap" IsVisible="{Binding Error, Converter={StaticResource VisibleIf}}"/>
                 <TextBlock Classes="muted" Text="{l:T 'No modpacks match your search.'}" Margin="0,20,0,0" HorizontalAlignment="Center" IsVisible="{Binding IsEmpty}"/>
 
-                <ItemsControl ItemsSource="{Binding Results}" IsVisible="{Binding IsGrid}">
+                <ItemsControl Classes="results" Classes.dim="{Binding IsLoading}" ItemsSource="{Binding Results}" IsVisible="{Binding IsGrid}" c:Stagger.Enabled="True">
                     <ItemsControl.ItemsPanel><ItemsPanelTemplate><WrapPanel/></ItemsPanelTemplate></ItemsControl.ItemsPanel>
                     <ItemsControl.ItemTemplate>
                         <DataTemplate>
-                            <Border Classes="card clickable" Width="268" Margin="0,0,16,16" c:Tap.Command="{Binding $parent[UserControl].DataContext.OpenCommand}">
+                            <Border Classes="card clickable lift" Width="268" Margin="0,0,16,16" c:Tap.Command="{Binding $parent[UserControl].DataContext.OpenCommand}">
                                 <StackPanel>
                                     <Grid Height="140">
                                         <Border CornerRadius="11,11,0,0" Background="{StaticResource Bg3}" ClipToBounds="True">
-                                            <Grid>
+                                            <Grid Classes="banner">
                                                 <!-- blurred fill + the whole picture on top, so nothing is cropped -->
                                                 <Image c:RemoteImage.DecodeWidth="200" c:RemoteImage.Url="{Binding BackdropUrl}" Stretch="UniformToFill" Opacity="0.35">
                                                     <Image.Effect><BlurEffect Radius="24"/></Image.Effect>
@@ -120,10 +149,10 @@
                     </ItemsControl.ItemTemplate>
                 </ItemsControl>
 
-                <ItemsControl ItemsSource="{Binding Results}" IsVisible="{Binding !IsGrid}">
+                <ItemsControl Classes="results" Classes.dim="{Binding IsLoading}" ItemsSource="{Binding Results}" IsVisible="{Binding !IsGrid}" c:Stagger.Enabled="True">
                     <ItemsControl.ItemTemplate>
                         <DataTemplate>
-                            <Border Classes="card clickable" Padding="14" Margin="0,0,0,10" c:Tap.Command="{Binding $parent[UserControl].DataContext.OpenCommand}">
+                            <Border Classes="card clickable lift" Padding="14" Margin="0,0,0,10" c:Tap.Command="{Binding $parent[UserControl].DataContext.OpenCommand}">
                                 <Grid ColumnDefinitions="Auto,*,Auto">
                                     <Border Width="72" Height="72" CornerRadius="12" Background="{StaticResource Bg3}" ClipToBounds="True" Margin="0,0,16,0" VerticalAlignment="Top">
                                         <Grid>

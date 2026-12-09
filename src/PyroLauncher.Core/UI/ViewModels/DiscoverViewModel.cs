@@ -48,6 +48,8 @@ public partial class DiscoverViewModel : ObservableObject
 
     public bool IsGrid => SettingsService.Current.DiscoverStyle == ContentListStyle.Grid;
     public bool IsEmpty => !IsLoading && Results.Count == 0 && Error == null;
+    /// <summary>Placeholder cards while the first page of a search loads (later searches keep the old results until replaced).</summary>
+    public bool ShowSkeleton => IsLoading && Results.Count == 0;
 
     private int _page;
     private CancellationTokenSource? _cts;
@@ -62,7 +64,11 @@ public partial class DiscoverViewModel : ObservableObject
         _debounce = new DispatcherTimer { Interval = TimeSpan.FromMilliseconds(350) };
         _debounce.Tick += (_, _) => { _debounce.Stop(); _ = SearchAsync(false); };
         SettingsService.AppearanceChanged += () => OnPropertyChanged(nameof(IsGrid));
-        Results.CollectionChanged += (_, _) => OnPropertyChanged(nameof(IsEmpty));
+        Results.CollectionChanged += (_, _) =>
+        {
+            OnPropertyChanged(nameof(IsEmpty));
+            OnPropertyChanged(nameof(ShowSkeleton));
+        };
         _ = LoadFiltersAsync();
         _ = SearchAsync(false);
     }
@@ -89,7 +95,11 @@ public partial class DiscoverViewModel : ObservableObject
     partial void OnLoaderChanged(Choice<ModLoader?> value) => _ = SearchAsync(false);
     partial void OnCategoryChanged(Choice<string?> value) => _ = SearchAsync(false);
     partial void OnSortChanged(Choice<SearchSort> value) => _ = SearchAsync(false);
-    partial void OnIsLoadingChanged(bool value) => OnPropertyChanged(nameof(IsEmpty));
+    partial void OnIsLoadingChanged(bool value)
+    {
+        OnPropertyChanged(nameof(IsEmpty));
+        OnPropertyChanged(nameof(ShowSkeleton));
+    }
     partial void OnErrorChanged(string? value) => OnPropertyChanged(nameof(IsEmpty));
 
     /// <summary>Raised when a new search replaces the results, so the view scrolls back to the top.</summary>

@@ -30,10 +30,10 @@
         </StackPanel>
 
         <Grid Grid.Row="1" ColumnDefinitions="Auto,20,*,20,Auto" c:Responsive.Below="1150:narrow">
-            <ScrollViewer Classes="accountsCol" DataContext="{Binding AccountsVm}">
+            <ScrollViewer Classes="accountsCol enter" DataContext="{Binding AccountsVm}">
                 <StackPanel Margin="0,0,12,0">
                     <TextBlock Classes="overline" Text="{l:T 'ACCOUNTS'}" Margin="2,0,0,10"/>
-                    <ItemsControl ItemsSource="{Binding Accounts}">
+                    <ItemsControl ItemsSource="{Binding Accounts}" c:Stagger.Enabled="True">
                         <ItemsControl.ItemTemplate>
                             <DataTemplate>
                                 <Button Classes="account" Classes.active="{Binding IsSelected}" Command="{Binding $parent[ScrollViewer].DataContext.SelectCommand}" CommandParameter="{Binding}"
@@ -96,7 +96,7 @@
                 </StackPanel>
             </ScrollViewer>
 
-            <Border Grid.Column="2" Classes="card" ClipToBounds="True">
+            <Border Grid.Column="2" Classes="card enter" ClipToBounds="True">
                 <Grid>
                     <Grid.Background>
                         <RadialGradientBrush GradientOrigin="50%,45%" Center="50%,45%" RadiusX="70%" RadiusY="60%">
@@ -113,11 +113,11 @@
                         <TextBlock Classes="badgeText" Text="{l:T 'Preview - not uploaded'}" Foreground="{StaticResource AccentFg}" FontWeight="SemiBold"/>
                     </Border>
                     <TextBlock Classes="faint dragHint" Text="{l:T 'Drag to rotate'}" VerticalAlignment="Bottom" HorizontalAlignment="Left" Margin="20,0,0,22" IsHitTestVisible="False"/>
-                    <StackPanel Orientation="Horizontal" VerticalAlignment="Bottom" HorizontalAlignment="Right" Margin="0,0,16,14" Spacing="6"
+                    <c:Segments VerticalAlignment="Bottom" HorizontalAlignment="Right" Margin="0,0,16,14"
                                 ToolTip.Tip="{l:T 'Arm style used for the preview. Uploaded skins use the variant chosen on the right.'}">
-                        <RadioButton Classes="segment" Content="{l:T 'Classic'}" GroupName="previewArms" Padding="10,5" IsChecked="{Binding !Slim}"/>
-                        <RadioButton Classes="segment" Content="{l:T 'Slim'}" GroupName="previewArms" Padding="10,5" IsChecked="{Binding Slim}"/>
-                    </StackPanel>
+                        <RadioButton Content="{l:T 'Classic'}" GroupName="previewArms" Padding="12,5" IsChecked="{Binding !Slim}"/>
+                        <RadioButton Content="{l:T 'Slim'}" GroupName="previewArms" Padding="12,5" IsChecked="{Binding Slim}"/>
+                    </c:Segments>
                     <ProgressBar IsIndeterminate="True" VerticalAlignment="Top" IsVisible="{Binding IsLoading}"/>
                     <TextBlock Classes="muted" Text="{Binding Error}" TextWrapping="Wrap" VerticalAlignment="Bottom" Margin="20,0,20,44"
                                HorizontalAlignment="Center" TextAlignment="Center" IsVisible="{Binding Error, Converter={StaticResource VisibleIf}}"/>

@@ -89,6 +89,15 @@ public class BoolToOpacity : IValueConverter
     public object ConvertBack(object? value, Type targetType, object? parameter, CultureInfo culture) => throw new NotSupportedException();
 }
 
+/// <summary>A 0..1 fraction → degrees of a full circle (progress rings); unknown progress (negative) → 0.</summary>
+public class FractionToAngle : IValueConverter
+{
+    public static readonly FractionToAngle Instance = new();
+    public object Convert(object? value, Type targetType, object? parameter, CultureInfo culture) =>
+        value is double d && d > 0 ? Math.Min(d, 1) * 360 : 0.0;
+    public object ConvertBack(object? value, Type targetType, object? parameter, CultureInfo culture) => throw new NotSupportedException();
+}
+
 /// <summary>0 → faint (0.25), anything else → 1.</summary>
 public class CountToOpacity : IValueConverter
 {

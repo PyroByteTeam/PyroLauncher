@@ -213,11 +213,6 @@ public partial class OnboardingViewModel : ObservableObject
                 L.T("Grid"), L.T("Cards with a picture for every project."),
                 () => S.DiscoverStyle == ContentListStyle.List,
                 a => S.DiscoverStyle = a ? ContentListStyle.List : ContentListStyle.Grid),
-            new("servers-list", "servers-cards", L.T("How should server packs be shown?"),
-                L.T("List"), L.T("Compact rows."),
-                L.T("Cards"), L.T("Cards with a picture and the server state."),
-                () => S.ServerListStyle == ContentListStyle.List,
-                a => S.ServerListStyle = a ? ContentListStyle.List : ContentListStyle.Grid),
         ];
         QuestionIndex = 0;
     }

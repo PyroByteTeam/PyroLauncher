@@ -1,6 +1,7 @@
 <Styles xmlns="https://github.com/avaloniaui"
         xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
-        xmlns:l="clr-namespace:PyroLauncher.Desktop">
+        xmlns:l="clr-namespace:PyroLauncher.Desktop"
+        xmlns:c="clr-namespace:PyroLauncher.Desktop.Controls">
     <Styles.Resources>
         <ResourceDictionary>
             <Color x:Key="C.Bg0">#FF080808</Color>
@@ -149,6 +150,18 @@
         <Setter Property="BorderThickness" Value="0,0,0,1"/>
         <Setter Property="Padding" Value="0,14"/>
     </Style>
+    <!-- Inside a .tiles container every setting row is a tile of its own, the rows of one heading stacked with a small gap -->
+    <Style Selector=":is(Control).tiles Border.settingRow">
+        <Setter Property="Background" Value="{StaticResource Bg1}"/>
+        <Setter Property="BorderThickness" Value="1"/>
+        <Setter Property="CornerRadius" Value="10"/>
+        <Setter Property="Padding" Value="16,13"/>
+        <Setter Property="Margin" Value="0,6,0,0"/>
+        <Setter Property="Transitions">
+            <Transitions><l:BrushFade Property="BorderBrush" Duration="0:0:0.15"/></Transitions>
+        </Setter>
+    </Style>
+    <Style Selector=":is(Control).tiles Border.settingRow:pointerover"><Setter Property="BorderBrush" Value="{StaticResource Line2}"/></Style>
     <Style Selector="Border.dialog">
         <Setter Property="Background" Value="{StaticResource Bg2}"/>
         <Setter Property="BorderBrush" Value="{StaticResource Line2}"/>
@@ -551,4 +564,207 @@
         <Setter Property="OffContent" Value=""/>
     </Style>
     <Style Selector="ScrollViewer"><Setter Property="AllowAutoHide" Value="True"/></Style>
+    <!-- List items entering one after another (Controls/Stagger.cs): .enter started 28 ms later per item, capped at the ninth -->
+    <Style Selector=":is(Control).st0">
+        <Style.Animations>
+            <Animation Duration="0:0:0.32" Delay="0:0:0.000" FillMode="Backward" Easing="CubicEaseOut">
+                <KeyFrame Cue="0%"><Setter Property="Opacity" Value="0"/><Setter Property="TranslateTransform.Y" Value="10"/></KeyFrame>
+                <KeyFrame Cue="100%"><Setter Property="Opacity" Value="1"/><Setter Property="TranslateTransform.Y" Value="0"/></KeyFrame>
+            </Animation>
+        </Style.Animations>
+    </Style>
+    <Style Selector=":is(Control).st1">
+        <Style.Animations>
+            <Animation Duration="0:0:0.32" Delay="0:0:0.028" FillMode="Backward" Easing="CubicEaseOut">
+                <KeyFrame Cue="0%"><Setter Property="Opacity" Value="0"/><Setter Property="TranslateTransform.Y" Value="10"/></KeyFrame>
+                <KeyFrame Cue="100%"><Setter Property="Opacity" Value="1"/><Setter Property="TranslateTransform.Y" Value="0"/></KeyFrame>
+            </Animation>
+        </Style.Animations>
+    </Style>
+    <Style Selector=":is(Control).st2">
+        <Style.Animations>
+            <Animation Duration="0:0:0.32" Delay="0:0:0.056" FillMode="Backward" Easing="CubicEaseOut">
+                <KeyFrame Cue="0%"><Setter Property="Opacity" Value="0"/><Setter Property="TranslateTransform.Y" Value="10"/></KeyFrame>
+                <KeyFrame Cue="100%"><Setter Property="Opacity" Value="1"/><Setter Property="TranslateTransform.Y" Value="0"/></KeyFrame>
+            </Animation>
+        </Style.Animations>
+    </Style>
+    <Style Selector=":is(Control).st3">
+        <Style.Animations>
+            <Animation Duration="0:0:0.32" Delay="0:0:0.084" FillMode="Backward" Easing="CubicEaseOut">
+                <KeyFrame Cue="0%"><Setter Property="Opacity" Value="0"/><Setter Property="TranslateTransform.Y" Value="10"/></KeyFrame>
+                <KeyFrame Cue="100%"><Setter Property="Opacity" Value="1"/><Setter Property="TranslateTransform.Y" Value="0"/></KeyFrame>
+            </Animation>
+        </Style.Animations>
+    </Style>
+    <Style Selector=":is(Control).st4">
+        <Style.Animations>
+            <Animation Duration="0:0:0.32" Delay="0:0:0.112" FillMode="Backward" Easing="CubicEaseOut">
+                <KeyFrame Cue="0%"><Setter Property="Opacity" Value="0"/><Setter Property="TranslateTransform.Y" Value="10"/></KeyFrame>
+                <KeyFrame Cue="100%"><Setter Property="Opacity" Value="1"/><Setter Property="TranslateTransform.Y" Value="0"/></KeyFrame>
+            </Animation>
+        </Style.Animations>
+    </Style>
+    <Style Selector=":is(Control).st5">
+        <Style.Animations>
+            <Animation Duration="0:0:0.32" Delay="0:0:0.140" FillMode="Backward" Easing="CubicEaseOut">
+                <KeyFrame Cue="0%"><Setter Property="Opacity" Value="0"/><Setter Property="TranslateTransform.Y" Value="10"/></KeyFrame>
+                <KeyFrame Cue="100%"><Setter Property="Opacity" Value="1"/><Setter Property="TranslateTransform.Y" Value="0"/></KeyFrame>
+            </Animation>
+        </Style.Animations>
+    </Style>
+    <Style Selector=":is(Control).st6">
+        <Style.Animations>
+            <Animation Duration="0:0:0.32" Delay="0:0:0.168" FillMode="Backward" Easing="CubicEaseOut">
+                <KeyFrame Cue="0%"><Setter Property="Opacity" Value="0"/><Setter Property="TranslateTransform.Y" Value="10"/></KeyFrame>
+                <KeyFrame Cue="100%"><Setter Property="Opacity" Value="1"/><Setter Property="TranslateTransform.Y" Value="0"/></KeyFrame>
+            </Animation>
+        </Style.Animations>
+    </Style>
+    <Style Selector=":is(Control).st7">
+        <Style.Animations>
+            <Animation Duration="0:0:0.32" Delay="0:0:0.196" FillMode="Backward" Easing="CubicEaseOut">
+                <KeyFrame Cue="0%"><Setter Property="Opacity" Value="0"/><Setter Property="TranslateTransform.Y" Value="10"/></KeyFrame>
+                <KeyFrame Cue="100%"><Setter Property="Opacity" Value="1"/><Setter Property="TranslateTransform.Y" Value="0"/></KeyFrame>
+            </Animation>
+        </Style.Animations>
+    </Style>
+    <Style Selector=":is(Control).st8">
+        <Style.Animations>
+            <Animation Duration="0:0:0.32" Delay="0:0:0.224" FillMode="Backward" Easing="CubicEaseOut">
+                <KeyFrame Cue="0%"><Setter Property="Opacity" Value="0"/><Setter Property="TranslateTransform.Y" Value="10"/></KeyFrame>
+                <KeyFrame Cue="100%"><Setter Property="Opacity" Value="1"/><Setter Property="TranslateTransform.Y" Value="0"/></KeyFrame>
+            </Animation>
+        </Style.Animations>
+    </Style>
+
+    <!-- Cards that rise 2 px under the pointer: a transform only, so nothing around them moves -->
+    <Style Selector="Border.lift">
+        <Setter Property="RenderTransform" Value="translateY(0px)"/>
+        <Setter Property="Transitions">
+            <Transitions>
+                <TransformOperationsTransition Property="RenderTransform" Duration="0:0:0.22" Easing="CubicEaseOut"/>
+                <l:BrushFade Property="BorderBrush" Duration="0:0:0.15"/>
+                <l:BrushFade Property="Background" Duration="0:0:0.15"/>
+            </Transitions>
+        </Setter>
+    </Style>
+    <Style Selector="Border.lift:pointerover">
+        <Setter Property="RenderTransform" Value="translateY(-2px)"/>
+        <Setter Property="BorderBrush" Value="{StaticResource Line2}"/>
+    </Style>
+
+<!-- Instance row: hover tint, a highlight that fades in on the selected row, the play button replacing the playtime on hover -->
+    <Style Selector="Border.instRow">
+        <Setter Property="Background" Value="Transparent"/>
+        <Setter Property="CornerRadius" Value="10"/>
+        <Setter Property="Cursor" Value="Hand"/>
+        <Setter Property="Transitions">
+            <Transitions><l:BrushFade Property="Background" Duration="0:0:0.15"/></Transitions>
+        </Setter>
+    </Style>
+    <Style Selector="Border.instRow:pointerover"><Setter Property="Background" Value="{StaticResource Bg2}"/></Style>
+    <Style Selector="Border.instRow Border.sel">
+        <Setter Property="Opacity" Value="0"/>
+        <Setter Property="Transitions">
+            <Transitions><DoubleTransition Property="Opacity" Duration="0:0:0.25" Easing="CubicEaseOut"/></Transitions>
+        </Setter>
+    </Style>
+    <Style Selector="Border.instRow.selected Border.sel"><Setter Property="Opacity" Value="1"/></Style>
+    <Style Selector="Border.instRow :is(Control).swap">
+        <Setter Property="Transitions">
+            <Transitions>
+                <DoubleTransition Property="Opacity" Duration="0:0:0.18"/>
+                <TransformOperationsTransition Property="RenderTransform" Duration="0:0:0.25" Easing="BackEaseOut"/>
+            </Transitions>
+        </Setter>
+    </Style>
+    <Style Selector="Border.instRow Button.play">
+        <Setter Property="Opacity" Value="0"/>
+        <Setter Property="IsHitTestVisible" Value="False"/>
+        <Setter Property="RenderTransform" Value="scale(0.7)"/>
+        <Setter Property="Width" Value="32"/>
+        <Setter Property="Height" Value="32"/>
+        <Setter Property="CornerRadius" Value="16"/>
+        <Setter Property="FontSize" Value="{l:F 13}"/>
+    </Style>
+    <Style Selector="Border.instRow:pointerover Button.play, Border.instRow.active Button.play">
+        <Setter Property="Opacity" Value="1"/>
+        <Setter Property="IsHitTestVisible" Value="True"/>
+        <Setter Property="RenderTransform" Value="scale(1)"/>
+    </Style>
+    <Style Selector="Border.instRow:pointerover TextBlock.hours, Border.instRow.active TextBlock.hours"><Setter Property="Opacity" Value="0"/></Style>
+    <!-- Value shown in a row until the pointer brings up its button (same swap as the play button) -->
+    <Style Selector="Border.instRow:pointerover :is(Control).hideOnHover, Border.instRow.active :is(Control).hideOnHover"><Setter Property="Opacity" Value="0"/></Style>
+
+    <!-- Segmented switch (Controls/Segments.cs): one white highlight slides under the checked option -->
+    <Style Selector="c|Segments"><Setter Property="VerticalAlignment" Value="Center"/></Style>
+    <Style Selector="Border.segTrack">
+        <Setter Property="Background" Value="{StaticResource Bg2}"/>
+        <Setter Property="BorderBrush" Value="{StaticResource Line}"/>
+        <Setter Property="BorderThickness" Value="1"/>
+        <Setter Property="CornerRadius" Value="9"/>
+    </Style>
+    <Style Selector="Border.segThumb">
+        <Setter Property="Background" Value="{StaticResource Accent}"/>
+        <Setter Property="CornerRadius" Value="6"/>
+    </Style>
+    <Style Selector="c|Segments > RadioButton">
+        <Setter Property="Foreground" Value="{StaticResource Fg2}"/>
+        <Setter Property="Background" Value="Transparent"/>
+        <Setter Property="Padding" Value="12,5"/>
+        <Setter Property="Cursor" Value="Hand"/>
+        <Setter Property="MinWidth" Value="0"/>
+        <Setter Property="Transitions">
+            <Transitions><l:BrushFade Property="Foreground" Duration="0:0:0.2"/></Transitions>
+        </Setter>
+        <Setter Property="Template">
+            <ControlTemplate>
+                <ContentPresenter Background="Transparent" Content="{TemplateBinding Content}" Padding="{TemplateBinding Padding}"
+                                  Foreground="{TemplateBinding Foreground}" HorizontalContentAlignment="Center" VerticalContentAlignment="Center"/>
+            </ControlTemplate>
+        </Setter>
+    </Style>
+    <Style Selector="c|Segments > RadioButton:pointerover"><Setter Property="Foreground" Value="{StaticResource Fg}"/></Style>
+    <Style Selector="c|Segments > RadioButton:checked"><Setter Property="Foreground" Value="{StaticResource AccentFg}"/></Style>
+    <Style Selector="c|Segments > RadioButton:disabled"><Setter Property="Opacity" Value="0.5"/></Style>
+
+    <!-- Placeholder cards while results load. The sweep only runs while its parent has the class "loading". -->
+    <Style Selector="Border.skeleton">
+        <Setter Property="Background" Value="{StaticResource Bg2}"/>
+        <Setter Property="BorderBrush" Value="{StaticResource Line}"/>
+        <Setter Property="BorderThickness" Value="1"/>
+        <Setter Property="CornerRadius" Value="12"/>
+        <Setter Property="ClipToBounds" Value="True"/>
+    </Style>
+    <Style Selector="Border.skeleton > Border.shine">
+        <Setter Property="Width" Value="160"/>
+        <Setter Property="HorizontalAlignment" Value="Left"/>
+        <Setter Property="Background">
+            <LinearGradientBrush StartPoint="0%,0%" EndPoint="100%,0%">
+                <GradientStop Color="#00FFFFFF" Offset="0"/>
+                <GradientStop Color="#0DFFFFFF" Offset="0.5"/>
+                <GradientStop Color="#00FFFFFF" Offset="1"/>
+            </LinearGradientBrush>
+        </Setter>
+        <Setter Property="Opacity" Value="0"/>
+    </Style>
+    <Style Selector=":is(Control).loading Border.skeleton > Border.shine">
+        <Setter Property="Opacity" Value="1"/>
+        <Style.Animations>
+            <Animation Duration="0:0:1.2" IterationCount="INFINITE">
+                <KeyFrame Cue="0%"><Setter Property="TranslateTransform.X" Value="-160"/></KeyFrame>
+                <KeyFrame Cue="100%"><Setter Property="TranslateTransform.X" Value="420"/></KeyFrame>
+            </Animation>
+        </Style.Animations>
+    </Style>
+
+    <!-- Expander-free disclosure: a chevron that turns when its ToggleButton is checked -->
+    <Style Selector="ToggleButton TextBlock.chevron">
+        <Setter Property="RenderTransform" Value="rotate(0deg)"/>
+        <Setter Property="Transitions">
+            <Transitions><TransformOperationsTransition Property="RenderTransform" Duration="0:0:0.22" Easing="CubicEaseOut"/></Transitions>
+        </Setter>
+    </Style>
+    <Style Selector="ToggleButton:checked TextBlock.chevron"><Setter Property="RenderTransform" Value="rotate(90deg)"/></Style>
 </Styles>

@@ -6,12 +6,18 @@
              x:Class="PyroLauncher.Desktop.Views.ServerPanelView">
     <UserControl.Styles>
         <Style Selector="Border.stat">
-            <Setter Property="Background" Value="{StaticResource Bg2}"/>
+            <Setter Property="Background" Value="{StaticResource Bg1}"/>
             <Setter Property="BorderBrush" Value="{StaticResource Line}"/>
             <Setter Property="BorderThickness" Value="1"/>
-            <Setter Property="CornerRadius" Value="10"/>
-            <Setter Property="Padding" Value="16,12"/>
+            <Setter Property="CornerRadius" Value="12"/>
+            <Setter Property="Padding" Value="16,12,16,10"/>
             <Setter Property="Margin" Value="0,0,12,0"/>
+            <Setter Property="ClipToBounds" Value="True"/>
+        </Style>
+        <Style Selector="c|Sparkline">
+            <Setter Property="Height" Value="26"/>
+            <Setter Property="Margin" Value="0,8,0,0"/>
+            <Setter Property="Stroke" Value="{StaticResource Fg2}"/>
         </Style>
         <Style Selector="TextBlock.statValue">
             <Setter Property="FontSize" Value="{l:F 22}"/>
@@ -26,28 +32,28 @@
                 <StackPanel>
                     <TextBlock Classes="overline" Text="{l:T 'CPU'}"/>
                     <TextBlock Classes="statValue" Text="{Binding Pack.CpuText}"/>
-                    <ProgressBar Margin="0,8,0,0" MinWidth="0" Maximum="100" Value="{Binding Pack.CpuPercent}"/>
+                        <c:Sparkline Values="{Binding Pack.CpuHistory}" Maximum="100"/>
                 </StackPanel>
             </Border>
             <Border Grid.Column="1" Classes="stat">
                 <StackPanel>
                     <TextBlock Classes="overline" Text="{l:T 'MEMORY'}"/>
                     <TextBlock Classes="statValue"><Run Text="{Binding Pack.MemoryUsageText}"/><Run Text=" / " Foreground="{StaticResource Fg3}"/><Run Text="{Binding Pack.MemoryText}" Foreground="{StaticResource Fg3}"/></TextBlock>
-                    <ProgressBar Margin="0,8,0,0" MinWidth="0" Maximum="1" Value="{Binding Pack.MemoryUsageFraction}"/>
+                        <c:Sparkline Values="{Binding Pack.MemoryHistory}" Maximum="1"/>
                 </StackPanel>
             </Border>
             <Border Grid.Column="2" Classes="stat">
                 <StackPanel>
                     <TextBlock Classes="overline" Text="{l:T 'PLAYERS'}"/>
                     <TextBlock Classes="statValue" Text="{Binding Pack.PlayerCountText}"/>
-                    <TextBlock Classes="faint" Text="{Binding PlayersText}" TextTrimming="CharacterEllipsis" Margin="0,6,0,0"/>
+                    <TextBlock Classes="faint" Text="{Binding PlayersText}" TextTrimming="CharacterEllipsis" Margin="0,8,0,0" Height="26"/>
                 </StackPanel>
             </Border>
             <Border Grid.Column="3" Classes="stat" Margin="0">
                 <StackPanel>
                     <TextBlock Classes="overline" Text="{l:T 'UPTIME'}"/>
                     <TextBlock Classes="statValue" Text="{Binding Pack.UptimeText}"/>
-                    <TextBlock Classes="faint" Text="{Binding Pack.StateText}" Margin="0,6,0,0"/>
+                    <TextBlock Classes="faint" Text="{Binding Pack.StateText}" Margin="0,8,0,0" Height="26"/>
                 </StackPanel>
             </Border>
         </Grid>

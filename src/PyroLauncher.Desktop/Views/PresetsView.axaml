@@ -102,18 +102,20 @@
         <DockPanel Classes="presetDetail" IsVisible="{Binding HasSelection}">
             <Grid DockPanel.Dock="Top" Margin="0,0,0,14" ColumnDefinitions="*,Auto" RowDefinitions="Auto,Auto">
                 <StackPanel Classes="presetActions" Orientation="Horizontal" VerticalAlignment="Center" Spacing="6">
-                    <RadioButton Classes="segment" GroupName="pmode" Padding="14,7" IsChecked="{Binding Mode, Converter={StaticResource Eq}, ConverterParameter=edit}">
-                        <StackPanel Orientation="Horizontal" Spacing="8">
-                            <TextBlock Classes="icon" Text="{i:I E70F}" FontSize="{l:F 13}"/>
-                            <TextBlock Text="{l:T 'Edit'}"/>
-                        </StackPanel>
-                    </RadioButton>
-                    <RadioButton Classes="segment" GroupName="pmode" Padding="14,7" Margin="0,0,8,0" IsChecked="{Binding Mode, Converter={StaticResource Eq}, ConverterParameter=apply}">
-                        <StackPanel Orientation="Horizontal" Spacing="8">
-                            <TextBlock Classes="icon" Text="{i:I E896}" FontSize="{l:F 13}"/>
-                            <TextBlock Text="{l:T 'Apply to an instance'}"/>
-                        </StackPanel>
-                    </RadioButton>
+                    <c:Segments Margin="0,0,8,0">
+                        <RadioButton GroupName="pmode" Padding="14,6" IsChecked="{Binding Mode, Converter={StaticResource Eq}, ConverterParameter=edit}">
+                            <StackPanel Orientation="Horizontal" Spacing="8">
+                                <TextBlock Classes="icon" Text="{i:I E70F}" FontSize="{l:F 13}"/>
+                                <TextBlock Text="{l:T 'Edit'}"/>
+                            </StackPanel>
+                        </RadioButton>
+                        <RadioButton GroupName="pmode" Padding="14,6" IsChecked="{Binding Mode, Converter={StaticResource Eq}, ConverterParameter=apply}">
+                            <StackPanel Orientation="Horizontal" Spacing="8">
+                                <TextBlock Classes="icon" Text="{i:I E896}" FontSize="{l:F 13}"/>
+                                <TextBlock Text="{l:T 'Apply to an instance'}"/>
+                            </StackPanel>
+                        </RadioButton>
+                    </c:Segments>
                     <Button Classes="icon" Content="{i:I E8AC}" FontSize="{l:F 14}" Width="32" Height="32" ToolTip.Tip="{l:T 'Rename preset'}" Command="{Binding RenameCommand}"/>
                     <Button Classes="icon" Content="{i:I E8C8}" FontSize="{l:F 14}" Width="32" Height="32" ToolTip.Tip="{l:T 'Duplicate preset'}" Command="{Binding DuplicateCommand}"/>
                     <Button Classes="icon" Content="{i:I E74D}" FontSize="{l:F 14}" Width="32" Height="32" ToolTip.Tip="{l:T 'Delete preset'}" Command="{Binding DeleteCommand}"/>
@@ -137,7 +139,7 @@
                                             <TextBlock Classes="overline" Text="{Binding Name}" Margin="2,8,0,6"/>
                                         </DataTemplate>
                                         <DataTemplate DataType="vm:PresetItemVm">
-                                            <Border Classes="row presetItem" Padding="8,6" Margin="0,0,0,5">
+                                            <Border Classes="row hover presetItem enter" Padding="8,6" Margin="0,0,0,5">
                                                 <DockPanel>
                                                     <Button DockPanel.Dock="Right" Classes="icon rm" Content="{i:I E711}" FontSize="{l:F 12}" Width="26" Height="26" ToolTip.Tip="{l:T 'Remove from preset'}"
                                                             Command="{Binding $parent[UserControl].DataContext.RemoveItemCommand}" CommandParameter="{Binding}"/>
@@ -176,10 +178,10 @@
                         <TextBlock DockPanel.Dock="Top" Text="{Binding SearchError}" Foreground="{StaticResource Fg2}" TextWrapping="Wrap" Margin="0,0,0,8"
                                    IsVisible="{Binding SearchError, Converter={StaticResource VisibleIf}}"/>
                         <ScrollViewer>
-                            <ItemsControl ItemsSource="{Binding Results}" Margin="0,0,6,0">
+                            <ItemsControl ItemsSource="{Binding Results}" Margin="0,0,6,0" c:Stagger.Enabled="True">
                                 <ItemsControl.ItemTemplate>
                                     <DataTemplate>
-                                        <Border Classes="card" CornerRadius="8" Padding="8,7" Margin="0,0,0,6">
+                                        <Border Classes="card lift" CornerRadius="10" Padding="8,7" Margin="0,0,0,6">
                                             <DockPanel>
                                                 <Grid DockPanel.Dock="Right" VerticalAlignment="Center">
                                                     <Button Content="{l:T 'Add'}" Padding="10,4" FontSize="{l:F 13}" IsVisible="{Binding !IsSelected}"

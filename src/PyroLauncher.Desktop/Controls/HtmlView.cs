@@ -12,6 +12,13 @@ public class HtmlView : UserControl
     public static readonly StyledProperty<string?> HtmlProperty = AvaloniaProperty.Register<HtmlView, string?>(nameof(Html));
     public string? Html { get => GetValue(HtmlProperty); set => SetValue(HtmlProperty, value); }
 
+    /// <summary>
+    /// Fit the height to the text instead of filling the space given (set once, in XAML). A short changelog then takes a
+    /// few lines; one taller than MaxHeight scrolls inside.
+    /// </summary>
+    public static readonly StyledProperty<bool> FitHeightProperty = AvaloniaProperty.Register<HtmlView, bool>(nameof(FitHeight));
+    public bool FitHeight { get => GetValue(FitHeightProperty); set => SetValue(FitHeightProperty, value); }
+
     /// <summary>Font sizes are in px placeholders ({body}, {h1}…), filled in from the theme's font size.</summary>
     private const string CssTemplate = """
         body { color:#d8d8d8; font-family:Inter, 'Segoe UI', sans-serif; font-size:{body}px; line-height:1.5; margin:0; padding:0 8px 20px 2px; background-color:transparent; }
@@ -29,17 +36,11 @@ public class HtmlView : UserControl
         .empty { color:#777777; font-style:italic; }
         """;
 
-    private readonly HtmlPanel _panel;
+    private HtmlControl _panel;
 
     public HtmlView()
     {
-        _panel = new HtmlPanel { Background = Brushes.Transparent, BaseStylesheet = BuildCss() };
-        _panel.LinkClicked += (_, e) =>
-        {
-            e.Event.Handled = true;
-            var link = e.Event.Link;
-            if (link.StartsWith("http", StringComparison.OrdinalIgnoreCase)) Ui.OpenUrl(link);
-        };
+        _panel = CreatePanel(false);
         Content = _panel;
         AttachedToVisualTree += (_, _) =>
         {
@@ -48,6 +49,20 @@ public class HtmlView : UserControl
             if (_panel.BaseStylesheet != css) _panel.BaseStylesheet = css;
         };
         DetachedFromVisualTree += (_, _) => FontScale.Instance.PropertyChanged -= OnFontScaleChanged;
+    }
+
+    private HtmlControl CreatePanel(bool fit)
+    {
+        HtmlControl panel = fit
+            ? new HtmlLabel { Background = Brushes.Transparent, BaseStylesheet = BuildCss(), AutoSizeHeightOnly = true }
+            : new HtmlPanel { Background = Brushes.Transparent, BaseStylesheet = BuildCss() };
+        panel.LinkClicked += (_, e) =>
+        {
+            e.Event.Handled = true;
+            var link = e.Event.Link;
+            if (link.StartsWith("http", StringComparison.OrdinalIgnoreCase)) Ui.OpenUrl(link);
+        };
+        return panel;
     }
 
     /// <summary>Sizes match the launcher's own text (14 px body) and follow the theme's font size.</summary>
@@ -66,6 +81,13 @@ public class HtmlView : UserControl
     protected override void OnPropertyChanged(AvaloniaPropertyChangedEventArgs change)
     {
         base.OnPropertyChanged(change);
+        if (change.Property == FitHeightProperty)
+        {
+            _panel = CreatePanel(FitHeight);
+            _panel.Text = string.IsNullOrWhiteSpace(Html) ? "<p class='empty'>Nothing here.</p>" : Html;
+            // HtmlLabel does not scroll by itself.
+            Content = FitHeight ? new ScrollViewer { Content = _panel } : _panel;
+        }
         if (change.Property == HtmlProperty)
             _panel.Text = string.IsNullOrWhiteSpace(Html) ? "<p class='empty'>Nothing here.</p>" : Html;
     }

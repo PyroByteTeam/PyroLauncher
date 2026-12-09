@@ -11,31 +11,58 @@ using PyroLauncher.Servers;
 
 namespace PyroLauncher.UI.ViewModels;
 
-/// <summary>The Servers page: a grid of server packs.</summary>
+/// <summary>The Servers page: the server packs on the left, the selected one's page beside them.</summary>
 public partial class ServerPacksViewModel : ObservableObject
 {
     public ObservableCollection<ServerPack> Packs => ServerPackManager.Packs;
     public bool IsEmpty => Packs.Count == 0;
-    public bool IsGrid => SettingsService.Current.ServerListStyle == ContentListStyle.Grid;
-    public bool ShowGrid => !IsEmpty && IsGrid;
-    public bool ShowList => !IsEmpty && !IsGrid;
+    public int RunningCount => Packs.Count(p => p.IsRunning);
+    [ObservableProperty] private ServerPackViewModel? _detail;
 
     public ServerPacksViewModel()
     {
-        Packs.CollectionChanged += (_, _) => Notify();
-        SettingsService.AppearanceChanged += () => Ui.Post(Notify);
+        Packs.CollectionChanged += (_, e) =>
+        {
+            foreach (var p in e.OldItems?.OfType<ServerPack>() ?? []) p.PropertyChanged -= OnPackChanged;
+            foreach (var p in e.NewItems?.OfType<ServerPack>() ?? []) p.PropertyChanged += OnPackChanged;
+            OnPropertyChanged(nameof(IsEmpty));
+            OnPropertyChanged(nameof(RunningCount));
+            EnsureDetail();
+        };
+        foreach (var p in Packs) p.PropertyChanged += OnPackChanged;
+        EnsureDetail();
     }
 
-    private void Notify()
+    private void OnPackChanged(object? s, PropertyChangedEventArgs e)
     {
-        OnPropertyChanged(nameof(IsEmpty));
-        OnPropertyChanged(nameof(IsGrid));
-        OnPropertyChanged(nameof(ShowGrid));
-        OnPropertyChanged(nameof(ShowList));
+        if (e.PropertyName == nameof(ServerPack.IsRunning)) OnPropertyChanged(nameof(RunningCount));
+    }
+
+    /// <summary>Shows <paramref name="pack"/> beside the list, at <paramref name="tab"/> when given.</summary>
+    public void Select(ServerPack pack, string? tab = null)
+    {
+        if (Detail?.Pack == pack)
+        {
+            if (tab != null) Detail.Tab = tab;
+            return;
+        }
+        Detail?.Detach();
+        Detail = new ServerPackViewModel(pack, tab);
+    }
+
+    /// <summary>Drops the page of a deleted pack and falls back to the first one.</summary>
+    public void EnsureDetail()
+    {
+        if (Detail != null && !Packs.Contains(Detail.Pack))
+        {
+            Detail.Detach();
+            Detail = null;
+        }
+        if (Detail == null && Packs.FirstOrDefault() is { } first) Select(first);
     }
 
     [RelayCommand] private void Create() => Dialogs.Show(new NewServerPackViewModel(null));
-    [RelayCommand] private void Open(ServerPack pack) => ServerService.Open(pack);
+    [RelayCommand] private void Open(ServerPack pack) => Select(pack);
     [RelayCommand] private async Task Toggle(ServerPack pack) => await ServerService.ToggleAsync(pack);
 }
 
@@ -330,12 +357,6 @@ public partial class ServerPackViewModel : ObservableObject
 
     [RelayCommand] private async Task Toggle() => await ServerService.ToggleAsync(Pack);
     [RelayCommand] private void OpenFolder() => Dialogs.OpenPath(Pack.ServerDir);
-    [RelayCommand]
-    private void Back()
-    {
-        Detach();
-        MainViewModel.Instance.CloseServerPack();
-    }
 }
 
 public partial class ServerPanelViewModel : ObservableObject
@@ -728,7 +749,6 @@ public partial class ServerSettingsViewModel : ObservableObject
                 L.F("Delete \"{0}\" with its world and all files? This can't be undone.", Pack.Name), L.T("Delete"), true)) return;
         try
         {
-            MainViewModel.Instance.CloseServerPack();
             ServerPackManager.Delete(Pack);
         }
         catch (Exception ex) { Dialogs.Toast(L.F("Couldn't delete: {0}", ex.Message), true); }
