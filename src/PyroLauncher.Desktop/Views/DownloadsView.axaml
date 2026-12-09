@@ -2,100 +2,200 @@
              xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
              xmlns:l="clr-namespace:PyroLauncher.Desktop"
              xmlns:i="clr-namespace:PyroLauncher.Desktop"
+             xmlns:c="clr-namespace:PyroLauncher.Desktop.Controls"
              x:Class="PyroLauncher.Desktop.Views.DownloadsView">
-    <Grid Margin="36,0,36,0" RowDefinitions="Auto,*">
-        <DockPanel Margin="0,0,0,20">
-            <StackPanel DockPanel.Dock="Right" Orientation="Horizontal" VerticalAlignment="Bottom" Spacing="8">
-                <Button Content="{l:T 'Pause all'}" Command="{Binding PauseAllCommand}"/>
-                <Button Content="{l:T 'Resume all'}" Command="{Binding ResumeAllCommand}"/>
-                <Button Content="{l:T 'Cancel all'}" Command="{Binding CancelAllCommand}"/>
-                <Button Content="{l:T 'Clear finished'}" Command="{Binding ClearFinishedCommand}"/>
-            </StackPanel>
-            <StackPanel>
-                <TextBlock Classes="h1" Text="{l:T 'Downloads'}"/>
-                <TextBlock Classes="muted" Margin="0,4,0,0">
-                    <Run Text="{Binding Summary.ActiveCount}"/><Run Text="{l:T ' active'}"/> <Run Text="{Binding Summary.Text}"/>
-                </TextBlock>
-            </StackPanel>
-        </DockPanel>
+    <UserControl.Styles>
+        <!-- Progress ring: the arc's sweep follows the overall progress -->
+        <Style Selector="Arc.ring">
+            <Setter Property="Transitions">
+                <Transitions><DoubleTransition Property="SweepAngle" Duration="0:0:0.45" Easing="CubicEaseOut"/></Transitions>
+            </Setter>
+        </Style>
+        <Style Selector="Border.task">
+            <Setter Property="Background" Value="{StaticResource Bg2}"/>
+            <Setter Property="BorderBrush" Value="{StaticResource Line}"/>
+            <Setter Property="BorderThickness" Value="1"/>
+            <Setter Property="CornerRadius" Value="12"/>
+            <Setter Property="Padding" Value="14,12"/>
+            <Setter Property="Margin" Value="0,0,0,8"/>
+            <Setter Property="Transitions">
+                <Transitions>
+                    <l:BrushFade Property="BorderBrush" Duration="0:0:0.15"/>
+                    <DoubleTransition Property="Opacity" Duration="0:0:0.3"/>
+                </Transitions>
+            </Setter>
+        </Style>
+        <Style Selector="Border.task:pointerover"><Setter Property="BorderBrush" Value="{StaticResource Line2}"/></Style>
+        <Style Selector="Border.task.done"><Setter Property="Opacity" Value="0.55"/></Style>
+        <Style Selector="Border.task ProgressBar"><Setter Property="Height" Value="4"/><Setter Property="MinHeight" Value="4"/></Style>
+        <!-- The busy tile's icon bobs gently while the job runs -->
+        <Style Selector="Border.task.running TextBlock.taskIcon">
+            <Style.Animations>
+                <Animation Duration="0:0:1.4" IterationCount="INFINITE" Easing="SineEaseInOut">
+                    <KeyFrame Cue="0%"><Setter Property="TranslateTransform.Y" Value="-2"/></KeyFrame>
+                    <KeyFrame Cue="50%"><Setter Property="TranslateTransform.Y" Value="2"/></KeyFrame>
+                    <KeyFrame Cue="100%"><Setter Property="TranslateTransform.Y" Value="-2"/></KeyFrame>
+                </Animation>
+            </Style.Animations>
+        </Style>
+    </UserControl.Styles>
 
-        <Grid Grid.Row="1" ColumnDefinitions="*,24,360">
-            <DockPanel>
-                <TextBlock DockPanel.Dock="Top" Classes="overline" Text="{l:T 'TASKS'}" Margin="2,0,0,10"/>
-                <TextBlock DockPanel.Dock="Top" Classes="muted" Text="{l:T 'Nothing has been downloaded yet in this session.'}" IsVisible="{Binding !Jobs.Count}"/>
-                <ScrollViewer>
-                    <ItemsControl ItemsSource="{Binding Jobs}" Margin="0,0,8,20">
+    <ScrollViewer>
+        <StackPanel Margin="28,4,28,32" MaxWidth="1240" HorizontalAlignment="Stretch">
+            <!-- Header -->
+            <DockPanel Classes="enter" Margin="0,4,0,18">
+                <WrapPanel DockPanel.Dock="Right" VerticalAlignment="Center">
+                    <Button Classes="ghost" Command="{Binding PauseAllCommand}" Margin="0,0,4,0">
+                        <StackPanel Orientation="Horizontal" Spacing="8"><TextBlock Classes="icon" Text="{i:I E12E}" FontSize="{l:F 14}"/><TextBlock Text="{l:T 'Pause all'}"/></StackPanel>
+                    </Button>
+                    <Button Classes="ghost" Command="{Binding ResumeAllCommand}" Margin="0,0,4,0">
+                        <StackPanel Orientation="Horizontal" Spacing="8"><TextBlock Classes="icon" Text="{i:I E768}" FontSize="{l:F 14}"/><TextBlock Text="{l:T 'Resume all'}"/></StackPanel>
+                    </Button>
+                    <Button Classes="ghost" Command="{Binding CancelAllCommand}" Margin="0,0,4,0">
+                        <StackPanel Orientation="Horizontal" Spacing="8"><TextBlock Classes="icon" Text="{i:I E8BB}" FontSize="{l:F 14}"/><TextBlock Text="{l:T 'Cancel all'}"/></StackPanel>
+                    </Button>
+                    <Button Classes="ghost" Command="{Binding ClearFinishedCommand}">
+                        <StackPanel Orientation="Horizontal" Spacing="8"><TextBlock Classes="icon" Text="{i:I E240}" FontSize="{l:F 14}"/><TextBlock Text="{l:T 'Clear finished'}"/></StackPanel>
+                    </Button>
+                </WrapPanel>
+                <StackPanel VerticalAlignment="Center">
+                    <TextBlock Classes="pageTitle" Text="{l:T 'Downloads'}"/>
+                    <TextBlock Classes="sub" Margin="0,3,0,0" Text="{l:T 'Everything the launcher downloads in this session, and where from.'}"/>
+                </StackPanel>
+            </DockPanel>
+
+            <!-- Overall progress: ring, totals and the speed of the last 30 seconds -->
+            <Border Classes="card st1" Padding="22,20" Margin="0,0,0,22" DataContext="{Binding Summary}">
+                <Grid ColumnDefinitions="Auto,Auto,*">
+                    <Panel Width="96" Height="96">
+                        <Ellipse Stroke="{StaticResource Bg4}" StrokeThickness="7"/>
+                        <Arc Classes="ring" Stroke="{StaticResource Accent}" StrokeThickness="7" StrokeLineCap="Round" StartAngle="-90"
+                             SweepAngle="{Binding Progress, Converter={x:Static l:FractionToAngle.Instance}}"/>
+                        <TextBlock FontSize="{l:F 18}" FontWeight="SemiBold" HorizontalAlignment="Center" VerticalAlignment="Center"
+                                   Text="{Binding Progress, Converter={StaticResource Percent}, StringFormat='{}{0:0}%'}" IsVisible="{Binding IsActive}"/>
+                        <TextBlock Classes="icon" Text="{i:I E73E}" FontSize="{l:F 26}" Foreground="{StaticResource Fg2}" HorizontalAlignment="Center" VerticalAlignment="Center"
+                                   IsVisible="{Binding !IsActive}"/>
+                    </Panel>
+                    <StackPanel Grid.Column="1" Margin="24,0,32,0" VerticalAlignment="Center" MinWidth="180">
+                        <TextBlock FontSize="{l:F 30}" FontWeight="SemiBold" LetterSpacing="-0.5" IsVisible="{Binding IsActive}">
+                            <Run Text="{Binding ActiveCount}"/><Run Text="{l:T ' active'}"/>
+                        </TextBlock>
+                        <TextBlock FontSize="{l:F 30}" FontWeight="SemiBold" LetterSpacing="-0.5" Text="{l:T 'All done'}" IsVisible="{Binding !IsActive}"/>
+                        <TextBlock Classes="sub mono" Text="{Binding SpeedText}" Margin="0,2,0,0" IsVisible="{Binding IsActive}"/>
+                        <TextBlock Classes="sub" Text="{l:T 'Nothing downloading'}" Margin="0,2,0,0" IsVisible="{Binding !IsActive}"/>
+                    </StackPanel>
+                    <StackPanel Grid.Column="2" VerticalAlignment="Center">
+                        <TextBlock Classes="overline" Text="{l:T 'SPEED, LAST 30 SECONDS'}" FontSize="{l:F 11}" Margin="0,0,0,6"/>
+                        <c:Sparkline Height="56" Stroke="{StaticResource Accent}" Values="{Binding SpeedHistory}"/>
+                    </StackPanel>
+                </Grid>
+            </Border>
+
+            <!-- Tasks -->
+            <TextBlock Classes="overline st2" Text="{l:T 'TASKS'}" FontSize="{l:F 11}" Margin="4,0,0,8"/>
+            <Border Classes="card st3" Padding="20" IsVisible="{Binding !Jobs.Count}">
+                <StackPanel Orientation="Horizontal" Spacing="14" HorizontalAlignment="Center">
+                    <TextBlock Classes="icon" Text="{i:I E896}" FontSize="{l:F 18}" Foreground="{StaticResource Fg3}"/>
+                    <TextBlock Classes="sub" Text="{l:T 'Nothing has been downloaded yet in this session.'}" VerticalAlignment="Center"/>
+                </StackPanel>
+            </Border>
+            <ItemsControl ItemsSource="{Binding Jobs}" c:Stagger.Enabled="True">
+                <ItemsControl.ItemTemplate>
+                    <DataTemplate>
+                        <Border Classes="task" Classes.done="{Binding !IsActive}" Classes.running="{Binding IsActive}">
+                            <Grid ColumnDefinitions="Auto,*,Auto">
+                                <Border Classes="tile" Background="{StaticResource Bg3}" VerticalAlignment="Center">
+                                    <Panel>
+                                        <TextBlock Classes="icon taskIcon" Text="{i:I E896}" FontSize="{l:F 16}" Foreground="{StaticResource Fg2}" HorizontalAlignment="Center"
+                                                   IsVisible="{Binding IsActive}"/>
+                                        <TextBlock Classes="icon" Text="{i:I E73E}" FontSize="{l:F 16}" Foreground="{StaticResource Fg2}" HorizontalAlignment="Center"
+                                                   IsVisible="{Binding !IsActive}"/>
+                                    </Panel>
+                                </Border>
+                                <StackPanel Grid.Column="1" Margin="14,0" VerticalAlignment="Center">
+                                    <WrapPanel>
+                                        <TextBlock Text="{Binding Title}" FontWeight="SemiBold" TextTrimming="CharacterEllipsis" Margin="0,0,10,0" VerticalAlignment="Center"/>
+                                        <Border Classes="badge" Margin="0,0,10,0"><TextBlock Classes="badgeText" Text="{Binding StateText}"/></Border>
+                                        <TextBlock Classes="sub" Text="{Binding FilesText}" VerticalAlignment="Center"/>
+                                    </WrapPanel>
+                                    <TextBlock Classes="sub mono" FontSize="{l:F 12}" Text="{Binding CurrentFile}" Margin="0,4,0,0" TextTrimming="CharacterEllipsis"
+                                               IsVisible="{Binding CurrentFile, Converter={StaticResource VisibleIf}}"/>
+                                    <ProgressBar Margin="0,8,0,0" Maximum="100" Value="{Binding Progress, Converter={StaticResource Percent}}"
+                                                 IsIndeterminate="{Binding Progress, Converter={StaticResource Indeterminate}}" IsVisible="{Binding IsActive}"/>
+                                </StackPanel>
+                                <StackPanel Grid.Column="2" Orientation="Horizontal" VerticalAlignment="Center" Spacing="4">
+                                    <StackPanel VerticalAlignment="Center" Margin="0,0,8,0">
+                                        <TextBlock Classes="sub mono" FontSize="{l:F 12}" Text="{Binding BytesText}" HorizontalAlignment="Right"/>
+                                        <TextBlock Classes="sub mono" FontSize="{l:F 12}" Text="{Binding SpeedText}" HorizontalAlignment="Right" IsVisible="{Binding IsActive}"/>
+                                    </StackPanel>
+                                    <Button Classes="icon" Content="{i:I E12E}" ToolTip.Tip="{l:T 'Pause'}"
+                                            Command="{Binding $parent[UserControl].DataContext.PauseCommand}" CommandParameter="{Binding}">
+                                        <Button.IsVisible>
+                                            <MultiBinding Converter="{x:Static BoolConverters.And}">
+                                                <Binding Path="IsActive"/>
+                                                <Binding Path="!IsPaused"/>
+                                            </MultiBinding>
+                                        </Button.IsVisible>
+                                    </Button>
+                                    <Button Classes="icon" Content="{i:I E768}" ToolTip.Tip="{l:T 'Resume'}" IsVisible="{Binding IsPaused}"
+                                            Command="{Binding $parent[UserControl].DataContext.ResumeCommand}" CommandParameter="{Binding}"/>
+                                    <Button Classes="icon" Content="{i:I E8BB}" ToolTip.Tip="{l:T 'Cancel'}" IsVisible="{Binding CanCancel}"
+                                            Command="{Binding $parent[UserControl].DataContext.CancelCommand}" CommandParameter="{Binding}"/>
+                                </StackPanel>
+                            </Grid>
+                        </Border>
+                    </DataTemplate>
+                </ItemsControl.ItemTemplate>
+            </ItemsControl>
+
+            <!-- Domains the launcher contacted -->
+            <Border Classes="card st4" Margin="0,22,0,0" ClipToBounds="True">
+                <StackPanel>
+                    <DockPanel Classes="cardHead" Margin="14,12,10,12">
+                        <StackPanel DockPanel.Dock="Right" Orientation="Horizontal" Spacing="2">
+                            <Button Classes="ghost sm" Command="{Binding ClearHostsCommand}" ToolTip.Tip="{l:T 'Clear the list of contacted domains'}">
+                                <StackPanel Orientation="Horizontal" Spacing="7"><TextBlock Classes="icon" Text="{i:I E74D}" FontSize="{l:F 13}"/><TextBlock Text="{l:T 'Clear'}"/></StackPanel>
+                            </Button>
+                            <Button Classes="ghost sm" Command="{Binding CopyAllHostsCommand}">
+                                <StackPanel Orientation="Horizontal" Spacing="7"><TextBlock Classes="icon" Text="{i:I E8C8}" FontSize="{l:F 13}"/><TextBlock Text="{l:T 'Copy all'}"/></StackPanel>
+                            </Button>
+                        </StackPanel>
+                        <StackPanel Orientation="Horizontal" Spacing="10" VerticalAlignment="Center">
+                            <TextBlock Classes="h3" Text="{l:T 'Connected servers'}" VerticalAlignment="Center"/>
+                            <Border Classes="badge"><TextBlock Classes="badgeText" Text="{Binding Hosts.Count}"/></Border>
+                        </StackPanel>
+                    </DockPanel>
+                    <Grid Margin="14,0,14,6" ColumnDefinitions="*,80,90,90,34">
+                        <TextBlock Classes="overline" FontSize="{l:F 10.5}" Text="{l:T 'DOMAIN'}"/>
+                        <TextBlock Grid.Column="1" Classes="overline" FontSize="{l:F 10.5}" Text="{l:T 'ACTIVE'}" HorizontalAlignment="Right"/>
+                        <TextBlock Grid.Column="2" Classes="overline" FontSize="{l:F 10.5}" Text="{l:T 'REQUESTS'}" HorizontalAlignment="Right"/>
+                        <TextBlock Grid.Column="3" Classes="overline" FontSize="{l:F 10.5}" Text="{l:T 'RECEIVED'}" HorizontalAlignment="Right"/>
+                    </Grid>
+                    <TextBlock Classes="sub" Text="{l:T 'No connections yet.'}" Margin="14,4,14,14" IsVisible="{Binding !Hosts.Count}"/>
+                    <ItemsControl ItemsSource="{Binding Hosts}">
                         <ItemsControl.ItemTemplate>
                             <DataTemplate>
-                                <Border Classes="card" Padding="18,14" Margin="0,0,0,10" Opacity="{Binding IsActive, Converter={x:Static l:BoolToOpacity.Instance}}">
-                                    <StackPanel>
-                                        <DockPanel>
-                                            <StackPanel DockPanel.Dock="Right" Orientation="Horizontal" Spacing="6" IsVisible="{Binding IsActive}">
-                                                <Button Content="{l:T 'Pause'}" Padding="12,5" IsVisible="{Binding !IsPaused}"
-                                                        Command="{Binding $parent[UserControl].DataContext.PauseCommand}" CommandParameter="{Binding}"/>
-                                                <Button Classes="primary" Content="{l:T 'Resume'}" Padding="12,5" IsVisible="{Binding IsPaused}"
-                                                        Command="{Binding $parent[UserControl].DataContext.ResumeCommand}" CommandParameter="{Binding}"/>
-                                                <Button Classes="ghost" Content="{l:T 'Cancel'}" Padding="12,5" IsVisible="{Binding CanCancel}"
-                                                        Command="{Binding $parent[UserControl].DataContext.CancelCommand}" CommandParameter="{Binding}"/>
-                                            </StackPanel>
-                                            <StackPanel Orientation="Horizontal">
-                                                <TextBlock Classes="h3" Text="{Binding Title}" TextTrimming="CharacterEllipsis"/>
-                                                <Border Classes="badge" Margin="10,0,0,0"><TextBlock Classes="badgeText" Text="{Binding StateText}"/></Border>
-                                            </StackPanel>
-                                        </DockPanel>
-                                        <ProgressBar Margin="0,12,0,8" Maximum="100" Value="{Binding Progress, Converter={StaticResource Percent}}"
-                                                     IsIndeterminate="{Binding Progress, Converter={StaticResource Indeterminate}}"/>
-                                        <DockPanel>
-                                            <TextBlock DockPanel.Dock="Right" Classes="mono" Text="{Binding SpeedText}" FontSize="{l:F 13}"/>
-                                            <TextBlock Classes="muted"><Run Text="{Binding FilesText}"/><Run Text="  ·  "/><Run Text="{Binding BytesText}"/></TextBlock>
-                                        </DockPanel>
-                                        <TextBlock Classes="faint mono" Text="{Binding CurrentFile}" Margin="0,4,0,0" TextTrimming="CharacterEllipsis"
-                                                   IsVisible="{Binding CurrentFile, Converter={StaticResource VisibleIf}}"/>
-                                    </StackPanel>
+                                <Border Classes="prow lined" Padding="14,7">
+                                    <Grid ColumnDefinitions="*,80,90,90,34">
+                                        <StackPanel Orientation="Horizontal">
+                                            <Ellipse Classes.pulse="{Binding Active, Converter={x:Static l:AtLeast.Instance}, ConverterParameter=1}" Width="7" Height="7"
+                                                     Fill="#FF4CC38A" Margin="0,0,10,0" VerticalAlignment="Center"
+                                                     Opacity="{Binding Active, Converter={x:Static l:CountToOpacity.Instance}}"/>
+                                            <TextBlock Classes="mono" Text="{Binding Host}" TextTrimming="CharacterEllipsis" FontSize="{l:F 13}" VerticalAlignment="Center"/>
+                                        </StackPanel>
+                                        <TextBlock Grid.Column="1" Classes="sub mono" Text="{Binding Active}" HorizontalAlignment="Right" VerticalAlignment="Center"/>
+                                        <TextBlock Grid.Column="2" Classes="sub mono" Text="{Binding Requests}" HorizontalAlignment="Right" VerticalAlignment="Center"/>
+                                        <TextBlock Grid.Column="3" Classes="sub mono" Text="{Binding BytesText}" HorizontalAlignment="Right" VerticalAlignment="Center"/>
+                                        <Button Grid.Column="4" Classes="icon sm" Content="{i:I E8C8}" HorizontalAlignment="Right"
+                                                ToolTip.Tip="{l:T 'Copy domain (e.g. to add it to a VPN or firewall rule)'}"
+                                                Command="{Binding $parent[UserControl].DataContext.CopyHostCommand}" CommandParameter="{Binding}"/>
+                                    </Grid>
                                 </Border>
                             </DataTemplate>
                         </ItemsControl.ItemTemplate>
                     </ItemsControl>
-                </ScrollViewer>
-            </DockPanel>
-
-            <DockPanel Grid.Column="2">
-                <DockPanel DockPanel.Dock="Top" Margin="2,0,0,10">
-                    <Button DockPanel.Dock="Right" Classes="ghost" Content="{l:T 'Copy all'}" Padding="8,2" FontSize="{l:F 13}" Command="{Binding CopyAllHostsCommand}"/>
-                    <Button DockPanel.Dock="Right" Classes="ghost" Content="{l:T 'Clear'}" Padding="8,2" FontSize="{l:F 13}" Margin="0,0,4,0"
-                            Command="{Binding ClearHostsCommand}" ToolTip.Tip="{l:T 'Clear the list of contacted domains'}"/>
-                    <TextBlock Classes="overline" Text="{l:T 'CONNECTED SERVERS'}" VerticalAlignment="Center"/>
-                </DockPanel>
-                <Border Classes="card" Padding="0,6" VerticalAlignment="Top">
-                    <StackPanel>
-                        <Grid Margin="16,6,16,8" ColumnDefinitions="*,64,76,30">
-                            <TextBlock Classes="faint" Text="{l:T 'Domain'}"/>
-                            <TextBlock Grid.Column="1" Classes="faint" Text="{l:T 'Active'}" HorizontalAlignment="Right"/>
-                            <TextBlock Grid.Column="2" Classes="faint" Text="{l:T 'Received'}" HorizontalAlignment="Right"/>
-                        </Grid>
-                        <TextBlock Classes="muted" Text="{l:T 'No connections yet.'}" Margin="16,0,16,8" IsVisible="{Binding !Hosts.Count}"/>
-                        <ItemsControl ItemsSource="{Binding Hosts}">
-                            <ItemsControl.ItemTemplate>
-                                <DataTemplate>
-                                    <Grid Margin="16,5" ColumnDefinitions="*,64,76,30" Background="Transparent"
-                                          ToolTip.Tip="{Binding Requests, Converter={StaticResource Format}, ConverterParameter='# requests'}">
-                                        <StackPanel Orientation="Horizontal">
-                                            <Ellipse Width="6" Height="6" Fill="{StaticResource Accent}" Margin="0,0,8,0" VerticalAlignment="Center"
-                                                     Opacity="{Binding Active, Converter={x:Static l:CountToOpacity.Instance}}"/>
-                                            <TextBlock Classes="mono" Text="{Binding Host}" TextTrimming="CharacterEllipsis" FontSize="{l:F 13}" VerticalAlignment="Center"/>
-                                        </StackPanel>
-                                        <TextBlock Grid.Column="1" Classes="mono" Text="{Binding Active}" HorizontalAlignment="Right" FontSize="{l:F 13}" VerticalAlignment="Center"/>
-                                        <TextBlock Grid.Column="2" Classes="muted" Text="{Binding BytesText}" HorizontalAlignment="Right" VerticalAlignment="Center"/>
-                                        <Button Grid.Column="3" Classes="icon" Width="24" Height="24" FontSize="{l:F 13}" Content="{i:I E8C8}" HorizontalAlignment="Right"
-                                                ToolTip.Tip="{l:T 'Copy domain (e.g. to add it to a VPN or firewall rule)'}"
-                                                Command="{Binding $parent[UserControl].DataContext.CopyHostCommand}" CommandParameter="{Binding}"/>
-                                    </Grid>
-                                </DataTemplate>
-                            </ItemsControl.ItemTemplate>
-                        </ItemsControl>
-                    </StackPanel>
-                </Border>
-            </DockPanel>
-        </Grid>
-    </Grid>
+                </StackPanel>
+            </Border>
+        </StackPanel>
+    </ScrollViewer>
 </UserControl>

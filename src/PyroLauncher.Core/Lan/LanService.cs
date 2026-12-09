@@ -27,6 +27,9 @@ public sealed class LanPlayerItem
 
     public string AvatarUrl => $"https://mc-heads.net/avatar/{(Uuid.Length >= 32 ? Uuid : Name)}/32";
     public string PingText => IsHost && IsYou ? "" : PingMs is int p ? L.F("{0} ms", p) : "…";
+    /// <summary>Connection quality as 0-3 bars: 3 under 60 ms, 2 under 120 ms, otherwise 1; 0 while unknown.</summary>
+    public int PingBars => PingMs is int p ? p < 60 ? 3 : p < 120 ? 2 : 1 : 0;
+    public bool HasPing => PingText.Length > 0;
     public string RoleText => IsHost ? L.T("Host") : IsYou ? L.T("You") : "";
     public bool HasRole => RoleText.Length > 0;
     public bool HasIp => Ip != null;

@@ -120,18 +120,20 @@ public partial class PresetsViewModel : ObservableObject
         RebuildApply();
     }
 
-    /// <summary>"edit" shows the preset's contents and search; "apply" resolves it against an instance.</summary>
+    /// <summary>"edit" shows the preset's contents, "add" the project search, "apply" resolves it against an instance.</summary>
     [ObservableProperty] private string _mode = "edit";
     public ObservableCollection<Instance> Instances => InstanceManager.Instances;
     [ObservableProperty] private Instance? _targetInstance;
     [ObservableProperty] private ApplyPresetViewModel? _apply;
     public bool IsEditMode => Mode == "edit";
+    public bool IsAddMode => Mode == "add";
     public bool IsApplyMode => Mode == "apply";
     public bool HasInstances => Instances.Count > 0;
 
     partial void OnModeChanged(string value)
     {
         OnPropertyChanged(nameof(IsEditMode));
+        OnPropertyChanged(nameof(IsAddMode));
         OnPropertyChanged(nameof(IsApplyMode));
         RebuildApply();
     }
@@ -158,6 +160,7 @@ public partial class PresetsViewModel : ObservableObject
     }
 
     [RelayCommand] private void ShowEdit() => Mode = "edit";
+    [RelayCommand] private void ShowAdd() => Mode = "add";
     [RelayCommand] private void ShowApply() => Mode = "apply";
     [RelayCommand] private void RefreshApply() => RebuildApply();
 

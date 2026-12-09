@@ -7,173 +7,189 @@
              x:Class="PyroLauncher.Desktop.Views.HomeView">
     <UserControl.Styles>
         <Style Selector="Border.group.dropTarget"><Setter Property="BorderBrush" Value="{StaticResource Line2}"/></Style>
+
     </UserControl.Styles>
 
     <Panel>
-    <Grid Margin="36,0,36,0" RowDefinitions="Auto,*">
-        <DockPanel Margin="0,0,0,20">
-            <StackPanel DockPanel.Dock="Right" Orientation="Horizontal" VerticalAlignment="Center" Spacing="10">
-                <Grid Width="220">
-                    <TextBox Classes="search" Text="{Binding Filter}" Watermark="{l:T 'Search instances'}"/>
-                    <TextBlock Classes="icon" Text="{i:I E721}" Foreground="{StaticResource Fg3}" FontSize="{l:F 13}" Margin="12,0,0,0" IsHitTestVisible="False"/>
-                </Grid>
-                <Button Command="{Binding ImportFromLauncherCommand}" ToolTip.Tip="{l:T 'Import a modpack file, or instances from Modrinth App, Prism Launcher, CurseForge or XMCL'}">
-                    <StackPanel Orientation="Horizontal" Spacing="8">
-                        <TextBlock Classes="icon" Text="{i:I E8B5}"/>
-                        <TextBlock Text="{l:T 'Import'}"/>
-                    </StackPanel>
-                </Button>
-                <Button Command="{Binding NewCategoryCommand}">
-                    <StackPanel Orientation="Horizontal" Spacing="8">
-                        <TextBlock Classes="icon" Text="{i:I E8EC}"/>
-                        <TextBlock Text="{l:T 'New category'}"/>
-                    </StackPanel>
-                </Button>
-                <Button Classes="primary" Command="{Binding NewInstanceCommand}">
-                    <StackPanel Orientation="Horizontal" Spacing="8">
-                        <TextBlock Classes="icon" Text="{i:I E710}"/>
-                        <TextBlock Text="{l:T 'New instance'}"/>
-                    </StackPanel>
-                </Button>
-            </StackPanel>
-            <StackPanel>
-                <TextBlock Classes="h1" Text="{l:T 'Instances'}"/>
-                <DockPanel Margin="0,4,16,0">
-                    <TextBlock DockPanel.Dock="Left" Classes="icon" Text="{i:I E823}" Foreground="{StaticResource Fg2}" Margin="0,0,7,0"/>
-                    <TextBlock DockPanel.Dock="Left" VerticalAlignment="Center">
-                        <Run Text="{Binding TotalPlaytimeText}" FontWeight="SemiBold" FontFamily="{StaticResource MonoFont}"/><Run Text="{l:T '  total playtime'}" Foreground="{StaticResource Fg2}"/>
+    <Grid ColumnDefinitions="340,*" IsVisible="{Binding !IsEmpty}">
+        <!-- Instance list -->
+        <Border BorderBrush="{StaticResource Line}" BorderThickness="0,0,1,0">
+            <Grid RowDefinitions="Auto,*,Auto">
+                <StackPanel Margin="18,0,14,6" Spacing="12">
+                    <DockPanel>
+                        <StackPanel DockPanel.Dock="Right" Orientation="Horizontal" Spacing="6" VerticalAlignment="Center">
+                            <Button Classes="square" Width="36" Height="36" CornerRadius="9" Content="{i:I E8B5}" Command="{Binding ImportFromLauncherCommand}"
+                                    ToolTip.Tip="{l:T 'Import a modpack file, or instances from Modrinth App, Prism Launcher, CurseForge or XMCL'}"/>
+                            <Button Classes="square" Width="36" Height="36" CornerRadius="9" Content="{i:I E8EC}" Command="{Binding NewCategoryCommand}"
+                                    ToolTip.Tip="{l:T 'New category'}"/>
+                            <Button Classes="primary" Width="36" Height="36" CornerRadius="9" Padding="0" HorizontalContentAlignment="Center"
+                                    FontFamily="{StaticResource IconFont}" FontSize="{l:F 15}" Content="{i:I E710}" Command="{Binding NewInstanceCommand}"
+                                    ToolTip.Tip="{l:T 'New instance'}"/>
+                        </StackPanel>
+                        <TextBlock Classes="h1" Text="{l:T 'Instances'}" FontSize="{l:F 22}" VerticalAlignment="Center"/>
+                    </DockPanel>
+                    <Grid>
+                        <TextBox Classes="search" Text="{Binding Filter}" Watermark="{l:T 'Search instances'}"/>
+                        <TextBlock Classes="icon" Text="{i:I E721}" Foreground="{StaticResource Fg3}" FontSize="{l:F 13}" Margin="12,0,0,0" IsHitTestVisible="False"/>
+                    </Grid>
+                    <TextBlock FontSize="{l:F 12}" Foreground="{StaticResource Fg3}" TextTrimming="CharacterEllipsis"
+                               ToolTip.Tip="{l:T 'Drag instances between categories to organize them'}">
+                        <Run Text="{Binding TotalPlaytimeText}" FontFamily="{StaticResource MonoFont}" Foreground="{StaticResource Fg2}"/><Run Text="{l:T '  total playtime'}"/>
                     </TextBlock>
-                    <TextBlock Classes="faint" Text="{l:T '  ·  drag instances between categories to organize them'}" VerticalAlignment="Center" TextTrimming="CharacterEllipsis"/>
-                </DockPanel>
-            </StackPanel>
-        </DockPanel>
+                </StackPanel>
 
-        <StackPanel Grid.Row="1" VerticalAlignment="Center" HorizontalAlignment="Center" Margin="0,0,0,80" MaxWidth="480" IsVisible="{Binding IsEmpty}">
-            <Border Width="72" Height="72" CornerRadius="18" Background="{StaticResource Bg2}" BorderBrush="{StaticResource Line}" BorderThickness="1" HorizontalAlignment="Center">
-                <TextBlock Classes="icon" Text="{i:I E7FC}" FontSize="{l:F 28}" HorizontalAlignment="Center" Foreground="{StaticResource Fg2}"/>
-            </Border>
-            <TextBlock Classes="h2" Text="{l:T 'No instances yet'}" HorizontalAlignment="Center" Margin="0,18,0,6"/>
-            <TextBlock Classes="muted" Text="{l:T 'Create a fresh instance or import a Modrinth / CurseForge modpack.'}" TextWrapping="Wrap" TextAlignment="Center"/>
-            <Button Classes="primary" Content="{l:T 'Create your first instance'}" Command="{Binding NewInstanceCommand}" HorizontalAlignment="Center" Margin="0,20,0,0"/>
-        </StackPanel>
+                <ScrollViewer Grid.Row="1">
+                    <ItemsControl ItemsSource="{Binding Groups}" Margin="10,0,10,12">
+                        <ItemsControl.ItemTemplate>
+                            <DataTemplate>
+                                <Panel Margin="0,4,0,4">
+                                <!-- Where a dragged category lands: a line in the gap above or below this one -->
+                                <Rectangle Height="2" RadiusX="1" RadiusY="1" Fill="{StaticResource Accent}" VerticalAlignment="Top" Margin="8,-4,8,0"
+                                           IsHitTestVisible="False" IsVisible="{Binding DropBefore}"/>
+                                <Rectangle Height="2" RadiusX="1" RadiusY="1" Fill="{StaticResource Accent}" VerticalAlignment="Bottom" Margin="8,0,8,-4"
+                                           IsHitTestVisible="False" IsVisible="{Binding DropAfter}"/>
+                                <Border Classes="group" Background="Transparent" CornerRadius="12" BorderThickness="1" BorderBrush="Transparent" Padding="0,0,0,4"
+                                        DragDrop.AllowDrop="True">
+                                    <StackPanel>
+                                        <DockPanel Classes="groupHeader" Margin="6,8,2,4">
+                                            <StackPanel DockPanel.Dock="Right" Orientation="Horizontal" IsVisible="{Binding IsUser}">
+                                                <Border Background="Transparent" Width="26" Height="26" Cursor="SizeAll" ToolTip.Tip="{l:T 'Drag to reorder'}"
+                                                        PointerPressed="Grip_PointerPressed" PointerMoved="Grip_PointerMoved" PointerReleased="Grip_PointerReleased">
+                                                    <TextBlock Classes="icon" Text="{i:I E76F}" FontSize="{l:F 12}" Foreground="{StaticResource Fg3}"
+                                                               HorizontalAlignment="Center" VerticalAlignment="Center"/>
+                                                </Border>
+                                                <Button Classes="icon" Content="{i:I E70F}" ToolTip.Tip="{l:T 'Rename category'}" Width="26" Height="26" FontSize="{l:F 12}"
+                                                        Command="{Binding $parent[UserControl].DataContext.RenameCategoryCommand}" CommandParameter="{Binding}"/>
+                                                <Button Classes="icon" Content="{i:I E74D}" ToolTip.Tip="{l:T 'Delete category'}" Width="26" Height="26" FontSize="{l:F 12}"
+                                                        Command="{Binding $parent[UserControl].DataContext.DeleteCategoryCommand}" CommandParameter="{Binding}"/>
+                                            </StackPanel>
+                                            <ToggleButton Classes="plain" IsChecked="{Binding IsExpanded}" HorizontalAlignment="Left" VerticalAlignment="Center">
+                                                <StackPanel Orientation="Horizontal">
+                                                    <TextBlock Classes="icon" Text="{i:I E70D}" FontSize="{l:F 10}" Foreground="{StaticResource Fg3}" Margin="0,0,8,0"
+                                                               IsVisible="{Binding IsExpanded}"/>
+                                                    <TextBlock Classes="icon" Text="{i:I E76C}" FontSize="{l:F 10}" Foreground="{StaticResource Fg3}" Margin="0,0,8,0"
+                                                               IsVisible="{Binding !IsExpanded}"/>
+                                                    <TextBlock Classes="overline" Text="{Binding Name}" FontSize="{l:F 11}" VerticalAlignment="Center"/>
+                                                    <TextBlock Classes="overline" Text="{Binding Items.Count, StringFormat=' · {0}'}" FontSize="{l:F 11}" VerticalAlignment="Center"/>
+                                                </StackPanel>
+                                            </ToggleButton>
+                                        </DockPanel>
 
-        <ScrollViewer Grid.Row="1" IsVisible="{Binding !IsEmpty}">
-            <ItemsControl ItemsSource="{Binding Groups}" Margin="0,0,6,24">
-                <ItemsControl.ItemTemplate>
-                    <DataTemplate>
-                        <Panel Margin="0,0,0,18">
-                        <!-- Where a dragged category lands: a line in the gap above or below this one -->
-                        <Rectangle Height="3" RadiusX="1.5" RadiusY="1.5" Fill="{StaticResource Accent}" VerticalAlignment="Top" Margin="0,-11,0,0"
-                                   IsHitTestVisible="False" IsVisible="{Binding DropBefore}"/>
-                        <Rectangle Height="3" RadiusX="1.5" RadiusY="1.5" Fill="{StaticResource Accent}" VerticalAlignment="Bottom" Margin="0,0,0,-11"
-                                   IsHitTestVisible="False" IsVisible="{Binding DropAfter}"/>
-                        <Border Classes="group" Background="Transparent" CornerRadius="12" BorderThickness="1" BorderBrush="Transparent" Padding="0,0,0,4"
-                                DragDrop.AllowDrop="True">
-                            <StackPanel>
-                                <DockPanel Classes="groupHeader" Margin="0,0,0,12">
-                                    <StackPanel DockPanel.Dock="Right" Orientation="Horizontal" IsVisible="{Binding IsUser}">
-                                        <Border Background="Transparent" Width="30" Height="30" Cursor="SizeAll" ToolTip.Tip="{l:T 'Drag to reorder'}"
-                                                PointerPressed="Grip_PointerPressed" PointerMoved="Grip_PointerMoved" PointerReleased="Grip_PointerReleased">
-                                            <TextBlock Classes="icon" Text="{i:I E76F}" FontSize="{l:F 13}" Foreground="{StaticResource Fg3}"
-                                                       HorizontalAlignment="Center" VerticalAlignment="Center"/>
-                                        </Border>
-                                        <Button Classes="icon" Content="{i:I E70F}" ToolTip.Tip="{l:T 'Rename category'}" Width="30" Height="30" FontSize="{l:F 13}"
-                                                Command="{Binding $parent[UserControl].DataContext.RenameCategoryCommand}" CommandParameter="{Binding}"/>
-                                        <Button Classes="icon" Content="{i:I E74D}" ToolTip.Tip="{l:T 'Delete category'}" Width="30" Height="30" FontSize="{l:F 13}"
-                                                Command="{Binding $parent[UserControl].DataContext.DeleteCategoryCommand}" CommandParameter="{Binding}"/>
-                                    </StackPanel>
-                                    <ToggleButton Classes="plain" IsChecked="{Binding IsExpanded}" HorizontalAlignment="Left">
-                                        <StackPanel Orientation="Horizontal">
-                                            <TextBlock Classes="icon" Text="{i:I E70D}" FontSize="{l:F 12}" Foreground="{StaticResource Fg3}" Margin="0,0,10,0"
-                                                       IsVisible="{Binding IsExpanded}"/>
-                                            <TextBlock Classes="icon" Text="{i:I E76C}" FontSize="{l:F 12}" Foreground="{StaticResource Fg3}" Margin="0,0,10,0"
-                                                       IsVisible="{Binding !IsExpanded}"/>
-                                            <TextBlock Classes="h2" Text="{Binding Name}" FontSize="{l:F 16}"/>
-                                            <Border Classes="badge" Margin="10,0,0,0">
-                                                <TextBlock Classes="badgeText" Text="{Binding Items.Count}"/>
-                                            </Border>
-                                        </StackPanel>
-                                    </ToggleButton>
-                                </DockPanel>
+                                        <TextBlock Classes="faint" Text="{l:T 'Empty - drag instances here.'}" Margin="24,2,0,8" FontSize="{l:F 12}"
+                                                   IsVisible="{Binding !Items.Count}"/>
 
-                                <TextBlock Classes="faint" Text="{l:T 'Empty - drag instances here.'}" Margin="22,0,0,14"
-                                           IsVisible="{Binding !Items.Count}"/>
-
-                                <ItemsControl ItemsSource="{Binding Shown}" IsVisible="{Binding IsExpanded}">
-                                    <ItemsControl.ItemsPanel>
-                                        <ItemsPanelTemplate><WrapPanel/></ItemsPanelTemplate>
-                                    </ItemsControl.ItemsPanel>
-                                    <ItemsControl.DataTemplates>
-                                        <!-- Where the dragged instance lands if released here -->
-                                        <DataTemplate DataType="vm:DropSlot">
-                                            <Panel Width="{Binding Width}" Height="{Binding Height}" Margin="0,0,14,14">
-                                                <Rectangle RadiusX="12" RadiusY="12" Fill="{StaticResource Bg2}" Opacity="0.6"
-                                                           Stroke="{StaticResource Accent}" StrokeThickness="2" StrokeDashArray="4,3"/>
-                                                <TextBlock Classes="icon" Text="{i:I E710}" FontSize="{l:F 22}" Foreground="{StaticResource Accent}" Opacity="0.7"
-                                                           HorizontalAlignment="Center" VerticalAlignment="Center"/>
-                                            </Panel>
-                                        </DataTemplate>
-                                        <DataTemplate DataType="inst:Instance">
-                                            <Border Classes="instanceCard" Classes.active="{Binding IsRunning}" Width="204" Margin="0,0,14,14"
-                                                    PointerPressed="Card_PointerPressed" PointerMoved="Card_PointerMoved" PointerReleased="Card_PointerReleased">
-                                                <Border.ContextMenu>
-                                                    <ContextMenu>
-                                                        <MenuItem Header="{l:T 'Play / Install / Stop'}" Command="{Binding $parent[UserControl].DataContext.LaunchCommand}" CommandParameter="{Binding}"/>
-                                                        <MenuItem Header="{l:T 'Open'}" Command="{Binding $parent[UserControl].DataContext.OpenCommand}" CommandParameter="{Binding}"/>
-                                                        <MenuItem Header="{l:T 'Open folder'}" Command="{Binding $parent[UserControl].DataContext.OpenFolderCommand}" CommandParameter="{Binding}"/>
-                                                        <MenuItem Header="{l:T 'Move to category…'}" Command="{Binding $parent[UserControl].DataContext.MoveToCategoryCommand}" CommandParameter="{Binding}"/>
-                                                        <Separator/>
-                                                        <MenuItem Header="{l:T 'Delete'}" Command="{Binding $parent[UserControl].DataContext.DeleteCommand}" CommandParameter="{Binding}"/>
-                                                    </ContextMenu>
-                                                </Border.ContextMenu>
-                                                <Grid RowDefinitions="132,Auto">
-                                                    <!-- Art: blurred fill behind, whole icon on top, nothing cropped -->
-                                                    <Border CornerRadius="11,11,0,0" Background="{StaticResource Bg3}" ClipToBounds="True">
-                                                        <Grid>
-                                                            <TextBlock Text="{Binding Initial}" FontSize="{l:F 56}" FontWeight="Bold" Foreground="#FF3A3A3A"
-                                                                       HorizontalAlignment="Center" VerticalAlignment="Center"/>
-                                                            <Image Source="{Binding Icon}" Stretch="UniformToFill" Opacity="0.35">
-                                                                <Image.Effect><BlurEffect Radius="28"/></Image.Effect>
-                                                            </Image>
-                                                            <Image Source="{Binding Icon}" Stretch="Uniform" Margin="12" RenderOptions.BitmapInterpolationMode="HighQuality"/>
-                                                            <Border Classes="badge" Background="#E6000000" HorizontalAlignment="Left" VerticalAlignment="Top" Margin="10"
-                                                                    IsVisible="{Binding IsRunning}">
-                                                                <StackPanel Orientation="Horizontal">
-                                                                    <Ellipse Width="6" Height="6" Fill="{StaticResource Accent}" Margin="0,0,6,0" VerticalAlignment="Center"/>
-                                                                    <TextBlock Classes="badgeText" Text="{l:T 'Running'}" Foreground="{StaticResource Fg}"/>
+                                        <ItemsControl ItemsSource="{Binding Shown}" IsVisible="{Binding IsExpanded}">
+                                            <ItemsControl.DataTemplates>
+                                                <!-- Where the dragged instance lands if released here -->
+                                                <DataTemplate DataType="vm:DropSlot">
+                                                    <Rectangle Height="54" Margin="0,1" RadiusX="10" RadiusY="10" Fill="{StaticResource Bg2}" Opacity="0.7"
+                                                               Stroke="{StaticResource Accent}" StrokeThickness="1.5" StrokeDashArray="4,3"/>
+                                                </DataTemplate>
+                                                <DataTemplate DataType="inst:Instance">
+                                                    <Panel Classes="enter">
+                                                    <Border Classes="instRow" Classes.active="{Binding IsRunning}" Padding="10,7" Margin="0,1"
+                                                            AttachedToVisualTree="Row_AttachedToVisualTree"
+                                                            PointerPressed="Card_PointerPressed" PointerMoved="Card_PointerMoved" PointerReleased="Card_PointerReleased">
+                                                        <Border.ContextMenu>
+                                                            <ContextMenu>
+                                                                <MenuItem Header="{l:T 'Play / Install / Stop'}" Command="{Binding $parent[UserControl].DataContext.LaunchCommand}" CommandParameter="{Binding}"/>
+                                                                <MenuItem Header="{l:T 'Open'}" Command="{Binding $parent[UserControl].DataContext.OpenCommand}" CommandParameter="{Binding}"/>
+                                                                <MenuItem Header="{l:T 'Open folder'}" Command="{Binding $parent[UserControl].DataContext.OpenFolderCommand}" CommandParameter="{Binding}"/>
+                                                                <MenuItem Header="{l:T 'Move to category…'}" Command="{Binding $parent[UserControl].DataContext.MoveToCategoryCommand}" CommandParameter="{Binding}"/>
+                                                                <Separator/>
+                                                                <MenuItem Header="{l:T 'Delete'}" Command="{Binding $parent[UserControl].DataContext.DeleteCommand}" CommandParameter="{Binding}"/>
+                                                            </ContextMenu>
+                                                        </Border.ContextMenu>
+                                                        <Panel>
+                                                            <Border Classes="sel" Background="{StaticResource Bg3}" CornerRadius="10" Margin="-10,-7" IsHitTestVisible="False"/>
+                                                            <Grid ColumnDefinitions="Auto,*,Auto">
+                                                                <Border Width="40" Height="40" CornerRadius="9" Background="{StaticResource Bg3}" ClipToBounds="True">
+                                                                    <Grid>
+                                                                        <TextBlock Text="{Binding Initial}" FontSize="{l:F 17}" FontWeight="Bold" Foreground="#FF5A5A5A"
+                                                                                   HorizontalAlignment="Center" VerticalAlignment="Center"/>
+                                                                        <Image Source="{Binding Icon}" Stretch="UniformToFill" RenderOptions.BitmapInterpolationMode="HighQuality"/>
+                                                                    </Grid>
+                                                                </Border>
+                                                                <StackPanel Grid.Column="1" Margin="12,0,8,0" VerticalAlignment="Center">
+                                                                    <TextBlock Text="{Binding Name}" FontWeight="SemiBold" TextTrimming="CharacterEllipsis"/>
+                                                                    <TextBlock Classes="faint" Text="{Binding VersionText}" FontSize="{l:F 12}" Margin="0,2,0,0" TextTrimming="CharacterEllipsis"
+                                                                               IsVisible="{Binding !IsBusy}"/>
+                                                                    <StackPanel IsVisible="{Binding IsBusy}" Margin="0,3,0,0">
+                                                                        <TextBlock Classes="faint" Text="{Binding Status}" FontSize="{l:F 12}" TextTrimming="CharacterEllipsis"/>
+                                                                        <ProgressBar Margin="0,5,0,0" Height="3" MinHeight="3" Maximum="100" Value="{Binding Progress, Converter={StaticResource Percent}}"
+                                                                                     IsIndeterminate="{Binding Progress, Converter={StaticResource Indeterminate}}"/>
+                                                                    </StackPanel>
                                                                 </StackPanel>
-                                                            </Border>
-                                                            <Button Classes="play" HorizontalAlignment="Right" VerticalAlignment="Bottom" Margin="10"
-                                                                    Command="{Binding $parent[UserControl].DataContext.LaunchCommand}" CommandParameter="{Binding}"
-                                                                    Content="{Binding PlayGlyph, Converter={StaticResource Icon}}" ToolTip.Tip="{Binding PlayTip}"/>
-                                                        </Grid>
+                                                                <Panel Grid.Column="2" VerticalAlignment="Center">
+                                                                    <TextBlock Classes="hours swap" Text="{Binding PlayTimeText}" FontFamily="{StaticResource MonoFont}" FontSize="{l:F 11}"
+                                                                               Foreground="{StaticResource Fg3}" HorizontalAlignment="Right" VerticalAlignment="Center" IsVisible="{Binding !IsBusy}"/>
+                                                                    <Button Classes="play swap" HorizontalAlignment="Right"
+                                                                            Command="{Binding $parent[UserControl].DataContext.LaunchCommand}" CommandParameter="{Binding}"
+                                                                            Content="{Binding PlayGlyph, Converter={StaticResource Icon}}" ToolTip.Tip="{Binding PlayTip}"/>
+                                                                </Panel>
+                                                            </Grid>
+                                                        </Panel>
                                                     </Border>
-                                                    <StackPanel Grid.Row="1" Margin="14,12,14,13">
-                                                        <TextBlock Text="{Binding Name}" FontWeight="SemiBold" FontSize="{l:F 15}" TextTrimming="CharacterEllipsis"/>
-                                                        <TextBlock Classes="muted" Text="{Binding VersionText}" Margin="0,3,0,0" TextTrimming="CharacterEllipsis"/>
-                                                        <Grid Margin="0,8,0,0">
-                                                            <TextBlock Classes="faint" Text="{Binding PlayTimeText}" IsVisible="{Binding !IsBusy}"/>
-                                                            <StackPanel IsVisible="{Binding IsBusy}">
-                                                                <TextBlock Classes="faint" Text="{Binding Status}" TextTrimming="CharacterEllipsis"/>
-                                                                <ProgressBar Margin="0,6,0,0" Maximum="100" Value="{Binding Progress, Converter={StaticResource Percent}}"
-                                                                             IsIndeterminate="{Binding Progress, Converter={StaticResource Indeterminate}}"/>
-                                                            </StackPanel>
-                                                        </Grid>
-                                                    </StackPanel>
-                                                </Grid>
-                                            </Border>
-                                        </DataTemplate>
-                                    </ItemsControl.DataTemplates>
-                                </ItemsControl>
-                            </StackPanel>
-                        </Border>
-                        </Panel>
-                    </DataTemplate>
-                </ItemsControl.ItemTemplate>
-            </ItemsControl>
-        </ScrollViewer>
+                                                    </Panel>
+                                                </DataTemplate>
+                                            </ItemsControl.DataTemplates>
+                                        </ItemsControl>
+                                    </StackPanel>
+                                </Border>
+                                </Panel>
+                            </DataTemplate>
+                        </ItemsControl.ItemTemplate>
+                    </ItemsControl>
+                </ScrollViewer>
+
+                <!-- Games running now -->
+                <ItemsControl Grid.Row="2" ItemsSource="{Binding Running}" Margin="10,0,10,12" IsVisible="{Binding HasRunning}">
+                    <ItemsControl.ItemTemplate>
+                        <DataTemplate>
+                            <Border Classes="enter" Margin="0,6,0,0" Padding="12,10" CornerRadius="12" Background="{StaticResource Bg2}" BorderBrush="{StaticResource Line2}" BorderThickness="1">
+                                <DockPanel>
+                                    <Button DockPanel.Dock="Right" Content="{l:T 'Stop'}" Padding="10,4" FontSize="{l:F 12}" VerticalAlignment="Center"
+                                            Command="{Binding $parent[UserControl].DataContext.LaunchCommand}" CommandParameter="{Binding}"/>
+                                    <Button Classes="ghost" Padding="2,0" HorizontalAlignment="Stretch" HorizontalContentAlignment="Left" Margin="0,0,8,0"
+                                            Command="{Binding $parent[UserControl].DataContext.OpenCommand}" CommandParameter="{Binding}">
+                                        <StackPanel Orientation="Horizontal" Spacing="10">
+                                            <Ellipse Classes="pulse" Width="8" Height="8" Fill="{StaticResource Accent}" VerticalAlignment="Center"/>
+                                            <StackPanel>
+                                                <TextBlock Text="{Binding Name}" FontWeight="SemiBold" Foreground="{StaticResource Fg}" TextTrimming="CharacterEllipsis" MaxWidth="180"/>
+                                                <TextBlock FontSize="{l:F 11}" Foreground="{StaticResource Fg3}">
+                                                    <Run Text="{l:T 'Running'}"/><Run Text=" · "/><Run Text="{Binding PlayTimeClock}" FontFamily="{StaticResource MonoFont}"/>
+                                                </TextBlock>
+                                            </StackPanel>
+                                        </StackPanel>
+                                    </Button>
+                                </DockPanel>
+                            </Border>
+                        </DataTemplate>
+                    </ItemsControl.ItemTemplate>
+                </ItemsControl>
+            </Grid>
+        </Border>
+
+        <!-- The selected instance -->
+        <TransitioningContentControl Grid.Column="1" Content="{Binding Detail}" Focusable="False" Margin="0,0,0,0">
+            <TransitioningContentControl.PageTransition>
+                <CrossFade Duration="0:0:0.18"/>
+            </TransitioningContentControl.PageTransition>
+        </TransitioningContentControl>
     </Grid>
-    <!-- Drag ghost: a picture of the dragged card that follows the pointer -->
+
+    <StackPanel VerticalAlignment="Center" HorizontalAlignment="Center" Margin="0,0,0,80" MaxWidth="480" IsVisible="{Binding IsEmpty}">
+        <Border Classes="enter" Width="72" Height="72" CornerRadius="18" Background="{StaticResource Bg2}" BorderBrush="{StaticResource Line}" BorderThickness="1" HorizontalAlignment="Center">
+            <TextBlock Classes="icon" Text="{i:I E7FC}" FontSize="{l:F 28}" HorizontalAlignment="Center" Foreground="{StaticResource Fg2}"/>
+        </Border>
+        <TextBlock Classes="h2" Text="{l:T 'No instances yet'}" HorizontalAlignment="Center" Margin="0,18,0,6"/>
+        <TextBlock Classes="muted" Text="{l:T 'Create a fresh instance or import a Modrinth / CurseForge modpack.'}" TextWrapping="Wrap" TextAlignment="Center"/>
+        <StackPanel Orientation="Horizontal" Spacing="10" HorizontalAlignment="Center" Margin="0,20,0,0">
+            <Button Content="{l:T 'Import'}" Command="{Binding ImportFromLauncherCommand}"/>
+            <Button Classes="primary" Content="{l:T 'Create your first instance'}" Command="{Binding NewInstanceCommand}"/>
+        </StackPanel>
+    </StackPanel>
+    <!-- Drag ghost: a picture of the dragged row that follows the pointer -->
     <Canvas x:Name="DragLayer" IsHitTestVisible="False" ClipToBounds="False"/>
     </Panel>
 </UserControl>

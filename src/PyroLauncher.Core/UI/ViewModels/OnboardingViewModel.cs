@@ -139,7 +139,7 @@ public partial class OnboardingViewModel : ObservableObject
             new("", L.T("Instances"), L.T("Open an instance to manage its mods, resource packs, shaders, screenshots, servers and logs. Search Modrinth and CurseForge from there, install with dependencies and update everything in one click."), "instance-tabs"),
             new("", L.T("Servers"), L.T("Server packs: download, configure and run a Minecraft server for your modpack, then manage its properties and players right from the launcher."), "servers-list"),
             new("", L.T("Discover"), L.T("Browse modpacks from Modrinth and CurseForge, read their pages and install one as a new instance."), "discover-list"),
-            new("", L.T("Profile"), L.T("Sign in with your Microsoft account, then change your skin and cape. Use the button at the bottom of the sidebar to switch accounts."), "profile"),
+            new("", L.T("Profile"), L.T("Press your skin head at the bottom of the sidebar to sign in with your Microsoft account, switch accounts and change your skin and cape."), "profile"),
             new("", L.T("Presets"), L.T("Save a set of mods as a preset and apply it to any instance, so your favourite mods are one click away."), "presets"),
             new("", L.T("Downloads"), L.T("Everything the launcher downloads shows up here. A progress pill also appears at the top of the window while something is downloading."), "downloads"),
             new("", L.T("LAN"), L.T("Play with friends over the internet as if you were on the same network: host a lobby or join one with an invite code. It stays off until you turn it on."), "lan"),
@@ -213,11 +213,6 @@ public partial class OnboardingViewModel : ObservableObject
                 L.T("Grid"), L.T("Cards with a picture for every project."),
                 () => S.DiscoverStyle == ContentListStyle.List,
                 a => S.DiscoverStyle = a ? ContentListStyle.List : ContentListStyle.Grid),
-            new("servers-list", "servers-cards", L.T("How should server packs be shown?"),
-                L.T("List"), L.T("Compact rows."),
-                L.T("Cards"), L.T("Cards with a picture and the server state."),
-                () => S.ServerListStyle == ContentListStyle.List,
-                a => S.ServerListStyle = a ? ContentListStyle.List : ContentListStyle.Grid),
         ];
         QuestionIndex = 0;
     }

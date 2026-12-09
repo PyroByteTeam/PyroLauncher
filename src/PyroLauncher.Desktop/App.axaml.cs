@@ -11,7 +11,11 @@ namespace PyroLauncher.Desktop;
 
 public partial class App : Application
 {
-    public override void Initialize() => AvaloniaXamlLoader.Load(this);
+    public override void Initialize()
+    {
+        AvaloniaXamlLoader.Load(this);
+        Controls.Entrance.Register();
+    }
 
     public override void OnFrameworkInitializationCompleted()
     {

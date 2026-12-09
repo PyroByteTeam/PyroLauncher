@@ -60,6 +60,8 @@ public partial class LanViewModel : ObservableObject
         }
     }
 
+    [RelayCommand] private void EnableLan() => LanEnabled = true;
+
     // ---------- steps ----------
     private LanStep _chosen = LanStep.Choose;
     private bool _agreed;

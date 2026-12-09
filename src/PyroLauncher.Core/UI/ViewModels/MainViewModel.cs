@@ -18,8 +18,6 @@ public partial class MainViewModel : ObservableObject
     private DiscoverViewModel? _discover;
     private PresetsViewModel? _presets;
     private ServerPacksViewModel? _serverPacks;
-    private ModpackPageViewModel? _modpackPage;
-    private InstanceViewModel? _lastInstance;
     private LanViewModel? _lan;
 
     [ObservableProperty] private object _currentPage;
@@ -175,11 +173,11 @@ public partial class MainViewModel : ObservableObject
         switch (value)
         {
             case "home":
-                if (CurrentPage is not HomeViewModel and not InstanceViewModel) CurrentPage = (object?)_lastInstance ?? Home;
+                if (CurrentPage is not HomeViewModel) CurrentPage = Home;
                 break;
-            case "serverpacks": CurrentPage = (object?)_serverPage ?? (_serverPacks ??= new ServerPacksViewModel()); break;
+            case "serverpacks": CurrentPage = ServerPacks; break;
             case "presets": CurrentPage = _presets ??= new PresetsViewModel(); break;
-            case "discover": CurrentPage = (object?)_modpackPage ?? (_discover ??= new DiscoverViewModel()); break;
+            case "discover": CurrentPage = _discover ??= new DiscoverViewModel(); break;
             case "settings": CurrentPage = _settings ??= new SettingsViewModel(); break;
             case "downloads": CurrentPage = _downloads ??= new DownloadsViewModel(); break;
             case "lan":
@@ -198,8 +196,6 @@ public partial class MainViewModel : ObservableObject
     [RelayCommand]
     private void GoHome()
     {
-        _lastInstance?.Detach();
-        _lastInstance = null;
         if (Nav != "home") Nav = "home";
         CurrentPage = Home;
     }
@@ -224,12 +220,11 @@ public partial class MainViewModel : ObservableObject
         _discover!.Query = query;
     }
 
-    /// <summary>Shows a modpack page inside the Discover section.</summary>
+    /// <summary>Shows a modpack in the side panel of the Discover page.</summary>
     public void OpenModpack(ModpackPageViewModel vm)
     {
-        _modpackPage = vm;
-        if (Nav != "discover") Nav = "discover";
-        CurrentPage = vm;
+        ShowDiscover();
+        _discover!.Drawer = vm;
     }
 
     /// <summary>Presets page, ready to apply a preset to <paramref name="inst"/>.</summary>
@@ -241,12 +236,12 @@ public partial class MainViewModel : ObservableObject
         _presets.StartApply(inst, preset);
     }
 
-    /// <summary>Back from a modpack page to the search results.</summary>
+    /// <summary>The Discover search results, with no modpack open beside them.</summary>
     public void ShowDiscover()
     {
-        _modpackPage = null;
         if (Nav != "discover") Nav = "discover";
         CurrentPage = _discover ??= new DiscoverViewModel();
+        _discover.Drawer = null;
     }
 
     /// <summary>Rebuilds pages so texts made in code pick up the new language.</summary>
@@ -255,17 +250,11 @@ public partial class MainViewModel : ObservableObject
         OnPropertyChanged(nameof(AccountLabel));
         _downloads = null;
         _discover = null;
-        _modpackPage = null;
         _profile = null;
         _presets = null;
         foreach (var i in InstanceManager.Instances) i.Refresh();
         Home.Rebuild();
-        if (_lastInstance != null)
-        {
-            var inst = _lastInstance.Instance;
-            _lastInstance.Detach();
-            _lastInstance = new InstanceViewModel(inst);
-        }
+        Home.ReloadDetail();
         _settings = new SettingsViewModel { Section = "appearance" };
         if (Nav == "settings") CurrentPage = _settings;
     }
@@ -275,46 +264,17 @@ public partial class MainViewModel : ObservableObject
 
     public void OpenInstance(Instance inst, string? tab = null)
     {
-        if (CurrentPage is InstanceViewModel cur && cur.Instance == inst)
-        {
-            if (tab != null) cur.Tab = tab;
-            return;
-        }
-        _lastInstance?.Detach();
-        var vm = new InstanceViewModel(inst);
-        if (tab != null) vm.Tab = tab;
-        _lastInstance = vm;
-        CurrentPage = vm;
-        Nav = "home";
+        Home.Select(inst, tab);
+        if (Nav != "home") Nav = "home";
+        CurrentPage = Home;
     }
 
-    private ServerPackViewModel? _serverPage;
+    private ServerPacksViewModel ServerPacks => _serverPacks ??= new ServerPacksViewModel();
 
     public void OpenServerPack(Servers.ServerPack pack, string? tab = null)
     {
-        if (_serverPage?.Pack == pack)
-        {
-            if (tab != null) _serverPage.Tab = tab;
-        }
-        else
-        {
-            _serverPage?.Detach();
-            _serverPage = new ServerPackViewModel(pack, tab);
-        }
+        ServerPacks.Select(pack, tab);
         if (Nav != "serverpacks") Nav = "serverpacks";
-        CurrentPage = _serverPage;
-    }
-
-    [RelayCommand]
-    private void GoServers()
-    {
-        if (Nav == "serverpacks" && CurrentPage is ServerPackViewModel) CloseServerPack();
-    }
-
-    public void CloseServerPack()
-    {
-        _serverPage?.Detach();
-        _serverPage = null;
-        CurrentPage = _serverPacks ??= new ServerPacksViewModel();
+        CurrentPage = ServerPacks;
     }
 }

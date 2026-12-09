@@ -19,6 +19,21 @@
                 </Grid>
             </Border>
             <Border Classes="settingRow">
+                <Grid ColumnDefinitions="*,320">
+                    <TextBlock Classes="rowTitle" Text="{l:T 'Icon'}" VerticalAlignment="Center"/>
+                    <StackPanel Grid.Column="1" Orientation="Horizontal" Spacing="8">
+                        <Border Width="40" Height="40" CornerRadius="8" Background="{StaticResource Bg3}" ClipToBounds="True" Margin="0,0,4,0">
+                            <Grid>
+                                <TextBlock Text="{Binding Pack.Initial}" FontWeight="Bold" FontSize="{l:F 18}" Foreground="#FF4A4A4A" HorizontalAlignment="Center" VerticalAlignment="Center"/>
+                                <Image Source="{Binding Pack.Instance.Icon}" Stretch="UniformToFill"/>
+                            </Grid>
+                        </Border>
+                        <Button Content="{l:T 'Change…'}" Command="{Binding ChangeIconCommand}" VerticalAlignment="Center"/>
+                        <Button Classes="ghost" Content="{l:T 'Remove'}" Command="{Binding RemoveIconCommand}" VerticalAlignment="Center"/>
+                    </StackPanel>
+                </Grid>
+            </Border>
+            <Border Classes="settingRow">
                 <StackPanel>
                     <TextBlock Classes="rowTitle" Text="{l:T 'Memory'}"/>
                     <TextBlock Classes="faint" Text="{l:T 'Maximum memory the server may use.'}" Margin="0,3,0,10"/>

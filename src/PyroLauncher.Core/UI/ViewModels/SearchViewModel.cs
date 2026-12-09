@@ -387,7 +387,6 @@ public partial class SearchViewModel : ObservableObject
             KeybindEntry("home", SearchKind.Page, "", "home instances library start"),
             KeybindEntry("serverpacks", SearchKind.Page, "", "servers server packs host"),
             KeybindEntry("discover", SearchKind.Page, "", "discover browse modpacks modrinth curseforge"),
-            KeybindEntry("profile", SearchKind.Page, "", "profile account skin cape accounts login"),
             KeybindEntry("presets", SearchKind.Page, "", "presets mod lists"),
             KeybindEntry("downloads", SearchKind.Page, "", "downloads progress queue"),
             KeybindEntry("lan", SearchKind.Page, "", "lan lobby multiplayer friends"),

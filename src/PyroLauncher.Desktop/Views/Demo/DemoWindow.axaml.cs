@@ -51,17 +51,20 @@ public partial class DemoWindow : UserControl
             "settings" => new DemoSettings(),
             _ => new DemoHome(),
         };
-        var nav = area switch
+        // The profile page has no sidebar entry; it opens from the account head at the bottom, so that is outlined instead.
+        RadioButton? nav = area switch
         {
             "servers" => NavServers,
             "discover" => NavDiscover,
-            "profile" => NavProfile,
+            "profile" => null,
             "presets" => NavPresets,
             "downloads" => NavDownloads,
             "lan" => NavLan,
             "settings" => NavSettings,
             _ => NavHome,
         };
-        nav.IsChecked = true;
+        foreach (var r in new[] { NavHome, NavServers, NavDiscover, NavPresets, NavDownloads, NavLan, NavSettings })
+            r.IsChecked = r == nav;
+        AccountHead.BorderThickness = new Thickness(nav == null ? 2 : 0);
     }
 }

@@ -62,6 +62,12 @@ public partial class HomeViewModel : ObservableObject
     [ObservableProperty] private string _totalPlaytimeText = "0h 00m 00s";
     private readonly DispatcherTimer _ticker;
 
+    /// <summary>The instance page shown beside the list.</summary>
+    [ObservableProperty] private InstanceViewModel? _detail;
+    /// <summary>Instances whose game is running, listed under the instance list.</summary>
+    public ObservableCollection<Instance> Running { get; } = [];
+    public bool HasRunning => Running.Count > 0;
+
     public HomeViewModel()
     {
         InstanceManager.Changed += Rebuild;
@@ -82,6 +88,50 @@ public partial class HomeViewModel : ObservableObject
             if (i.SessionStart != null) i.TickPlaytime();
         }
         TotalPlaytimeText = Instance.FormatClock(total);
+        SyncRunning();
+    }
+
+    private void SyncRunning()
+    {
+        var running = InstanceManager.Instances.Where(i => i.IsRunning).ToList();
+        if (running.SequenceEqual(Running)) return;
+        Running.Clear();
+        foreach (var i in running) Running.Add(i);
+        OnPropertyChanged(nameof(HasRunning));
+    }
+
+    /// <summary>Shows <paramref name="inst"/> beside the list, at <paramref name="tab"/> when given.</summary>
+    public void Select(Instance inst, string? tab = null)
+    {
+        if (Detail?.Instance == inst)
+        {
+            if (tab != null) Detail.Tab = tab;
+            return;
+        }
+        Detail?.Detach();
+        var vm = new InstanceViewModel(inst);
+        if (tab != null) vm.Tab = tab;
+        Detail = vm;
+    }
+
+    /// <summary>Builds the shown instance page again, keeping its tab (texts made in code pick up a new language).</summary>
+    public void ReloadDetail()
+    {
+        if (Detail is not { } d) return;
+        d.Detach();
+        Detail = null;
+        Select(d.Instance, d.Tab);
+    }
+
+    /// <summary>Drops the page of a deleted instance and falls back to the most recently played one.</summary>
+    private void EnsureDetail()
+    {
+        if (Detail != null && !InstanceManager.Instances.Contains(Detail.Instance))
+        {
+            Detail.Detach();
+            Detail = null;
+        }
+        if (Detail == null && InstanceManager.Instances.OrderByDescending(SortKey).FirstOrDefault() is { } first) Select(first);
     }
 
     partial void OnFilterChanged(string value) => Rebuild();
@@ -115,6 +165,8 @@ public partial class HomeViewModel : ObservableObject
             Groups.Add(g);
         }
         IsEmpty = InstanceManager.Instances.Count == 0;
+        EnsureDetail();
+        SyncRunning();
     }
 
     [RelayCommand]
@@ -149,6 +201,9 @@ public partial class HomeViewModel : ObservableObject
 
     [RelayCommand]
     private void Open(Instance inst) => MainViewModel.Instance.OpenInstance(inst);
+
+    [RelayCommand]
+    private void OpenSearch() => MainViewModel.Instance.Search.Toggle();
 
     [RelayCommand]
     private async Task Launch(Instance inst)

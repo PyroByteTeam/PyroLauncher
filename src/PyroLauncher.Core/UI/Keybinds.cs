@@ -36,10 +36,9 @@ public static class Keybinds
         new("home", "pages", L.T("Home"), L.T("Open the Home page."), "Ctrl+D1"),
         new("serverpacks", "pages", L.T("Server packs"), L.T("Open the Server packs page."), "Ctrl+D2"),
         new("discover", "pages", L.T("Discover"), L.T("Open the Discover page."), "Ctrl+D3"),
-        new("profile", "pages", L.T("Profile"), L.T("Open the Profile page."), "Ctrl+D4"),
-        new("presets", "pages", L.T("Presets"), L.T("Open the Presets page."), "Ctrl+D5"),
-        new("downloads", "pages", L.T("Downloads"), L.T("Open the Downloads page."), "Ctrl+D6"),
-        new("lan", "pages", L.T("LAN"), L.T("Open the LAN page."), "Ctrl+D7"),
+        new("presets", "pages", L.T("Presets"), L.T("Open the Presets page."), "Ctrl+D4"),
+        new("downloads", "pages", L.T("Downloads"), L.T("Open the Downloads page."), "Ctrl+D5"),
+        new("lan", "pages", L.T("LAN"), L.T("Open the LAN page."), "Ctrl+D6"),
         new("settings", "pages", L.T("Settings"), L.T("Open the Settings page."), "Ctrl+OemComma"),
     ];
 
@@ -163,26 +162,20 @@ public static class Keybinds
             case "home":
                 main.GoHomeCommand.Execute(null);
                 return true;
-            case "serverpacks" or "discover" or "profile" or "presets" or "downloads" or "lan" or "settings":
+            case "serverpacks" or "discover" or "presets" or "downloads" or "lan" or "settings":
                 main.Nav = id;
                 return true;
             case "newinstance":
                 main.Home.NewInstanceCommand.Execute(null);
                 return true;
-            case "launch" when main.CurrentPage is InstanceViewModel inst:
+            case "launch" when main.CurrentPage is HomeViewModel { Detail: { } inst }:
                 inst.LaunchCommand.Execute(null);
                 return true;
             case "back":
                 switch (main.CurrentPage)
                 {
-                    case InstanceViewModel inst:
-                        inst.BackCommand.Execute(null);
-                        return true;
-                    case ModpackPageViewModel:
-                        main.ShowDiscover();
-                        return true;
-                    case ServerPackViewModel:
-                        main.CloseServerPack();
+                    case DiscoverViewModel { Drawer: not null } discover:
+                        discover.Drawer = null;
                         return true;
                 }
                 return false;

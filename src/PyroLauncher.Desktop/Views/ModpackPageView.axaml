@@ -3,6 +3,7 @@
              xmlns:l="clr-namespace:PyroLauncher.Desktop"
              xmlns:i="clr-namespace:PyroLauncher.Desktop"
              xmlns:c="clr-namespace:PyroLauncher.Desktop.Controls"
+             xmlns:vm="clr-namespace:PyroLauncher.UI.ViewModels;assembly=PyroLauncher.Core"
              x:Class="PyroLauncher.Desktop.Views.ModpackPageView">
     <UserControl.Styles>
         <Style Selector="TextBlock.key"><Setter Property="Foreground" Value="{StaticResource Fg3}"/><Setter Property="FontSize" Value="{l:F 13}"/><Setter Property="Width" Value="96"/></Style>
@@ -10,6 +11,37 @@
         <Style Selector="DockPanel.info"><Setter Property="Margin" Value="0,0,0,9"/></Style>
         <Style Selector="Button.shot"><Setter Property="Padding" Value="0"/><Setter Property="Background" Value="{StaticResource Bg2}"/></Style>
         <Style Selector="Button.shot:pointerover /template/ ContentPresenter#PART_ContentPresenter"><Setter Property="BorderBrush" Value="{StaticResource Fg2}"/></Style>
+        <!-- Version cards: the header is the whole clickable row; the open card gets a brighter frame -->
+        <Style Selector="Border.verCard">
+            <Setter Property="Background" Value="{StaticResource Bg1}"/>
+            <Setter Property="BorderBrush" Value="{StaticResource Line}"/>
+            <Setter Property="BorderThickness" Value="1"/>
+            <Setter Property="CornerRadius" Value="10"/>
+            <Setter Property="Transitions">
+                <Transitions>
+                    <l:BrushFade Property="BorderBrush" Duration="0:0:0.15"/>
+                    <l:BrushFade Property="Background" Duration="0:0:0.15"/>
+                </Transitions>
+            </Setter>
+        </Style>
+        <Style Selector="Border.verCard:pointerover"><Setter Property="BorderBrush" Value="{StaticResource Line2}"/></Style>
+        <Style Selector="Border.verCard.open">
+            <Setter Property="Background" Value="{StaticResource Bg2}"/>
+            <Setter Property="BorderBrush" Value="{StaticResource Line2}"/>
+        </Style>
+        <Style Selector="ToggleButton.verHead">
+            <Setter Property="Background" Value="Transparent"/>
+            <Setter Property="Padding" Value="14,11"/>
+            <Setter Property="HorizontalAlignment" Value="Stretch"/>
+            <Setter Property="HorizontalContentAlignment" Value="Stretch"/>
+            <Setter Property="Cursor" Value="Hand"/>
+            <Setter Property="Template">
+                <ControlTemplate>
+                    <ContentPresenter Background="Transparent" Content="{TemplateBinding Content}" Padding="{TemplateBinding Padding}"
+                                      HorizontalContentAlignment="Stretch" VerticalContentAlignment="Center"/>
+                </ControlTemplate>
+            </Setter>
+        </Style>
     </UserControl.Styles>
 
     <Grid x:Name="Root" RowDefinitions="Auto,*" ColumnDefinitions="*,320">
@@ -75,67 +107,76 @@
                     </StackPanel>
                 </ScrollViewer>
 
-                <Grid Margin="0,0,0,16" c:SplitMemory.Key="versions" IsVisible="{Binding Tab, Converter={StaticResource Eq}, ConverterParameter=versions}">
-                    <Grid.RowDefinitions>
-                        <RowDefinition Height="2*" MinHeight="120"/>
-                        <RowDefinition Height="14"/>
-                        <RowDefinition Height="3*" MinHeight="120"/>
-                    </Grid.RowDefinitions>
-                    <DockPanel>
-                        <CheckBox DockPanel.Dock="Top" IsChecked="{Binding ReleasesOnly}" Content="{l:T 'Releases only (hide betas and alphas)'}" Margin="2,0,0,10"/>
-                        <ProgressBar DockPanel.Dock="Top" IsIndeterminate="True" Margin="0,0,0,8" IsVisible="{Binding LoadingVersions}"/>
-                        <ListBox ItemsSource="{Binding Versions}" SelectedItem="{Binding SelectedVersion}" Background="Transparent">
-                            <ListBox.ItemTemplate>
-                                <DataTemplate>
-                                    <DockPanel>
-                                        <Border DockPanel.Dock="Right" Classes="badge" Background="{StaticResource Accent}" BorderBrush="{StaticResource Accent}" VerticalAlignment="Top" IsVisible="{Binding IsInstalled}">
-                                            <TextBlock Classes="badgeText" Text="{l:T 'Installed'}" Foreground="{StaticResource AccentFg}" FontWeight="SemiBold"/>
-                                        </Border>
-                                        <StackPanel>
-                                            <TextBlock Text="{Binding Version.Name}" FontWeight="SemiBold" TextTrimming="CharacterEllipsis"/>
-                                            <TextBlock Classes="faint" TextTrimming="CharacterEllipsis" Margin="0,3,0,0">
-                                                <Run Text="{Binding Version.ReleaseType}"/><Run Text=" · "/><Run Text="{Binding Version.DateText}"/><Run Text=" · "/><Run Text="{Binding Version.GameVersionsText}"/>
-                                            </TextBlock>
-                                        </StackPanel>
-                                    </DockPanel>
-                                </DataTemplate>
-                            </ListBox.ItemTemplate>
-                        </ListBox>
+                <!-- Versions: one card per version; clicking one opens its changelog and the actions for it underneath. -->
+                <DockPanel Margin="0,0,0,16" IsVisible="{Binding Tab, Converter={StaticResource Eq}, ConverterParameter=versions}">
+                    <DockPanel DockPanel.Dock="Top" Margin="2,0,0,10">
+                        <TextBlock DockPanel.Dock="Right" Classes="faint" VerticalAlignment="Center" Text="{l:T 'Click a version to see what changed'}"/>
+                        <CheckBox IsChecked="{Binding ReleasesOnly}" Content="{l:T 'Releases only (hide betas and alphas)'}"/>
                     </DockPanel>
-
-                    <Border Grid.Row="1" Width="44" Height="4" CornerRadius="2" Background="{StaticResource Line2}" HorizontalAlignment="Center" VerticalAlignment="Center" IsHitTestVisible="False"/>
-                    <GridSplitter Grid.Row="1" ResizeDirection="Rows" Background="Transparent" Cursor="SizeNorthSouth" ToolTip.Tip="{l:T 'Drag to resize'}"/>
-
-                    <Border Grid.Row="2" Background="{StaticResource Bg2}" BorderBrush="{StaticResource Line}" BorderThickness="1" CornerRadius="10"
-                            IsVisible="{Binding SelectedVersion, Converter={StaticResource VisibleIf}}">
-                        <DockPanel>
-                            <Border DockPanel.Dock="Top" BorderBrush="{StaticResource Line}" BorderThickness="0,0,0,1" Padding="18,14">
-                                <DockPanel>
-                                    <Button DockPanel.Dock="Right" Classes="primary" Content="{Binding ActionText}" Command="{Binding ActCommand}" IsEnabled="{Binding CanAct}"
-                                            MinWidth="150" VerticalAlignment="Center" HorizontalContentAlignment="Center"/>
-                                    <Button DockPanel.Dock="Right" Margin="0,0,8,0" VerticalAlignment="Center" Command="{Binding CreateServerPackCommand}" IsEnabled="{Binding HasServerPack}"
-                                            ToolTip.Tip="{l:T 'Create server pack'}" ToolTip.ShowOnDisabled="True" Content="{i:I E710}" Classes="icon"/>
-                                    <Button DockPanel.Dock="Right" Margin="0,0,8,0" VerticalAlignment="Center" Command="{Binding ServerPackCommand}" IsEnabled="{Binding HasServerPack}"
-                                            ToolTip.Tip="{Binding ServerPackTip}" ToolTip.ShowOnDisabled="True">
-                                        <StackPanel Orientation="Horizontal" Spacing="8">
-                                            <TextBlock Classes="icon" Text="{i:I E968}"/>
-                                            <TextBlock Text="{l:T 'Server pack'}"/>
-                                        </StackPanel>
-                                    </Button>
-                                    <StackPanel Margin="0,0,16,0">
-                                        <TextBlock Classes="h3" Text="{Binding SelectedVersion.Version.Name}" TextTrimming="CharacterEllipsis"/>
-                                        <TextBlock Classes="muted" Margin="0,4,0,0" TextWrapping="Wrap">
-                                            <Run Text="{Binding SelectedVersion.Version.VersionNumber}"/><Run Text="  ·  "/><Run Text="{Binding SelectedVersion.Version.GameVersionsText}"/>
-                                        </TextBlock>
-                                    </StackPanel>
-                                </DockPanel>
-                            </Border>
-                            <TextBlock DockPanel.Dock="Top" Classes="overline" Text="{l:T 'CHANGELOG'}" Margin="18,14,0,6"/>
-                            <ProgressBar DockPanel.Dock="Top" IsIndeterminate="True" Margin="18,0,18,6" IsVisible="{Binding LoadingChangelog}"/>
-                            <c:HtmlView Html="{Binding ChangelogHtml}" Margin="18,0,4,4"/>
-                        </DockPanel>
-                    </Border>
-                </Grid>
+                    <ProgressBar DockPanel.Dock="Top" IsIndeterminate="True" Margin="0,0,0,8" IsVisible="{Binding LoadingVersions}"/>
+                    <ScrollViewer>
+                        <ItemsControl ItemsSource="{Binding Versions}" Margin="0,0,8,0" c:Stagger.Enabled="True">
+                            <ItemsControl.ItemTemplate>
+                                <DataTemplate>
+                                    <Border Classes="verCard" Classes.open="{Binding IsExpanded}" Margin="0,0,0,6">
+                                        <DockPanel>
+                                            <ToggleButton DockPanel.Dock="Top" Classes="verHead" IsChecked="{Binding IsExpanded, Mode=OneWay}"
+                                                          Command="{Binding $parent[UserControl].DataContext.ToggleVersionCommand}" CommandParameter="{Binding}">
+                                                <Grid ColumnDefinitions="Auto,*,Auto">
+                                                    <TextBlock Classes="icon chevron" Text="{i:I E76C}" FontSize="{l:F 12}" Foreground="{StaticResource Fg3}" VerticalAlignment="Center" Margin="0,0,12,0"/>
+                                                    <StackPanel Grid.Column="1" VerticalAlignment="Center">
+                                                        <TextBlock Text="{Binding Version.Name}" FontWeight="SemiBold" TextTrimming="CharacterEllipsis"/>
+                                                        <TextBlock Classes="faint" FontSize="{l:F 12.5}" TextTrimming="CharacterEllipsis" Margin="0,3,0,0">
+                                                            <Run Text="{Binding Version.VersionNumber}"/><Run Text=" · "/><Run Text="{Binding Version.DateText}"/><Run Text=" · "/><Run Text="{Binding Version.GameVersionsText}"/>
+                                                        </TextBlock>
+                                                    </StackPanel>
+                                                    <StackPanel Grid.Column="2" Orientation="Horizontal" Spacing="6" VerticalAlignment="Center" Margin="12,0,0,0">
+                                                        <Border Classes="badge" IsVisible="{Binding !IsRelease}">
+                                                            <TextBlock Classes="badgeText" Text="{Binding Version.ReleaseType}"/>
+                                                        </Border>
+                                                        <Border Classes="badge" Background="{StaticResource Accent}" BorderBrush="{StaticResource Accent}" IsVisible="{Binding IsInstalled}">
+                                                            <TextBlock Classes="badgeText" Text="{l:T 'Installed'}" Foreground="{StaticResource AccentFg}" FontWeight="SemiBold"/>
+                                                        </Border>
+                                                    </StackPanel>
+                                                </Grid>
+                                            </ToggleButton>
+                                            <!-- Built only while open (Body is null otherwise): closed versions keep no HTML renderer alive -->
+                                            <ContentControl Content="{Binding Body}">
+                                                <ContentControl.DataTemplates>
+                                                    <DataTemplate DataType="vm:VersionItem">
+                                                        <StackPanel Classes="enter" Margin="40,0,16,14">
+                                                            <Border Height="1" Background="{StaticResource Line}" Margin="0,0,0,12"/>
+                                                            <TextBlock Classes="overline" Text="{l:T 'CHANGELOG'}" Margin="0,0,0,8"/>
+                                                            <Panel Classes="loading" Height="56" IsVisible="{Binding LoadingChangelog}">
+                                                                <Border Classes="skeleton" Height="14" Width="260" HorizontalAlignment="Left" VerticalAlignment="Top"><c:Shine/></Border>
+                                                                <Border Classes="skeleton" Height="14" Width="180" HorizontalAlignment="Left" VerticalAlignment="Center"><c:Shine/></Border>
+                                                                <Border Classes="skeleton" Height="14" Width="220" HorizontalAlignment="Left" VerticalAlignment="Bottom"><c:Shine/></Border>
+                                                            </Panel>
+                                                            <c:HtmlView FitHeight="True" Html="{Binding ChangelogHtml}" MaxHeight="360" IsVisible="{Binding !LoadingChangelog}"/>
+                                                            <WrapPanel Margin="0,10,0,0" DataContext="{Binding $parent[UserControl].DataContext}">
+                                                                <Button Classes="primary" Content="{Binding ActionText}" Command="{Binding ActCommand}" IsEnabled="{Binding CanAct}"
+                                                                        MinWidth="150" HorizontalContentAlignment="Center" Margin="0,0,8,0"/>
+                                                                <Button Command="{Binding ServerPackCommand}" IsEnabled="{Binding HasServerPack}" Margin="0,0,8,0"
+                                                                        ToolTip.Tip="{Binding ServerPackTip}" ToolTip.ShowOnDisabled="True">
+                                                                    <StackPanel Orientation="Horizontal" Spacing="8">
+                                                                        <TextBlock Classes="icon" Text="{i:I E968}"/>
+                                                                        <TextBlock Text="{l:T 'Server pack'}"/>
+                                                                    </StackPanel>
+                                                                </Button>
+                                                                <Button Classes="icon" Command="{Binding CreateServerPackCommand}" IsEnabled="{Binding HasServerPack}"
+                                                                        ToolTip.Tip="{l:T 'Create server pack'}" ToolTip.ShowOnDisabled="True" Content="{i:I E710}"/>
+                                                            </WrapPanel>
+                                                        </StackPanel>
+                                                    </DataTemplate>
+                                                </ContentControl.DataTemplates>
+                                            </ContentControl>
+                                        </DockPanel>
+                                    </Border>
+                                </DataTemplate>
+                            </ItemsControl.ItemTemplate>
+                        </ItemsControl>
+                    </ScrollViewer>
+                </DockPanel>
             </Grid>
         </Grid>
 

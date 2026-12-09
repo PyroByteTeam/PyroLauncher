@@ -89,6 +89,15 @@ public class BoolToOpacity : IValueConverter
     public object ConvertBack(object? value, Type targetType, object? parameter, CultureInfo culture) => throw new NotSupportedException();
 }
 
+/// <summary>A 0..1 fraction → degrees of a full circle (progress rings); unknown progress (negative) → 0.</summary>
+public class FractionToAngle : IValueConverter
+{
+    public static readonly FractionToAngle Instance = new();
+    public object Convert(object? value, Type targetType, object? parameter, CultureInfo culture) =>
+        value is double d && d > 0 ? Math.Min(d, 1) * 360 : 0.0;
+    public object ConvertBack(object? value, Type targetType, object? parameter, CultureInfo culture) => throw new NotSupportedException();
+}
+
 /// <summary>0 → faint (0.25), anything else → 1.</summary>
 public class CountToOpacity : IValueConverter
 {
@@ -127,4 +136,45 @@ public sealed class LocText : IValueConverter
     public static readonly LocText Instance = new();
     public object Convert(object? value, Type targetType, object? parameter, CultureInfo culture) => PyroLauncher.UI.L.T(value?.ToString() ?? "");
     public object ConvertBack(object? value, Type targetType, object? parameter, CultureInfo culture) => BindingOperations.DoNothing;
+}
+
+/// <summary>Any text → one of a few muted diagonal gradients, always the same one for the same text (tiles without a picture).</summary>
+public class ArtBrush : IValueConverter
+{
+    public static readonly ArtBrush Instance = new();
+
+    private static readonly (uint From, uint To)[] Art =
+    [
+        (0xFF4F6B55, 0xFF16211A), (0xFF6B5A3F, 0xFF221A11), (0xFF3F566B, 0xFF121A24), (0xFF6B3F4F, 0xFF24131B),
+        (0xFF58506B, 0xFF1A1724), (0xFF3F6B66, 0xFF12221F), (0xFF6B6B6B, 0xFF1A1A1A), (0xFF6B4A3A, 0xFF20150F),
+    ];
+
+    private static readonly Dictionary<int, Avalonia.Media.IBrush> Cache = [];
+
+    public static Avalonia.Media.IBrush For(string? text)
+    {
+        var h = 7;
+        foreach (var c in text ?? "") h = unchecked(h * 31 + c);
+        var i = (int)((uint)h % Art.Length);
+        if (Cache.TryGetValue(i, out var b)) return b;
+        var (from, to) = Art[i];
+        return Cache[i] = new Avalonia.Media.LinearGradientBrush
+        {
+            StartPoint = new Avalonia.RelativePoint(0, 0, Avalonia.RelativeUnit.Relative),
+            EndPoint = new Avalonia.RelativePoint(1, 1, Avalonia.RelativeUnit.Relative),
+            GradientStops = { new(Avalonia.Media.Color.FromUInt32(from), 0), new(Avalonia.Media.Color.FromUInt32(to), 1) },
+        }.ToImmutable();
+    }
+
+    public object Convert(object? value, Type targetType, object? parameter, CultureInfo culture) => For(value?.ToString());
+    public object ConvertBack(object? value, Type targetType, object? parameter, CultureInfo culture) => throw new NotSupportedException();
+}
+
+/// <summary>A number → whether it is at least the parameter (signal bars, ratings).</summary>
+public class AtLeast : IValueConverter
+{
+    public static readonly AtLeast Instance = new();
+    public object Convert(object? value, Type targetType, object? parameter, CultureInfo culture) =>
+        value is int n && int.TryParse(parameter as string, out var min) && n >= min;
+    public object ConvertBack(object? value, Type targetType, object? parameter, CultureInfo culture) => throw new NotSupportedException();
 }

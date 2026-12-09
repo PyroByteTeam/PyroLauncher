@@ -3,6 +3,7 @@
              xmlns:l="clr-namespace:PyroLauncher.Desktop"
              xmlns:i="clr-namespace:PyroLauncher.Desktop"
              xmlns:c="clr-namespace:PyroLauncher.Desktop.Controls"
+             xmlns:content="clr-namespace:PyroLauncher.Content;assembly=PyroLauncher.Core"
              x:Class="PyroLauncher.Desktop.Views.ContentTabView"
              DragDrop.AllowDrop="True">
     <UserControl.Styles>
@@ -214,17 +215,17 @@
 
                     <!-- Installed: list -->
                     <!-- Only rows near the viewport are created. -->
-                    <ItemsControl ItemsSource="{Binding ListSource}" IsVisible="{Binding !IsGrid}">
+                    <c:RecyclingItemsControl ItemsSource="{Binding ListSource}" IsVisible="{Binding !IsGrid}">
                         <ItemsControl.ItemsPanel><ItemsPanelTemplate><VirtualizingStackPanel/></ItemsPanelTemplate></ItemsControl.ItemsPanel>
                         <ItemsControl.ItemTemplate>
-                            <DataTemplate>
+                            <DataTemplate x:DataType="content:LocalItem" x:CompileBindings="True">
                                 <Border Classes="item" Classes.checked="{Binding IsChecked}" Classes.selected="{Binding IsSelected}" Classes.off="{Binding !IsEnabled}"
-                                        Classes.showChk="{Binding $parent[UserControl].DataContext.HasChecked}"
-                                        Padding="12,8" Margin="0,0,0,6" c:Tap.Command="{Binding $parent[UserControl].DataContext.OpenItemCommand}" ContextRequested="Item_ContextRequested">
+                                        Classes.showChk="{ReflectionBinding $parent[UserControl].DataContext.HasChecked}"
+                                        Padding="12,8" Margin="0,0,0,6" c:Tap.Command="{ReflectionBinding $parent[UserControl].DataContext.OpenItemCommand}" ContextRequested="Item_ContextRequested">
                                     <Grid ColumnDefinitions="Auto,Auto,Auto,*,Auto,Auto,Auto">
                                         <CheckBox Classes="chk" IsChecked="{Binding IsChecked}" VerticalAlignment="Center" Margin="0,0,8,0" ToolTip.Tip="{l:T 'Select for bulk actions'}"/>
                                         <ToggleSwitch Grid.Column="1" IsChecked="{Binding IsEnabled}" VerticalAlignment="Center" Margin="0,0,8,0" MinWidth="0"
-                                                      ToolTip.Tip="{Binding $parent[UserControl].DataContext.ToggleTooltip}"/>
+                                                      ToolTip.Tip="{ReflectionBinding $parent[UserControl].DataContext.ToggleTooltip}"/>
                                         <Border Classes="dim" Grid.Column="2" Width="40" Height="40" CornerRadius="8" Background="{StaticResource Bg3}" ClipToBounds="True" Margin="0,0,12,0">
                                             <Grid>
                                                 <TextBlock Text="{Binding Initials}" FontWeight="Bold" FontSize="{l:F 15}" Foreground="{StaticResource Fg3}" HorizontalAlignment="Center" VerticalAlignment="Center"/>
@@ -260,7 +261,7 @@
                                         </StackPanel>
                                         </Panel>
                                         <Button Grid.Column="5" Classes="primary" Padding="10,4" Margin="8,0,6,0" FontSize="{l:F 13}" ToolTip.Tip="{Binding Update.Name}"
-                                                IsVisible="{Binding HasUpdate}" Command="{Binding $parent[UserControl].DataContext.UpdateItemCommand}" CommandParameter="{Binding}">
+                                                IsVisible="{Binding HasUpdate}" Command="{ReflectionBinding $parent[UserControl].DataContext.UpdateItemCommand}" CommandParameter="{Binding}">
                                             <TextBlock MaxWidth="120" TextTrimming="CharacterEllipsis" Text="{Binding Update.VersionNumber, Converter={StaticResource Format}, ConverterParameter='Update → {0}'}"/>
                                         </Button>
                                         <Border Grid.Column="6" Classes="badge wideOnly" Margin="8,0,0,0"><TextBlock Classes="badgeText" Text="{Binding SourceText}"/></Border>
@@ -268,18 +269,18 @@
                                 </Border>
                             </DataTemplate>
                         </ItemsControl.ItemTemplate>
-                    </ItemsControl>
+                    </c:RecyclingItemsControl>
 
                     <!-- Installed: grid -->
                     <ItemsControl ItemsSource="{Binding GridSource}" IsVisible="{Binding IsGrid}">
                         <ItemsControl.ItemsPanel><ItemsPanelTemplate><WrapPanel/></ItemsPanelTemplate></ItemsControl.ItemsPanel>
                         <ItemsControl.ItemTemplate>
-                            <DataTemplate>
+                            <DataTemplate x:DataType="content:LocalItem" x:CompileBindings="True">
                                 <Border Classes="item" Classes.checked="{Binding IsChecked}" Classes.selected="{Binding IsSelected}" Classes.off="{Binding !IsEnabled}"
-                                        Classes.showChk="{Binding $parent[UserControl].DataContext.HasChecked}"
+                                        Classes.showChk="{ReflectionBinding $parent[UserControl].DataContext.HasChecked}"
                                         Width="96" Height="108" Margin="0,0,8,8" ToolTip.Tip="{Binding Name}"
-                                        c:Tap.Command="{Binding $parent[UserControl].DataContext.OpenItemCommand}"
-                                        c:Tap.DoubleCommand="{Binding $parent[UserControl].DataContext.ToggleCommand}" ContextRequested="Item_ContextRequested">
+                                        c:Tap.Command="{ReflectionBinding $parent[UserControl].DataContext.OpenItemCommand}"
+                                        c:Tap.DoubleCommand="{ReflectionBinding $parent[UserControl].DataContext.ToggleCommand}" ContextRequested="Item_ContextRequested">
                                     <Grid>
                                         <StackPanel Classes="dim" Margin="6,10,6,6">
                                             <Border Width="52" Height="52" CornerRadius="10" Background="{StaticResource Bg3}" ClipToBounds="True" HorizontalAlignment="Center">

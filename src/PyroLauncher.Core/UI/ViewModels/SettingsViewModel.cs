@@ -75,7 +75,6 @@ public partial class SettingsViewModel : ObservableObject
                 OnPropertyChanged(nameof(MenuStyle));
                 OnPropertyChanged(nameof(ContentListStyle));
                 OnPropertyChanged(nameof(DiscoverStyle));
-                OnPropertyChanged(nameof(ServerListStyle));
             }
             Changed();
             SettingsService.NotifyAppearance();
@@ -101,7 +100,6 @@ public partial class SettingsViewModel : ObservableObject
     public ContentListStyle ContentListStyle { get => S.ContentListStyle; set { S.ContentListStyle = value; Changed(); SettingsService.NotifyAppearance(); } }
     public SectionMenuStyle MenuStyle { get => S.MenuStyle; set { S.MenuStyle = value; Changed(); SettingsService.NotifyAppearance(); } }
     public ContentListStyle DiscoverStyle { get => S.DiscoverStyle; set { S.DiscoverStyle = value; Changed(); SettingsService.NotifyAppearance(); } }
-    public ContentListStyle ServerListStyle { get => S.ServerListStyle; set { S.ServerListStyle = value; Changed(); SettingsService.NotifyAppearance(); } }
 
     public List<Choice<string>> LanguageOptions { get; } =
         [new("auto", L.T("Automatic (system)")), .. Loc.Languages.Select(l => new Choice<string>(l.Code, l.Name))];

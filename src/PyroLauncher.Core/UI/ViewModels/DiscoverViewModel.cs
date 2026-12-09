@@ -46,8 +46,28 @@ public partial class DiscoverViewModel : ObservableObject
     ];
     [ObservableProperty] private Choice<SearchSort> _sort;
 
-    public bool IsGrid => SettingsService.Current.DiscoverStyle == ContentListStyle.Grid;
+    /// <summary>Cards or rows; the same choice as Settings → Appearance → Discover view.</summary>
+    public bool IsGrid
+    {
+        get => SettingsService.Current.DiscoverStyle == ContentListStyle.Grid;
+        set
+        {
+            if (value == IsGrid) return;
+            SettingsService.Current.DiscoverStyle = value ? ContentListStyle.Grid : ContentListStyle.List;
+            SettingsService.Save();
+            SettingsService.NotifyAppearance();
+        }
+    }
+
+    /// <summary>The first few results of an unfiltered search, shown large above the rest.</summary>
+    public ObservableCollection<ModpackSummary> Featured { get; } = [];
+    public bool HasFeatured => Featured.Count > 0;
+
+    /// <summary>Modpack open in the side panel over the results.</summary>
+    [ObservableProperty] private ModpackPageViewModel? _drawer;
     public bool IsEmpty => !IsLoading && Results.Count == 0 && Error == null;
+    /// <summary>Placeholder cards while the first page of a search loads (later searches keep the old results until replaced).</summary>
+    public bool ShowSkeleton => IsLoading && Results.Count == 0;
 
     private int _page;
     private CancellationTokenSource? _cts;
@@ -62,7 +82,11 @@ public partial class DiscoverViewModel : ObservableObject
         _debounce = new DispatcherTimer { Interval = TimeSpan.FromMilliseconds(350) };
         _debounce.Tick += (_, _) => { _debounce.Stop(); _ = SearchAsync(false); };
         SettingsService.AppearanceChanged += () => OnPropertyChanged(nameof(IsGrid));
-        Results.CollectionChanged += (_, _) => OnPropertyChanged(nameof(IsEmpty));
+        Results.CollectionChanged += (_, _) =>
+        {
+            OnPropertyChanged(nameof(IsEmpty));
+            OnPropertyChanged(nameof(ShowSkeleton));
+        };
         _ = LoadFiltersAsync();
         _ = SearchAsync(false);
     }
@@ -89,7 +113,11 @@ public partial class DiscoverViewModel : ObservableObject
     partial void OnLoaderChanged(Choice<ModLoader?> value) => _ = SearchAsync(false);
     partial void OnCategoryChanged(Choice<string?> value) => _ = SearchAsync(false);
     partial void OnSortChanged(Choice<SearchSort> value) => _ = SearchAsync(false);
-    partial void OnIsLoadingChanged(bool value) => OnPropertyChanged(nameof(IsEmpty));
+    partial void OnIsLoadingChanged(bool value)
+    {
+        OnPropertyChanged(nameof(IsEmpty));
+        OnPropertyChanged(nameof(ShowSkeleton));
+    }
     partial void OnErrorChanged(string? value) => OnPropertyChanged(nameof(IsEmpty));
 
     /// <summary>Raised when a new search replaces the results, so the view scrolls back to the top.</summary>
@@ -110,6 +138,7 @@ public partial class DiscoverViewModel : ObservableObject
             if (!more) { Results.Clear(); ResultsReset?.Invoke(); }
             var seen = Results.Select(r => r.Source + r.Id).ToHashSet();
             foreach (var r in results) if (seen.Add(r.Source + r.Id)) Results.Add(r);
+            if (!more) UpdateFeatured(q);
             Warning = warning;
             CanLoadMore = results.Count >= ModpackApi.PageSize / 2;
         }
@@ -145,6 +174,14 @@ public partial class DiscoverViewModel : ObservableObject
         Platform = SourceFilter.All;
     }
 
-    [RelayCommand]
-    private void Open(ModpackSummary s) => MainViewModel.Instance.OpenModpack(new ModpackPageViewModel(s));
+    private void UpdateFeatured(DiscoverQuery q)
+    {
+        Featured.Clear();
+        var plain = q.Text.Length == 0 && q.GameVersion == null && q.Loader == null && q.Category == null;
+        if (plain) foreach (var r in Results.OrderByDescending(r => r.HasBanner).Take(3)) Featured.Add(r);
+        OnPropertyChanged(nameof(HasFeatured));
+    }
+
+    [RelayCommand] private void Open(ModpackSummary s) => Drawer = new ModpackPageViewModel(s);
+    [RelayCommand] private void CloseDrawer() => Drawer = null;
 }

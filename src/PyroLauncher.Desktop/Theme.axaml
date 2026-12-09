@@ -1,6 +1,7 @@
 <Styles xmlns="https://github.com/avaloniaui"
         xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
-        xmlns:l="clr-namespace:PyroLauncher.Desktop">
+        xmlns:l="clr-namespace:PyroLauncher.Desktop"
+        xmlns:c="clr-namespace:PyroLauncher.Desktop.Controls">
     <Styles.Resources>
         <ResourceDictionary>
             <Color x:Key="C.Bg0">#FF080808</Color>
@@ -101,7 +102,22 @@
         <Setter Property="Background" Value="{StaticResource Bg3}"/>
         <Setter Property="CornerRadius" Value="8"/>
     </Style>
+    <Style Selector="Border.row.hover">
+        <Setter Property="Transitions">
+            <Transitions><l:BrushFade Property="Background" Duration="0:0:0.15"/></Transitions>
+        </Setter>
+    </Style>
     <Style Selector="Border.row.hover:pointerover"><Setter Property="Background" Value="{StaticResource Bg4}"/></Style>
+    <!-- "Running" dot -->
+    <Style Selector="Ellipse.pulse">
+        <Style.Animations>
+            <Animation Duration="0:0:1.4" IterationCount="INFINITE" Easing="SineEaseInOut">
+                <KeyFrame Cue="0%"><Setter Property="Opacity" Value="1"/></KeyFrame>
+                <KeyFrame Cue="50%"><Setter Property="Opacity" Value="0.25"/></KeyFrame>
+                <KeyFrame Cue="100%"><Setter Property="Opacity" Value="1"/></KeyFrame>
+            </Animation>
+        </Style.Animations>
+    </Style>
     <Style Selector="Border.badge">
         <Setter Property="Background" Value="{StaticResource Bg3}"/>
         <Setter Property="BorderBrush" Value="{StaticResource Line2}"/>
@@ -116,6 +132,18 @@
         <Setter Property="BorderThickness" Value="0,0,0,1"/>
         <Setter Property="Padding" Value="0,14"/>
     </Style>
+    <!-- Inside a .tiles container every setting row is a tile of its own, the rows of one heading stacked with a small gap -->
+    <Style Selector=":is(Control).tiles Border.settingRow">
+        <Setter Property="Background" Value="{StaticResource Bg1}"/>
+        <Setter Property="BorderThickness" Value="1"/>
+        <Setter Property="CornerRadius" Value="10"/>
+        <Setter Property="Padding" Value="16,13"/>
+        <Setter Property="Margin" Value="0,6,0,0"/>
+        <Setter Property="Transitions">
+            <Transitions><l:BrushFade Property="BorderBrush" Duration="0:0:0.15"/></Transitions>
+        </Setter>
+    </Style>
+    <Style Selector=":is(Control).tiles Border.settingRow:pointerover"><Setter Property="BorderBrush" Value="{StaticResource Line2}"/></Style>
     <Style Selector="Border.dialog">
         <Setter Property="Background" Value="{StaticResource Bg2}"/>
         <Setter Property="BorderBrush" Value="{StaticResource Line2}"/>
@@ -186,6 +214,14 @@
     <Style Selector="CaptionButtons /template/ Button">
         <Setter Property="Cursor" Value="Arrow"/>
     </Style>
+    <Style Selector="Button /template/ ContentPresenter#PART_ContentPresenter">
+        <Setter Property="Transitions">
+            <Transitions>
+                <l:BrushFade Property="Background" Duration="0:0:0.15"/>
+                <l:BrushFade Property="BorderBrush" Duration="0:0:0.15"/>
+            </Transitions>
+        </Setter>
+    </Style>
     <Style Selector="Button:pointerover /template/ ContentPresenter#PART_ContentPresenter">
         <Setter Property="Background" Value="{StaticResource Bg4}"/>
         <Setter Property="BorderBrush" Value="{StaticResource Line2}"/>
@@ -252,34 +288,106 @@
         <Setter Property="BorderBrush" Value="Transparent"/>
     </Style>
 
-    <!-- Sidebar entry: icon (Tag) above the label -->
+    <!-- Square outlined icon button (instance header actions) -->
+    <Style Selector="Button.square">
+        <Setter Property="Width" Value="44"/>
+        <Setter Property="Height" Value="44"/>
+        <Setter Property="Padding" Value="0"/>
+        <Setter Property="CornerRadius" Value="10"/>
+        <Setter Property="Background" Value="{StaticResource Bg2}"/>
+        <Setter Property="BorderBrush" Value="{StaticResource Line}"/>
+        <Setter Property="Foreground" Value="{StaticResource Fg2}"/>
+        <Setter Property="FontFamily" Value="{StaticResource IconFont}"/>
+        <Setter Property="FontSize" Value="{l:F 16}"/>
+        <Setter Property="HorizontalContentAlignment" Value="Center"/>
+    </Style>
+    <Style Selector="Button.square:pointerover /template/ ContentPresenter#PART_ContentPresenter">
+        <Setter Property="Background" Value="{StaticResource Bg3}"/>
+        <Setter Property="BorderBrush" Value="{StaticResource Line2}"/>
+    </Style>
+
+    <!-- Play / Install / Cancel / Stop. While busy, the progress fills the button; while running, it turns outlined with a pulsing dot. -->
+    <Style Selector="Button.launch">
+        <Setter Property="Height" Value="44"/>
+        <Setter Property="MinWidth" Value="170"/>
+        <Setter Property="Padding" Value="0"/>
+        <Setter Property="CornerRadius" Value="10"/>
+        <Setter Property="ClipToBounds" Value="True"/>
+        <Setter Property="Background" Value="{StaticResource Accent}"/>
+        <Setter Property="BorderBrush" Value="{StaticResource Accent}"/>
+        <Setter Property="Foreground" Value="{StaticResource AccentFg}"/>
+        <Setter Property="FontWeight" Value="Bold"/>
+        <Setter Property="FontSize" Value="{l:F 15}"/>
+        <Setter Property="HorizontalContentAlignment" Value="Stretch"/>
+        <Setter Property="VerticalContentAlignment" Value="Stretch"/>
+    </Style>
+    <Style Selector="Button.launch:pointerover /template/ ContentPresenter#PART_ContentPresenter">
+        <Setter Property="Background" Value="{StaticResource AccentHover}"/>
+        <Setter Property="BorderBrush" Value="{StaticResource AccentHover}"/>
+        <Setter Property="Foreground" Value="{StaticResource AccentFg}"/>
+    </Style>
+    <Style Selector="Button.launch.busy, Button.launch.running">
+        <Setter Property="Background" Value="{StaticResource Bg2}"/>
+        <Setter Property="BorderBrush" Value="{StaticResource Line2}"/>
+        <Setter Property="Foreground" Value="{StaticResource Fg}"/>
+    </Style>
+    <Style Selector="Button.launch.running"><Setter Property="BorderBrush" Value="{StaticResource Accent}"/></Style>
+    <Style Selector="Button.launch.busy:pointerover /template/ ContentPresenter#PART_ContentPresenter, Button.launch.running:pointerover /template/ ContentPresenter#PART_ContentPresenter">
+        <Setter Property="Background" Value="{StaticResource Bg3}"/>
+        <Setter Property="Foreground" Value="{StaticResource Fg}"/>
+    </Style>
+    <Style Selector="Button.launch.running:pointerover /template/ ContentPresenter#PART_ContentPresenter"><Setter Property="BorderBrush" Value="{StaticResource Accent}"/></Style>
+    <Style Selector="Button.launch.busy:pointerover /template/ ContentPresenter#PART_ContentPresenter"><Setter Property="BorderBrush" Value="{StaticResource Line2}"/></Style>
+    <!-- Progress drawn as the button's fill -->
+    <Style Selector="ProgressBar.fill">
+        <Setter Property="Height" Value="NaN"/>
+        <Setter Property="MinHeight" Value="0"/>
+        <Setter Property="CornerRadius" Value="0"/>
+        <Setter Property="VerticalAlignment" Value="Stretch"/>
+        <Setter Property="Background" Value="Transparent"/>
+        <Setter Property="Foreground" Value="{StaticResource Bg4}"/>
+    </Style>
+
+    <!-- Sidebar entry: icon, and a label that shows once the sidebar opens out (MainWindow: Border.rail) -->
     <Style Selector="RadioButton.nav">
         <Setter Property="Foreground" Value="{StaticResource Fg3}"/>
         <Setter Property="HorizontalAlignment" Value="Stretch"/>
         <Setter Property="Cursor" Value="Hand"/>
+        <Setter Property="Transitions">
+            <Transitions><l:BrushFade Property="Foreground" Duration="0:0:0.18"/></Transitions>
+        </Setter>
         <Setter Property="Template">
             <ControlTemplate>
-                <Grid Height="{l:S 62}" Background="Transparent">
-                    <Border x:Name="bg" Width="{l:S 76}" Height="{l:S 56}" CornerRadius="10" HorizontalAlignment="Center">
-                        <StackPanel VerticalAlignment="Center">
-                            <TextBlock Text="{TemplateBinding Tag}" FontFamily="{StaticResource IconFont}" FontSize="{l:S 19}" HorizontalAlignment="Center" Foreground="{TemplateBinding Foreground}"/>
-                            <TextBlock Text="{TemplateBinding Content}" FontSize="{l:S 11}" Margin="{l:S '0,4,0,0'}" HorizontalAlignment="Center" TextTrimming="CharacterEllipsis" MaxWidth="{l:S 72}" Foreground="{TemplateBinding Foreground}"/>
-                        </StackPanel>
-                    </Border>
-                </Grid>
+                <Border x:Name="bg" Height="{l:S 44}" Margin="{l:S '12,2'}" CornerRadius="10" Background="Transparent">
+                    <Border.Transitions>
+                        <Transitions><l:BrushFade Property="Background" Duration="0:0:0.18"/></Transitions>
+                    </Border.Transitions>
+                    <StackPanel Orientation="Horizontal">
+                        <TextBlock Text="{TemplateBinding Tag}" FontFamily="{StaticResource IconFont}" FontSize="{l:S 19}" Width="{l:S 48}" TextAlignment="Center"
+                                   VerticalAlignment="Center" Foreground="{TemplateBinding Foreground}"/>
+                        <TextBlock x:Name="label" Text="{TemplateBinding Content}" FontSize="{l:S 14}" FontWeight="Medium" VerticalAlignment="Center"
+                                   TextTrimming="CharacterEllipsis" MaxWidth="{l:S 128}" Foreground="{TemplateBinding Foreground}" Opacity="0">
+                            <TextBlock.Transitions>
+                                <Transitions><DoubleTransition Property="Opacity" Duration="0:0:0.2"/></Transitions>
+                            </TextBlock.Transitions>
+                        </TextBlock>
+                    </StackPanel>
+                </Border>
             </ControlTemplate>
         </Setter>
     </Style>
     <Style Selector="RadioButton.nav:pointerover"><Setter Property="Foreground" Value="{StaticResource Fg}"/></Style>
-    <Style Selector="RadioButton.nav:checked"><Setter Property="Foreground" Value="{StaticResource Fg}"/></Style>
-    <Style Selector="RadioButton.nav:checked /template/ Border#bg"><Setter Property="Background" Value="{StaticResource Bg3}"/></Style>
+    <Style Selector="RadioButton.nav:pointerover /template/ Border#bg"><Setter Property="Background" Value="{StaticResource Bg3}"/></Style>
+    <Style Selector="RadioButton.nav:checked"><Setter Property="Foreground" Value="{StaticResource AccentFg}"/></Style>
+    <Style Selector="RadioButton.nav:checked /template/ Border#bg"><Setter Property="Background" Value="{StaticResource Accent}"/></Style>
+    <Style Selector="Border.rail:pointerover RadioButton.nav /template/ TextBlock#label"><Setter Property="Opacity" Value="1"/></Style>
 
-    <!-- Section menu (Controls/SectionMenu.cs): "bar" = top bar, "side" = side list -->
+    <!-- Section menu (Controls/SectionMenu.cs): "bar" = underlined tabs on a line, "side" = side list -->
     <Style Selector="Border.sectionBar">
-        <Setter Property="Background" Value="{StaticResource Bg2}"/>
+        <Setter Property="Background" Value="Transparent"/>
         <Setter Property="BorderBrush" Value="{StaticResource Line}"/>
-        <Setter Property="BorderThickness" Value="1"/>
-        <Setter Property="CornerRadius" Value="12"/>
+        <Setter Property="BorderThickness" Value="0,0,0,1"/>
+        <Setter Property="CornerRadius" Value="0"/>
     </Style>
     <Style Selector="Border.sectionSide">
         <Setter Property="BorderBrush" Value="{StaticResource Line}"/>
@@ -299,18 +407,37 @@
             <ControlTemplate>
                 <Grid>
                     <Border x:Name="b" Background="{TemplateBinding Background}" CornerRadius="8" Padding="{TemplateBinding Padding}">
+                        <Border.Transitions>
+                            <Transitions><l:BrushFade Property="Background" Duration="0:0:0.15"/></Transitions>
+                        </Border.Transitions>
                         <ContentPresenter Content="{TemplateBinding Content}" Foreground="{TemplateBinding Foreground}" VerticalAlignment="Center"/>
                     </Border>
-                    <Border x:Name="mark" Width="3" Margin="0,8" CornerRadius="0,2,2,0" Background="{StaticResource Accent}" HorizontalAlignment="Left" IsVisible="False"/>
+                    <Border x:Name="mark" Width="3" Margin="0,8" CornerRadius="0,2,2,0" Background="{StaticResource Accent}" HorizontalAlignment="Left" IsVisible="False"
+                            RenderTransform="scaleY(0)">
+                        <Border.Transitions>
+                            <Transitions><TransformOperationsTransition Property="RenderTransform" Duration="0:0:0.3" Easing="BackEaseOut"/></Transitions>
+                        </Border.Transitions>
+                    </Border>
+                    <Border x:Name="under" Height="2" Margin="8,0,8,-1" CornerRadius="1" Background="{StaticResource Accent}" VerticalAlignment="Bottom" IsVisible="False"
+                            RenderTransform="scaleX(0)">
+                        <Border.Transitions>
+                            <Transitions><TransformOperationsTransition Property="RenderTransform" Duration="0:0:0.3" Easing="CubicEaseOut"/></Transitions>
+                        </Border.Transitions>
+                    </Border>
                 </Grid>
             </ControlTemplate>
         </Setter>
     </Style>
     <Style Selector="RadioButton.section.side"><Setter Property="Padding" Value="10,7"/></Style>
-    <Style Selector="RadioButton.section:pointerover"><Setter Property="Foreground" Value="{StaticResource Fg}"/><Setter Property="Background" Value="{StaticResource Bg3}"/></Style>
-    <Style Selector="RadioButton.section.bar:checked"><Setter Property="Foreground" Value="{StaticResource AccentFg}"/><Setter Property="Background" Value="{StaticResource Accent}"/></Style>
+    <Style Selector="RadioButton.section.bar"><Setter Property="Padding" Value="0,0,0,2"/></Style>
+    <Style Selector="RadioButton.section:pointerover"><Setter Property="Foreground" Value="{StaticResource Fg}"/></Style>
+    <Style Selector="RadioButton.section.side:pointerover"><Setter Property="Background" Value="{StaticResource Bg3}"/></Style>
+    <Style Selector="RadioButton.section.bar:checked"><Setter Property="Foreground" Value="{StaticResource Fg}"/></Style>
+    <Style Selector="RadioButton.section.bar /template/ Border#under"><Setter Property="IsVisible" Value="True"/></Style>
+    <Style Selector="RadioButton.section.bar:checked /template/ Border#under"><Setter Property="RenderTransform" Value="scaleX(1)"/></Style>
     <Style Selector="RadioButton.section.side:checked"><Setter Property="Foreground" Value="{StaticResource Fg}"/><Setter Property="Background" Value="{StaticResource Bg3}"/></Style>
-    <Style Selector="RadioButton.section.side:checked /template/ Border#mark"><Setter Property="IsVisible" Value="True"/></Style>
+    <Style Selector="RadioButton.section.side /template/ Border#mark"><Setter Property="IsVisible" Value="True"/></Style>
+    <Style Selector="RadioButton.section.side:checked /template/ Border#mark"><Setter Property="RenderTransform" Value="scaleY(1)"/></Style>
 
     <!-- Underlined tab with an optional icon in Tag (sub-tabs inside a page) -->
     <Style Selector="RadioButton.tab">
@@ -326,14 +453,18 @@
                                    Foreground="{TemplateBinding Foreground}" IsVisible="{TemplateBinding Tag, Converter={x:Static ObjectConverters.IsNotNull}}"/>
                         <ContentPresenter Content="{TemplateBinding Content}" VerticalAlignment="Center" Foreground="{TemplateBinding Foreground}"/>
                     </StackPanel>
-                    <Border x:Name="line" Height="2" VerticalAlignment="Bottom" Background="{StaticResource Accent}" CornerRadius="1" IsVisible="False"/>
+                    <Border x:Name="line" Height="2" VerticalAlignment="Bottom" Background="{StaticResource Accent}" CornerRadius="1" RenderTransform="scaleX(0)">
+                        <Border.Transitions>
+                            <Transitions><TransformOperationsTransition Property="RenderTransform" Duration="0:0:0.3" Easing="CubicEaseOut"/></Transitions>
+                        </Border.Transitions>
+                    </Border>
                 </Grid>
             </ControlTemplate>
         </Setter>
     </Style>
     <Style Selector="RadioButton.tab:pointerover"><Setter Property="Foreground" Value="{StaticResource Fg}"/></Style>
     <Style Selector="RadioButton.tab:checked"><Setter Property="Foreground" Value="{StaticResource Fg}"/><Setter Property="FontWeight" Value="SemiBold"/></Style>
-    <Style Selector="RadioButton.tab:checked /template/ Border#line"><Setter Property="IsVisible" Value="True"/></Style>
+    <Style Selector="RadioButton.tab:checked /template/ Border#line"><Setter Property="RenderTransform" Value="scaleX(1)"/></Style>
 
     <Style Selector="RadioButton.segment">
         <Setter Property="Foreground" Value="{StaticResource Fg2}"/>
@@ -341,6 +472,13 @@
         <Setter Property="BorderBrush" Value="{StaticResource Line}"/>
         <Setter Property="Padding" Value="12,6"/>
         <Setter Property="Cursor" Value="Hand"/>
+        <Setter Property="Transitions">
+            <Transitions>
+                <l:BrushFade Property="Background" Duration="0:0:0.18"/>
+                <l:BrushFade Property="Foreground" Duration="0:0:0.18"/>
+                <l:BrushFade Property="BorderBrush" Duration="0:0:0.18"/>
+            </Transitions>
+        </Setter>
         <Setter Property="Template">
             <ControlTemplate>
                 <Border x:Name="b" Background="{TemplateBinding Background}" BorderBrush="{TemplateBinding BorderBrush}" BorderThickness="1" CornerRadius="8" Padding="{TemplateBinding Padding}">
@@ -408,4 +546,283 @@
         <Setter Property="OffContent" Value=""/>
     </Style>
     <Style Selector="ScrollViewer"><Setter Property="AllowAutoHide" Value="True"/></Style>
+
+    <!-- Cards that rise 2 px under the pointer: a transform only, so nothing around them moves -->
+    <Style Selector="Border.lift">
+        <Setter Property="RenderTransform" Value="translateY(0px)"/>
+        <Setter Property="Transitions">
+            <Transitions>
+                <TransformOperationsTransition Property="RenderTransform" Duration="0:0:0.22" Easing="CubicEaseOut"/>
+                <l:BrushFade Property="BorderBrush" Duration="0:0:0.15"/>
+                <l:BrushFade Property="Background" Duration="0:0:0.15"/>
+            </Transitions>
+        </Setter>
+    </Style>
+    <Style Selector="Border.lift:pointerover">
+        <Setter Property="RenderTransform" Value="translateY(-2px)"/>
+        <Setter Property="BorderBrush" Value="{StaticResource Line2}"/>
+    </Style>
+
+<!-- Instance row: hover tint, a highlight that fades in on the selected row, the play button replacing the playtime on hover -->
+    <Style Selector="Border.instRow">
+        <Setter Property="Background" Value="Transparent"/>
+        <Setter Property="CornerRadius" Value="10"/>
+        <Setter Property="Cursor" Value="Hand"/>
+        <Setter Property="Transitions">
+            <Transitions><l:BrushFade Property="Background" Duration="0:0:0.15"/></Transitions>
+        </Setter>
+    </Style>
+    <Style Selector="Border.instRow:pointerover"><Setter Property="Background" Value="{StaticResource Bg2}"/></Style>
+    <Style Selector="Border.instRow Border.sel">
+        <Setter Property="Opacity" Value="0"/>
+        <Setter Property="Transitions">
+            <Transitions><DoubleTransition Property="Opacity" Duration="0:0:0.25" Easing="CubicEaseOut"/></Transitions>
+        </Setter>
+    </Style>
+    <Style Selector="Border.instRow.selected Border.sel"><Setter Property="Opacity" Value="1"/></Style>
+    <Style Selector="Border.instRow :is(Control).swap">
+        <Setter Property="Transitions">
+            <Transitions>
+                <DoubleTransition Property="Opacity" Duration="0:0:0.18"/>
+                <TransformOperationsTransition Property="RenderTransform" Duration="0:0:0.25" Easing="BackEaseOut"/>
+            </Transitions>
+        </Setter>
+    </Style>
+    <Style Selector="Border.instRow Button.play">
+        <Setter Property="Opacity" Value="0"/>
+        <Setter Property="IsHitTestVisible" Value="False"/>
+        <Setter Property="RenderTransform" Value="scale(0.7)"/>
+        <Setter Property="Width" Value="32"/>
+        <Setter Property="Height" Value="32"/>
+        <Setter Property="CornerRadius" Value="16"/>
+        <Setter Property="FontSize" Value="{l:F 13}"/>
+    </Style>
+    <Style Selector="Border.instRow:pointerover Button.play, Border.instRow.active Button.play">
+        <Setter Property="Opacity" Value="1"/>
+        <Setter Property="IsHitTestVisible" Value="True"/>
+        <Setter Property="RenderTransform" Value="scale(1)"/>
+    </Style>
+    <Style Selector="Border.instRow:pointerover TextBlock.hours, Border.instRow.active TextBlock.hours"><Setter Property="Opacity" Value="0"/></Style>
+    <!-- Value shown in a row until the pointer brings up its button (same swap as the play button) -->
+    <Style Selector="Border.instRow:pointerover :is(Control).hideOnHover, Border.instRow.active :is(Control).hideOnHover"><Setter Property="Opacity" Value="0"/></Style>
+
+    <!-- Segmented switch (Controls/Segments.cs): one white highlight slides under the checked option -->
+    <Style Selector="c|Segments"><Setter Property="VerticalAlignment" Value="Center"/></Style>
+    <Style Selector="Border.segTrack">
+        <Setter Property="Background" Value="{StaticResource Bg2}"/>
+        <Setter Property="BorderBrush" Value="{StaticResource Line}"/>
+        <Setter Property="BorderThickness" Value="1"/>
+        <Setter Property="CornerRadius" Value="9"/>
+    </Style>
+    <Style Selector="Border.segThumb">
+        <Setter Property="Background" Value="{StaticResource Accent}"/>
+        <Setter Property="CornerRadius" Value="6"/>
+    </Style>
+    <Style Selector="c|Segments > RadioButton">
+        <Setter Property="Foreground" Value="{StaticResource Fg2}"/>
+        <Setter Property="Background" Value="Transparent"/>
+        <Setter Property="Padding" Value="12,5"/>
+        <Setter Property="Cursor" Value="Hand"/>
+        <Setter Property="MinWidth" Value="0"/>
+        <Setter Property="Transitions">
+            <Transitions><l:BrushFade Property="Foreground" Duration="0:0:0.2"/></Transitions>
+        </Setter>
+        <Setter Property="Template">
+            <ControlTemplate>
+                <ContentPresenter Background="Transparent" Content="{TemplateBinding Content}" Padding="{TemplateBinding Padding}"
+                                  Foreground="{TemplateBinding Foreground}" HorizontalContentAlignment="Center" VerticalContentAlignment="Center"/>
+            </ControlTemplate>
+        </Setter>
+    </Style>
+    <Style Selector="c|Segments > RadioButton:pointerover"><Setter Property="Foreground" Value="{StaticResource Fg}"/></Style>
+    <Style Selector="c|Segments > RadioButton:checked"><Setter Property="Foreground" Value="{StaticResource AccentFg}"/></Style>
+    <Style Selector="c|Segments > RadioButton:disabled"><Setter Property="Opacity" Value="0.5"/></Style>
+
+    <!-- Placeholder cards while results load. The sweep only runs while its parent has the class "loading". -->
+    <Style Selector="Border.skeleton">
+        <Setter Property="Background" Value="{StaticResource Bg2}"/>
+        <Setter Property="BorderBrush" Value="{StaticResource Line}"/>
+        <Setter Property="BorderThickness" Value="1"/>
+        <Setter Property="CornerRadius" Value="12"/>
+        <Setter Property="ClipToBounds" Value="True"/>
+    </Style>
+    <Style Selector="Border.skeleton > c|Shine">
+        <Setter Property="Width" Value="160"/>
+        <Setter Property="HorizontalAlignment" Value="Left"/>
+        <Setter Property="Background">
+            <LinearGradientBrush StartPoint="0%,0%" EndPoint="100%,0%">
+                <GradientStop Color="#00FFFFFF" Offset="0"/>
+                <GradientStop Color="#0DFFFFFF" Offset="0.5"/>
+                <GradientStop Color="#00FFFFFF" Offset="1"/>
+            </LinearGradientBrush>
+        </Setter>
+        <Setter Property="Opacity" Value="0"/>
+    </Style>
+    <Style Selector=":is(Control).loading Border.skeleton > c|Shine">
+        <Setter Property="Opacity" Value="1"/>
+        <Style.Animations>
+            <Animation Duration="0:0:1.2" IterationCount="INFINITE">
+                <KeyFrame Cue="0%"><Setter Property="TranslateTransform.X" Value="-160"/></KeyFrame>
+                <KeyFrame Cue="100%"><Setter Property="TranslateTransform.X" Value="420"/></KeyFrame>
+            </Animation>
+        </Style.Animations>
+    </Style>
+
+    <!-- Expander-free disclosure: a chevron that turns when its ToggleButton is checked -->
+    <Style Selector="ToggleButton TextBlock.chevron">
+        <Setter Property="RenderTransform" Value="rotate(0deg)"/>
+        <Setter Property="Transitions">
+            <Transitions><TransformOperationsTransition Property="RenderTransform" Duration="0:0:0.22" Easing="CubicEaseOut"/></Transitions>
+        </Setter>
+    </Style>
+    <Style Selector="ToggleButton:checked TextBlock.chevron"><Setter Property="RenderTransform" Value="rotate(90deg)"/></Style>
+
+    <!-- ===== Page building blocks shared by Servers, Discover, Presets, Downloads, LAN and Accounts ===== -->
+    <!-- Page header line: title, its one-line description under it -->
+    <Style Selector="TextBlock.pageTitle"><Setter Property="FontSize" Value="{l:F 22}"/><Setter Property="FontWeight" Value="SemiBold"/></Style>
+    <Style Selector="TextBlock.sub"><Setter Property="Foreground" Value="{StaticResource Fg3}"/><Setter Property="FontSize" Value="{l:F 13}"/></Style>
+
+    <!-- Picture-less tile: a muted gradient picked from the item's name (ArtBrush), its initial or icon on top -->
+    <Style Selector="Border.tile">
+        <Setter Property="Width" Value="40"/>
+        <Setter Property="Height" Value="40"/>
+        <Setter Property="CornerRadius" Value="9"/>
+        <Setter Property="ClipToBounds" Value="True"/>
+    </Style>
+    <Style Selector="Border.tile.s"><Setter Property="Width" Value="32"/><Setter Property="Height" Value="32"/><Setter Property="CornerRadius" Value="8"/></Style>
+    <Style Selector="Border.tile.xl"><Setter Property="Width" Value="64"/><Setter Property="Height" Value="64"/><Setter Property="CornerRadius" Value="14"/></Style>
+    <Style Selector="Border.tile TextBlock.tileText">
+        <Setter Property="FontWeight" Value="Bold"/>
+        <Setter Property="FontSize" Value="{l:F 17}"/>
+        <Setter Property="Foreground" Value="#66FFFFFF"/>
+        <Setter Property="HorizontalAlignment" Value="Center"/>
+        <Setter Property="VerticalAlignment" Value="Center"/>
+    </Style>
+    <Style Selector="Border.tile.xl TextBlock.tileText"><Setter Property="FontSize" Value="{l:F 26}"/></Style>
+
+    <!-- Stat card: overline, a big value, then a sparkline, bar or note -->
+    <Style Selector="Border.stat">
+        <Setter Property="Background" Value="{StaticResource Bg2}"/>
+        <Setter Property="BorderBrush" Value="{StaticResource Line}"/>
+        <Setter Property="BorderThickness" Value="1"/>
+        <Setter Property="CornerRadius" Value="12"/>
+        <Setter Property="Padding" Value="16,14"/>
+        <Setter Property="Transitions">
+            <Transitions>
+                <l:BrushFade Property="BorderBrush" Duration="0:0:0.15"/>
+                <DoubleTransition Property="Opacity" Duration="0:0:0.3"/>
+            </Transitions>
+        </Setter>
+    </Style>
+    <Style Selector="Border.stat:pointerover"><Setter Property="BorderBrush" Value="{StaticResource Line2}"/></Style>
+    <Style Selector="Border.stat.dim"><Setter Property="Opacity" Value="0.45"/></Style>
+    <Style Selector="TextBlock.statValue">
+        <Setter Property="FontSize" Value="{l:F 24}"/>
+        <Setter Property="FontWeight" Value="SemiBold"/>
+        <Setter Property="Margin" Value="0,6,0,0"/>
+        <Setter Property="TextTrimming" Value="CharacterEllipsis"/>
+    </Style>
+
+    <!-- Card heading row: title on the left, small actions on the right -->
+    <Style Selector="DockPanel.cardHead"><Setter Property="Margin" Value="14,12,10,8"/></Style>
+
+    <!-- Row inside a card: hover tint; .acts inside fade in under the pointer -->
+    <Style Selector="Border.prow">
+        <Setter Property="Background" Value="Transparent"/>
+        <Setter Property="Padding" Value="14,8"/>
+        <Setter Property="Transitions">
+            <Transitions><l:BrushFade Property="Background" Duration="0:0:0.15"/></Transitions>
+        </Setter>
+    </Style>
+    <Style Selector="Border.prow:pointerover"><Setter Property="Background" Value="{StaticResource Bg3}"/></Style>
+    <Style Selector="Border.prow.lined"><Setter Property="BorderBrush" Value="{StaticResource Line}"/><Setter Property="BorderThickness" Value="0,1,0,0"/></Style>
+    <Style Selector="Border.prow :is(Control).acts">
+        <Setter Property="Opacity" Value="0"/>
+        <Setter Property="Transitions">
+            <Transitions><DoubleTransition Property="Opacity" Duration="0:0:0.15"/></Transitions>
+        </Setter>
+    </Style>
+    <Style Selector="Border.prow:pointerover :is(Control).acts"><Setter Property="Opacity" Value="1"/></Style>
+
+    <!-- Small buttons in toolbars and rows -->
+    <Style Selector="Button.sm"><Setter Property="Padding" Value="10,4"/><Setter Property="FontSize" Value="{l:F 13}"/><Setter Property="MinHeight" Value="30"/></Style>
+    <Style Selector="Button.icon.sm"><Setter Property="Padding" Value="0"/><Setter Property="Width" Value="30"/><Setter Property="Height" Value="30"/><Setter Property="FontSize" Value="{l:F 13}"/></Style>
+
+    <!-- Grouped settings: one rounded box, rows split by hairlines -->
+    <Style Selector="Border.grp">
+        <Setter Property="Background" Value="{StaticResource Bg1}"/>
+        <Setter Property="BorderBrush" Value="{StaticResource Line}"/>
+        <Setter Property="BorderThickness" Value="1"/>
+        <Setter Property="CornerRadius" Value="12"/>
+        <Setter Property="Padding" Value="16,0"/>
+    </Style>
+    <Style Selector="Border.grp > StackPanel > Border.settingRow:nth-last-child(1)"><Setter Property="BorderThickness" Value="0"/></Style>
+
+    <!-- Pill-shaped single choice (a ListBox of chips) -->
+    <Style Selector="ListBox.chips">
+        <Setter Property="Background" Value="Transparent"/>
+        <Setter Property="BorderThickness" Value="0"/>
+        <Setter Property="Padding" Value="0"/>
+        <Setter Property="ScrollViewer.HorizontalScrollBarVisibility" Value="Disabled"/>
+        <Setter Property="ItemsPanel">
+            <ItemsPanelTemplate><WrapPanel/></ItemsPanelTemplate>
+        </Setter>
+    </Style>
+    <Style Selector="ListBox.chips ListBoxItem">
+        <Setter Property="Margin" Value="0,0,8,0"/>
+        <Setter Property="Padding" Value="12,0"/>
+        <Setter Property="Height" Value="32"/>
+        <Setter Property="Cursor" Value="Hand"/>
+        <Setter Property="Foreground" Value="{StaticResource Fg2}"/>
+        <Setter Property="Template">
+            <ControlTemplate>
+                <Border x:Name="chip" Background="{StaticResource Bg2}" BorderBrush="{StaticResource Line}" BorderThickness="1" CornerRadius="16" Padding="{TemplateBinding Padding}">
+                    <Border.Transitions>
+                        <Transitions>
+                            <l:BrushFade Property="Background" Duration="0:0:0.15"/>
+                            <l:BrushFade Property="BorderBrush" Duration="0:0:0.15"/>
+                        </Transitions>
+                    </Border.Transitions>
+                    <ContentPresenter Content="{TemplateBinding Content}" ContentTemplate="{TemplateBinding ContentTemplate}" Foreground="{TemplateBinding Foreground}"
+                                      VerticalAlignment="Center"/>
+                </Border>
+            </ControlTemplate>
+        </Setter>
+    </Style>
+    <Style Selector="ListBox.chips ListBoxItem:pointerover"><Setter Property="Foreground" Value="{StaticResource Fg}"/></Style>
+    <Style Selector="ListBox.chips ListBoxItem:pointerover /template/ Border#chip"><Setter Property="BorderBrush" Value="{StaticResource Line2}"/></Style>
+    <Style Selector="ListBox.chips ListBoxItem:selected"><Setter Property="Foreground" Value="{StaticResource AccentFg}"/></Style>
+    <Style Selector="ListBox.chips ListBoxItem:selected /template/ Border#chip">
+        <Setter Property="Background" Value="{StaticResource Accent}"/>
+        <Setter Property="BorderBrush" Value="{StaticResource Accent}"/>
+    </Style>
+
+    <!-- Large icon in a rounded box above an empty state -->
+    <Style Selector="Border.emptyIcon">
+        <Setter Property="Width" Value="72"/>
+        <Setter Property="Height" Value="72"/>
+        <Setter Property="CornerRadius" Value="18"/>
+        <Setter Property="Background" Value="{StaticResource Bg2}"/>
+        <Setter Property="BorderBrush" Value="{StaticResource Line}"/>
+        <Setter Property="BorderThickness" Value="1"/>
+        <Setter Property="HorizontalAlignment" Value="Center"/>
+    </Style>
+
+    <!-- Code to copy (invite codes, sign-in codes) -->
+    <Style Selector="TextBlock.code, SelectableTextBlock.code">
+        <Setter Property="FontFamily" Value="{StaticResource MonoFont}"/>
+        <Setter Property="FontSize" Value="{l:F 26}"/>
+        <Setter Property="FontWeight" Value="SemiBold"/>
+        <Setter Property="LetterSpacing" Value="1.5"/>
+    </Style>
+
+    <!-- Connection quality: three bars, lit green while the ping is good enough -->
+    <Style Selector="Rectangle.ping">
+        <Setter Property="Width" Value="3"/>
+        <Setter Property="RadiusX" Value="1"/>
+        <Setter Property="RadiusY" Value="1"/>
+        <Setter Property="VerticalAlignment" Value="Bottom"/>
+        <Setter Property="Fill" Value="{StaticResource Bg4}"/>
+    </Style>
+    <Style Selector="Rectangle.ping.on"><Setter Property="Fill" Value="#FF4CC38A"/></Style>
 </Styles>
