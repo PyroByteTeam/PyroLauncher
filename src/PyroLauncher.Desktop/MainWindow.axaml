@@ -8,6 +8,21 @@
         Width="1280" Height="800" MinWidth="980" MinHeight="640" WindowStartupLocation="CenterScreen"
         Background="{StaticResource Bg0}" Foreground="{StaticResource Fg}" FontSize="{l:F 14}"
         ExtendClientAreaToDecorationsHint="True" ExtendClientAreaTitleBarHeightHint="44">
+    <Window.Styles>
+        <!-- Sidebar: icons only, opening out over the page with labels while hovered -->
+        <Style Selector="Border.rail"><Setter Property="Width" Value="{l:S 72}"/></Style>
+        <Style Selector="Border.rail:pointerover">
+            <Setter Property="Width" Value="{l:S 208}"/>
+            <Setter Property="BoxShadow" Value="16 0 48 0 #B0000000"/>
+        </Style>
+        <Style Selector="Border.rail :is(Control).railLabel">
+            <Setter Property="Opacity" Value="0"/>
+            <Setter Property="Transitions">
+                <Transitions><DoubleTransition Property="Opacity" Duration="0:0:0.2"/></Transitions>
+            </Setter>
+        </Style>
+        <Style Selector="Border.rail:pointerover :is(Control).railLabel"><Setter Property="Opacity" Value="1"/></Style>
+    </Window.Styles>
     <!-- Compact mode scales everything inside down (set in code). -->
     <LayoutTransformControl x:Name="ScaleHost">
     <Grid x:Name="Root" ColumnDefinitions="Auto,*">
@@ -16,64 +31,15 @@
                RenderOptions.BitmapInterpolationMode="HighQuality"/>
         <Border Grid.ColumnSpan="2" Background="{StaticResource WindowTint}" IsHitTestVisible="False"/>
 
-        <Border Background="{StaticResource SidebarBg}" BorderBrush="{StaticResource Line}" BorderThickness="0,0,1,0" Width="{l:S 88}"
-                IsEnabled="{Binding IsShellEnabled}">
-            <DockPanel LastChildFill="False" x:Name="Sidebar">
-                <Border DockPanel.Dock="Top" Height="64" Background="Transparent" PointerPressed="TitleBar_PointerPressed">
-                    <Border Width="{l:S 42}" Height="{l:S 42}" CornerRadius="10" ClipToBounds="True" VerticalAlignment="Center" HorizontalAlignment="Center" ToolTip.Tip="PyroLauncher">
-                        <Image Source="avares://PyroLauncher/Assets/logo.png" Stretch="UniformToFill" RenderOptions.BitmapInterpolationMode="HighQuality"/>
-                    </Border>
-                </Border>
-
-                <StackPanel DockPanel.Dock="Top" Margin="0,8,0,0">
-                    <RadioButton Classes="nav" Content="{l:T 'Home'}" Tag="{i:I E80F}" GroupName="nav"
-                                 IsChecked="{Binding Nav, Converter={StaticResource Eq}, ConverterParameter=home}" Command="{Binding GoHomeCommand}"/>
-                    <RadioButton Classes="nav" Content="{l:T 'Servers'}" ToolTip.Tip="{l:T 'Server packs'}" Tag="{i:I E968}" GroupName="nav"
-                                 IsChecked="{Binding Nav, Converter={StaticResource Eq}, ConverterParameter=serverpacks}" Command="{Binding GoServersCommand}"/>
-                    <RadioButton Classes="nav" Content="{l:T 'Discover'}" Tag="{i:I E909}" GroupName="nav"
-                                 IsChecked="{Binding Nav, Converter={StaticResource Eq}, ConverterParameter=discover}"/>
-                    <RadioButton Classes="nav" Content="{l:T 'Profile'}" Tag="{i:I E77B}" GroupName="nav"
-                                 IsChecked="{Binding Nav, Converter={StaticResource Eq}, ConverterParameter=profile}"/>
-                    <RadioButton Classes="nav" Content="{l:T 'Presets'}" Tag="{i:I E8FD}" GroupName="nav"
-                                 IsChecked="{Binding Nav, Converter={StaticResource Eq}, ConverterParameter=presets}"/>
-                    <RadioButton Classes="nav" Content="{l:T 'Downloads'}" Tag="{i:I E896}" GroupName="nav"
-                                 IsChecked="{Binding Nav, Converter={StaticResource Eq}, ConverterParameter=downloads}"/>
-                    <RadioButton Classes="nav" Content="{l:T 'LAN'}" Tag="{i:I E125}" GroupName="nav"
-                                 IsChecked="{Binding Nav, Converter={StaticResource Eq}, ConverterParameter=lan}"/>
-                    <RadioButton Classes="nav" Content="{l:T 'Settings'}" Tag="{i:I E713}" GroupName="nav"
-                                 IsChecked="{Binding Nav, Converter={StaticResource Eq}, ConverterParameter=settings}"/>
-                </StackPanel>
-
-                <Button DockPanel.Dock="Bottom" Classes="ghost" Margin="0,0,0,14" Command="{Binding OpenAccountsCommand}"
-                        Width="{l:S 58}" Height="{l:S 58}" Padding="0" HorizontalAlignment="Center" HorizontalContentAlignment="Center" ToolTip.Tip="{l:T 'Accounts'}">
-                    <Border Width="{l:S 36}" Height="{l:S 36}" CornerRadius="8" Background="{StaticResource Bg3}" ClipToBounds="True">
-                        <Grid>
-                            <TextBlock Classes="icon" Text="{i:I E77B}" FontSize="{l:F 16}" Foreground="{StaticResource Fg2}" HorizontalAlignment="Center"/>
-                            <Image c:RemoteImage.DecodeWidth="64" c:RemoteImage.Url="{Binding Account.AvatarUrl}" RenderOptions.BitmapInterpolationMode="None"/>
-                        </Grid>
-                    </Border>
-                </Button>
-                <TextBlock DockPanel.Dock="Bottom" Text="{Binding AccountLabel}" FontSize="{l:S 11}" Foreground="{StaticResource Fg3}"
-                           HorizontalAlignment="Center" TextTrimming="CharacterEllipsis" MaxWidth="{l:S 80}" Margin="0,0,0,2"/>
-                <Button DockPanel.Dock="Bottom" Classes="primary" Margin="0,0,0,12" Width="{l:S 50}" Height="{l:S 50}" Padding="0" CornerRadius="12"
-                        HorizontalAlignment="Center" HorizontalContentAlignment="Center" VerticalContentAlignment="Center"
-                        IsVisible="{Binding UpdateAvailable}" IsEnabled="{Binding !IsUpdating}"
-                        Command="{Binding UpdateLauncherCommand}" ToolTip.Tip="{Binding UpdateTip}">
-                    <Grid>
-                        <TextBlock Classes="icon" Text="{i:I E777}" FontSize="{l:F 18}" HorizontalAlignment="Center" VerticalAlignment="Center"
-                                   IsVisible="{Binding !IsUpdating}"/>
-                        <ProgressBar Width="34" MinWidth="0" Maximum="1" Value="{Binding UpdateProgress}" IsVisible="{Binding IsUpdating}" VerticalAlignment="Center"/>
-                    </Grid>
-                </Button>
-            </DockPanel>
-        </Border>
+        <!-- Keeps the room of the collapsed sidebar; the sidebar itself (Border.rail, below the page) opens out over the page -->
+        <Border Width="{l:S 72}"/>
 
         <Grid Grid.Column="1" RowDefinitions="44,*" IsEnabled="{Binding IsShellEnabled}">
             <!-- drag area for the window -->
             <Border Background="Transparent" PointerPressed="TitleBar_PointerPressed" DoubleTapped="TitleBar_DoubleTapped"/>
 
             <!-- Download pill (visible while something downloads) -->
-            <Button HorizontalAlignment="Center" VerticalAlignment="Center" Command="{Binding GoDownloadsCommand}" Padding="14,4"
+            <Button HorizontalAlignment="Center" VerticalAlignment="Center" Command="{Binding GoDownloadsCommand}" Padding="14,4" CornerRadius="999"
                     ToolTip.Tip="{l:T 'Open downloads'}" IsVisible="{Binding Downloads.IsActive}">
                 <StackPanel Orientation="Horizontal">
                     <TextBlock Classes="icon" Text="{i:I E896}" FontSize="{l:F 13}" Margin="0,0,9,0"/>
@@ -98,10 +64,12 @@
                     </StackPanel>
                 </Button>
                 <!-- Global search: always here, also opened with its shortcut (Settings → Keybinds) -->
-                <Button Classes="ghost" Padding="10,4" Command="{Binding Search.ToggleCommand}" ToolTip.Tip="{Binding Search.ButtonTip}">
+                <Button Padding="12,5" CornerRadius="8" Background="{StaticResource Bg2}" BorderBrush="{StaticResource Line}" Foreground="{StaticResource Fg3}"
+                        Command="{Binding Search.ToggleCommand}" ToolTip.Tip="{Binding Search.ButtonTip}">
                     <StackPanel Orientation="Horizontal" Spacing="8">
-                        <TextBlock Classes="icon" Text="{i:I E721}" FontSize="{l:F 14}" VerticalAlignment="Center"/>
-                        <Border Background="{StaticResource Bg3}" CornerRadius="5" Padding="6,1" VerticalAlignment="Center" IsVisible="{Binding Search.HasGesture}">
+                        <TextBlock Classes="icon" Text="{i:I E721}" FontSize="{l:F 13}" VerticalAlignment="Center"/>
+                        <TextBlock Text="{l:T 'Search'}" FontSize="{l:F 13}" VerticalAlignment="Center" Margin="0,0,14,0"/>
+                        <Border BorderBrush="{StaticResource Line2}" BorderThickness="1" CornerRadius="5" Padding="6,1" VerticalAlignment="Center" IsVisible="{Binding Search.HasGesture}">
                             <TextBlock Text="{Binding Search.GestureText}" FontFamily="{StaticResource MonoFont}" FontSize="{l:F 11}" Foreground="{StaticResource Fg3}"/>
                         </Border>
                     </StackPanel>
@@ -134,8 +102,81 @@
                 </Button>
             </StackPanel>
 
-            <ContentControl Grid.Row="1" Content="{Binding CurrentPage}" Focusable="False"/>
+            <TransitioningContentControl Grid.Row="1" Content="{Binding CurrentPage}" Focusable="False">
+                <TransitioningContentControl.PageTransition>
+                    <CrossFade Duration="0:0:0.16"/>
+                </TransitioningContentControl.PageTransition>
+            </TransitioningContentControl>
         </Grid>
+
+        <Border x:Name="Rail" Classes="rail" Grid.ColumnSpan="2" HorizontalAlignment="Left" ClipToBounds="True"
+                Background="{StaticResource SidebarBg}" BorderBrush="{StaticResource Line}" BorderThickness="0,0,1,0"
+                IsEnabled="{Binding IsShellEnabled}">
+            <Border.Transitions>
+                <Transitions>
+                    <DoubleTransition Property="Width" Duration="0:0:0.28" Easing="CubicEaseOut" Delay="0:0:0.08"/>
+                    <BoxShadowsTransition Property="BoxShadow" Duration="0:0:0.28"/>
+                </Transitions>
+            </Border.Transitions>
+            <DockPanel LastChildFill="False" x:Name="Sidebar" Width="{l:S 208}" HorizontalAlignment="Left">
+                <Border DockPanel.Dock="Top" Height="64" Background="Transparent" PointerPressed="TitleBar_PointerPressed">
+                    <StackPanel Orientation="Horizontal" Margin="{l:S '15,0,0,0'}" VerticalAlignment="Center">
+                        <Border Width="{l:S 42}" Height="{l:S 42}" CornerRadius="10" ClipToBounds="True" ToolTip.Tip="PyroLauncher">
+                            <Image Source="avares://PyroLauncher/Assets/logo.png" Stretch="UniformToFill" RenderOptions.BitmapInterpolationMode="HighQuality"/>
+                        </Border>
+                        <TextBlock Classes="railLabel" Text="PyroLauncher" FontWeight="Bold" FontSize="{l:S 15}" Margin="{l:S '12,0,0,0'}" VerticalAlignment="Center"/>
+                    </StackPanel>
+                </Border>
+
+                <StackPanel DockPanel.Dock="Top" Margin="0,8,0,0">
+                    <RadioButton Classes="nav" Content="{l:T 'Home'}" Tag="{i:I E80F}" GroupName="nav"
+                                 IsChecked="{Binding Nav, Converter={StaticResource Eq}, ConverterParameter=home}" Command="{Binding GoHomeCommand}"/>
+                    <RadioButton Classes="nav" Content="{l:T 'Servers'}" ToolTip.Tip="{l:T 'Server packs'}" Tag="{i:I E968}" GroupName="nav"
+                                 IsChecked="{Binding Nav, Converter={StaticResource Eq}, ConverterParameter=serverpacks}" Command="{Binding GoServersCommand}"/>
+                    <RadioButton Classes="nav" Content="{l:T 'Discover'}" Tag="{i:I E909}" GroupName="nav"
+                                 IsChecked="{Binding Nav, Converter={StaticResource Eq}, ConverterParameter=discover}"/>
+                    <RadioButton Classes="nav" Content="{l:T 'Profile'}" Tag="{i:I E77B}" GroupName="nav"
+                                 IsChecked="{Binding Nav, Converter={StaticResource Eq}, ConverterParameter=profile}"/>
+                    <RadioButton Classes="nav" Content="{l:T 'Presets'}" Tag="{i:I E8FD}" GroupName="nav"
+                                 IsChecked="{Binding Nav, Converter={StaticResource Eq}, ConverterParameter=presets}"/>
+                    <RadioButton Classes="nav" Content="{l:T 'Downloads'}" Tag="{i:I E896}" GroupName="nav"
+                                 IsChecked="{Binding Nav, Converter={StaticResource Eq}, ConverterParameter=downloads}"/>
+                    <RadioButton Classes="nav" Content="{l:T 'LAN'}" Tag="{i:I E125}" GroupName="nav"
+                                 IsChecked="{Binding Nav, Converter={StaticResource Eq}, ConverterParameter=lan}"/>
+                    <RadioButton Classes="nav" Content="{l:T 'Settings'}" Tag="{i:I E713}" GroupName="nav"
+                                 IsChecked="{Binding Nav, Converter={StaticResource Eq}, ConverterParameter=settings}"/>
+                </StackPanel>
+
+                <Button DockPanel.Dock="Bottom" Classes="ghost" Margin="{l:S '8,0,8,14'}" Command="{Binding OpenAccountsCommand}"
+                        Height="{l:S 56}" Padding="{l:S '7,0'}" HorizontalAlignment="Stretch" HorizontalContentAlignment="Left" ToolTip.Tip="{l:T 'Accounts'}">
+                    <StackPanel Orientation="Horizontal">
+                        <Border Width="{l:S 40}" Height="{l:S 40}" CornerRadius="10" Background="{StaticResource Bg3}" ClipToBounds="True">
+                            <Grid>
+                                <TextBlock Classes="icon" Text="{i:I E77B}" FontSize="{l:F 16}" Foreground="{StaticResource Fg2}" HorizontalAlignment="Center"/>
+                                <Image c:RemoteImage.DecodeWidth="64" c:RemoteImage.Url="{Binding Account.AvatarUrl}" RenderOptions.BitmapInterpolationMode="None"/>
+                            </Grid>
+                        </Border>
+                        <StackPanel Classes="railLabel" Margin="{l:S '12,0,0,0'}" VerticalAlignment="Center">
+                            <TextBlock Text="{Binding AccountLabel}" FontWeight="SemiBold" Foreground="{StaticResource Fg}" TextTrimming="CharacterEllipsis" MaxWidth="{l:S 120}"/>
+                            <TextBlock Text="{l:T 'Accounts'}" FontSize="{l:F 12}" Foreground="{StaticResource Fg3}"/>
+                        </StackPanel>
+                    </StackPanel>
+                </Button>
+                <Button DockPanel.Dock="Bottom" Classes="primary" Margin="{l:S '12,0,12,10'}" Height="{l:S 46}" Padding="{l:S '13,0'}" CornerRadius="12"
+                        HorizontalAlignment="Stretch" HorizontalContentAlignment="Left" VerticalContentAlignment="Center"
+                        IsVisible="{Binding UpdateAvailable}" IsEnabled="{Binding !IsUpdating}"
+                        Command="{Binding UpdateLauncherCommand}" ToolTip.Tip="{Binding UpdateTip}">
+                    <StackPanel Orientation="Horizontal">
+                        <Grid Width="{l:S 22}">
+                            <TextBlock Classes="icon" Text="{i:I E777}" FontSize="{l:F 18}" HorizontalAlignment="Center" VerticalAlignment="Center"
+                                       IsVisible="{Binding !IsUpdating}"/>
+                            <ProgressBar Width="{l:S 22}" MinWidth="0" Maximum="1" Value="{Binding UpdateProgress}" IsVisible="{Binding IsUpdating}" VerticalAlignment="Center"/>
+                        </Grid>
+                        <TextBlock Classes="railLabel" Text="{Binding UpdateTip}" Margin="{l:S '14,0,0,0'}" VerticalAlignment="Center" TextTrimming="CharacterEllipsis" MaxWidth="{l:S 120}"/>
+                    </StackPanel>
+                </Button>
+            </DockPanel>
+        </Border>
 
         <Grid Grid.ColumnSpan="2" IsVisible="{Binding Dialog, Converter={StaticResource VisibleIf}}" Background="{StaticResource Scrim}">
             <ContentControl Content="{Binding ImageDialog}" HorizontalAlignment="Center" VerticalAlignment="Center" Margin="40" IsVisible="{Binding IsImageDialog}"/>
@@ -156,8 +197,8 @@
         <ItemsControl Grid.ColumnSpan="2" ItemsSource="{Binding Toasts}" HorizontalAlignment="Right" VerticalAlignment="Bottom" Margin="0,0,20,20" Width="380">
             <ItemsControl.ItemTemplate>
                 <DataTemplate>
-                    <Border Background="{StaticResource Bg3}" BorderBrush="{StaticResource Line2}" BorderThickness="1" CornerRadius="10" Padding="14,11" Margin="0,8,0,0"
-                            BoxShadow="0 4 24 0 #99000000">
+                    <Border Classes="toast" Background="{StaticResource Bg3}" BorderBrush="{StaticResource Line2}" BorderThickness="1" CornerRadius="12" Padding="14,11" Margin="0,8,0,0"
+                            BoxShadow="0 8 32 0 #99000000">
                         <DockPanel>
                             <Button DockPanel.Dock="Right" Classes="icon" Width="24" Height="24" FontSize="{l:F 12}" Content="{i:I E8BB}" VerticalAlignment="Top" ToolTip.Tip="{l:T 'Dismiss'}"
                                     Command="{Binding $parent[Window].DataContext.DismissToastCommand}" CommandParameter="{Binding}"/>

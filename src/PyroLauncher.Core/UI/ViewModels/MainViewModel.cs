@@ -19,7 +19,6 @@ public partial class MainViewModel : ObservableObject
     private PresetsViewModel? _presets;
     private ServerPacksViewModel? _serverPacks;
     private ModpackPageViewModel? _modpackPage;
-    private InstanceViewModel? _lastInstance;
     private LanViewModel? _lan;
 
     [ObservableProperty] private object _currentPage;
@@ -175,7 +174,7 @@ public partial class MainViewModel : ObservableObject
         switch (value)
         {
             case "home":
-                if (CurrentPage is not HomeViewModel and not InstanceViewModel) CurrentPage = (object?)_lastInstance ?? Home;
+                if (CurrentPage is not HomeViewModel) CurrentPage = Home;
                 break;
             case "serverpacks": CurrentPage = (object?)_serverPage ?? (_serverPacks ??= new ServerPacksViewModel()); break;
             case "presets": CurrentPage = _presets ??= new PresetsViewModel(); break;
@@ -198,8 +197,6 @@ public partial class MainViewModel : ObservableObject
     [RelayCommand]
     private void GoHome()
     {
-        _lastInstance?.Detach();
-        _lastInstance = null;
         if (Nav != "home") Nav = "home";
         CurrentPage = Home;
     }
@@ -260,12 +257,7 @@ public partial class MainViewModel : ObservableObject
         _presets = null;
         foreach (var i in InstanceManager.Instances) i.Refresh();
         Home.Rebuild();
-        if (_lastInstance != null)
-        {
-            var inst = _lastInstance.Instance;
-            _lastInstance.Detach();
-            _lastInstance = new InstanceViewModel(inst);
-        }
+        Home.ReloadDetail();
         _settings = new SettingsViewModel { Section = "appearance" };
         if (Nav == "settings") CurrentPage = _settings;
     }
@@ -275,17 +267,9 @@ public partial class MainViewModel : ObservableObject
 
     public void OpenInstance(Instance inst, string? tab = null)
     {
-        if (CurrentPage is InstanceViewModel cur && cur.Instance == inst)
-        {
-            if (tab != null) cur.Tab = tab;
-            return;
-        }
-        _lastInstance?.Detach();
-        var vm = new InstanceViewModel(inst);
-        if (tab != null) vm.Tab = tab;
-        _lastInstance = vm;
-        CurrentPage = vm;
-        Nav = "home";
+        Home.Select(inst, tab);
+        if (Nav != "home") Nav = "home";
+        CurrentPage = Home;
     }
 
     private ServerPackViewModel? _serverPage;

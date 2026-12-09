@@ -169,15 +169,12 @@ public static class Keybinds
             case "newinstance":
                 main.Home.NewInstanceCommand.Execute(null);
                 return true;
-            case "launch" when main.CurrentPage is InstanceViewModel inst:
+            case "launch" when main.CurrentPage is HomeViewModel { Detail: { } inst }:
                 inst.LaunchCommand.Execute(null);
                 return true;
             case "back":
                 switch (main.CurrentPage)
                 {
-                    case InstanceViewModel inst:
-                        inst.BackCommand.Execute(null);
-                        return true;
                     case ModpackPageViewModel:
                         main.ShowDiscover();
                         return true;

@@ -121,13 +121,6 @@ public partial class InstanceViewModel : ObservableObject
     }
 
     [RelayCommand]
-    private void Back()
-    {
-        Detach();
-        MainViewModel.Instance.GoHomeCommand.Execute(null);
-    }
-
-    [RelayCommand]
     private async Task Launch()
     {
         await LaunchService.PrimaryActionAsync(Instance);

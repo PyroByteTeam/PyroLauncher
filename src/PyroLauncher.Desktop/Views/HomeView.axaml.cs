@@ -43,6 +43,30 @@ public partial class HomeView : UserControl
     }
 
     private HomeViewModel Vm => (HomeViewModel)DataContext!;
+    private HomeViewModel? _watched;
+
+    protected override void OnDataContextChanged(EventArgs e)
+    {
+        base.OnDataContextChanged(e);
+        if (_watched != null) _watched.PropertyChanged -= OnVmPropertyChanged;
+        _watched = DataContext as HomeViewModel;
+        if (_watched != null) _watched.PropertyChanged += OnVmPropertyChanged;
+    }
+
+    private void OnVmPropertyChanged(object? sender, System.ComponentModel.PropertyChangedEventArgs e)
+    {
+        if (e.PropertyName != nameof(HomeViewModel.Detail)) return;
+        foreach (var row in this.GetVisualDescendants().OfType<Border>().Where(b => b.Classes.Contains("instRow"))) MarkSelected(row);
+    }
+
+    private void Row_AttachedToVisualTree(object? sender, VisualTreeAttachmentEventArgs e)
+    {
+        if (sender is Border row) MarkSelected(row);
+    }
+
+    /// <summary>Highlights the row of the instance shown beside the list.</summary>
+    private void MarkSelected(Border row) =>
+        row.Classes.Set("selected", row.DataContext is Instance inst && _watched?.Detail?.Instance == inst);
 
     private void Card_PointerPressed(object? sender, PointerPressedEventArgs e)
     {
