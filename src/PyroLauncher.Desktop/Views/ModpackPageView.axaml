@@ -148,9 +148,9 @@
                                                             <Border Height="1" Background="{StaticResource Line}" Margin="0,0,0,12"/>
                                                             <TextBlock Classes="overline" Text="{l:T 'CHANGELOG'}" Margin="0,0,0,8"/>
                                                             <Panel Classes="loading" Height="56" IsVisible="{Binding LoadingChangelog}">
-                                                                <Border Classes="skeleton" Height="14" Width="260" HorizontalAlignment="Left" VerticalAlignment="Top"><Border Classes="shine"/></Border>
-                                                                <Border Classes="skeleton" Height="14" Width="180" HorizontalAlignment="Left" VerticalAlignment="Center"><Border Classes="shine"/></Border>
-                                                                <Border Classes="skeleton" Height="14" Width="220" HorizontalAlignment="Left" VerticalAlignment="Bottom"><Border Classes="shine"/></Border>
+                                                                <Border Classes="skeleton" Height="14" Width="260" HorizontalAlignment="Left" VerticalAlignment="Top"><c:Shine/></Border>
+                                                                <Border Classes="skeleton" Height="14" Width="180" HorizontalAlignment="Left" VerticalAlignment="Center"><c:Shine/></Border>
+                                                                <Border Classes="skeleton" Height="14" Width="220" HorizontalAlignment="Left" VerticalAlignment="Bottom"><c:Shine/></Border>
                                                             </Panel>
                                                             <c:HtmlView FitHeight="True" Html="{Binding ChangelogHtml}" MaxHeight="360" IsVisible="{Binding !LoadingChangelog}"/>
                                                             <WrapPanel Margin="0,10,0,0" DataContext="{Binding $parent[UserControl].DataContext}">

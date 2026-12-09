@@ -18,7 +18,6 @@ public partial class MainViewModel : ObservableObject
     private DiscoverViewModel? _discover;
     private PresetsViewModel? _presets;
     private ServerPacksViewModel? _serverPacks;
-    private ModpackPageViewModel? _modpackPage;
     private LanViewModel? _lan;
 
     [ObservableProperty] private object _currentPage;
@@ -178,7 +177,7 @@ public partial class MainViewModel : ObservableObject
                 break;
             case "serverpacks": CurrentPage = ServerPacks; break;
             case "presets": CurrentPage = _presets ??= new PresetsViewModel(); break;
-            case "discover": CurrentPage = (object?)_modpackPage ?? (_discover ??= new DiscoverViewModel()); break;
+            case "discover": CurrentPage = _discover ??= new DiscoverViewModel(); break;
             case "settings": CurrentPage = _settings ??= new SettingsViewModel(); break;
             case "downloads": CurrentPage = _downloads ??= new DownloadsViewModel(); break;
             case "lan":
@@ -221,12 +220,11 @@ public partial class MainViewModel : ObservableObject
         _discover!.Query = query;
     }
 
-    /// <summary>Shows a modpack page inside the Discover section.</summary>
+    /// <summary>Shows a modpack in the side panel of the Discover page.</summary>
     public void OpenModpack(ModpackPageViewModel vm)
     {
-        _modpackPage = vm;
-        if (Nav != "discover") Nav = "discover";
-        CurrentPage = vm;
+        ShowDiscover();
+        _discover!.Drawer = vm;
     }
 
     /// <summary>Presets page, ready to apply a preset to <paramref name="inst"/>.</summary>
@@ -238,12 +236,12 @@ public partial class MainViewModel : ObservableObject
         _presets.StartApply(inst, preset);
     }
 
-    /// <summary>Back from a modpack page to the search results.</summary>
+    /// <summary>The Discover search results, with no modpack open beside them.</summary>
     public void ShowDiscover()
     {
-        _modpackPage = null;
         if (Nav != "discover") Nav = "discover";
         CurrentPage = _discover ??= new DiscoverViewModel();
+        _discover.Drawer = null;
     }
 
     /// <summary>Rebuilds pages so texts made in code pick up the new language.</summary>
@@ -252,7 +250,6 @@ public partial class MainViewModel : ObservableObject
         OnPropertyChanged(nameof(AccountLabel));
         _downloads = null;
         _discover = null;
-        _modpackPage = null;
         _profile = null;
         _presets = null;
         foreach (var i in InstanceManager.Instances) i.Refresh();

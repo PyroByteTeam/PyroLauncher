@@ -85,8 +85,8 @@ public class Segments : Panel
             {
                 // The first position is set without animation; later changes slide.
                 _placed = true;
-                SetCurrentValue(ThumbXProperty, s.X);
-                SetCurrentValue(ThumbWidthProperty, s.Width);
+                SetValue(ThumbXProperty, s.X);
+                SetValue(ThumbWidthProperty, s.Width);
                 Transitions =
                 [
                     new DoubleTransition { Property = ThumbXProperty, Duration = TimeSpan.FromMilliseconds(280), Easing = new CubicEaseOut() },
@@ -98,8 +98,8 @@ public class Segments : Panel
                 // Changing an arranged property from inside arrange would re-enter layout; the next pass picks it up.
                 Dispatcher.UIThread.Post(() =>
                 {
-                    SetCurrentValue(ThumbXProperty, _targetX);
-                    SetCurrentValue(ThumbWidthProperty, _targetWidth);
+                    SetValue(ThumbXProperty, _targetX);
+                    SetValue(ThumbWidthProperty, _targetWidth);
                 });
             }
         }

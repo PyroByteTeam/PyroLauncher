@@ -701,6 +701,32 @@ public partial class ServerSettingsViewModel : ObservableObject
             JavaPath = path;
     }
 
+    [RelayCommand]
+    private async Task ChangeIcon()
+    {
+        var file = await Ui.Platform.PickFileAsync(L.T("Choose icon"), [new FileFilter(L.T("Images"), "*.png", "*.jpg", "*.jpeg", "*.gif", "*.webp")]);
+        if (file == null) return;
+        try
+        {
+            File.Copy(file, Pack.Instance.IconPath, true);
+            Pack.Instance.LoadIcon();
+            Pack.OnPropertyChangedPublic(nameof(ServerPack.Icon));
+        }
+        catch (Exception ex) { Dialogs.Toast(ex.Message, true); }
+    }
+
+    [RelayCommand]
+    private void RemoveIcon()
+    {
+        try
+        {
+            File.Delete(Pack.Instance.IconPath);
+            Pack.Instance.LoadIcon();
+            Pack.OnPropertyChangedPublic(nameof(ServerPack.Icon));
+        }
+        catch { }
+    }
+
     public ServerSettingsViewModel(ServerPack pack)
     {
         Pack = pack;

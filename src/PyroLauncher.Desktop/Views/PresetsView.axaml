@@ -7,198 +7,194 @@
              xmlns:vm="clr-namespace:PyroLauncher.UI.ViewModels;assembly=PyroLauncher.Core"
              x:Class="PyroLauncher.Desktop.Views.PresetsView">
     <UserControl.Styles>
-        <Style Selector="Border.presetItem Button.rm"><Setter Property="Opacity" Value="0"/></Style>
-        <Style Selector="Border.presetItem:pointerover Button.rm"><Setter Property="Opacity" Value="1"/></Style>
-        <Style Selector="Border.presetItem:pointerover"><Setter Property="Background" Value="{StaticResource Bg4}"/></Style>
-        <!-- Defaults first: later styles win, so the narrow / tiny overrides below must come after them. -->
-        <Style Selector="DockPanel.presetList"><Setter Property="Width" Value="270"/></Style>
-        <Style Selector="DockPanel.searchCol"><Setter Property="Width" Value="360"/></Style>
-        <Style Selector="Grid.presetBar"><Setter Property="IsVisible" Value="False"/></Style>
-        <Style Selector="StackPanel.presetActions"><Setter Property="Grid.Column" Value="1"/></Style>
-        <Style Selector=":is(Control).presetDetail">
-            <Setter Property="Grid.Row" Value="1"/><Setter Property="Grid.RowSpan" Value="2"/><Setter Property="Grid.Column" Value="1"/>
+        <!-- Preset list rows look like the instance rows on Home -->
+        <Style Selector="ListBox.presetList ListBoxItem">
+            <Setter Property="Padding" Value="10,7"/>
+            <Setter Property="Margin" Value="0,1"/>
+            <Setter Property="CornerRadius" Value="10"/>
+            <Setter Property="Cursor" Value="Hand"/>
         </Style>
-        <!-- Narrow: thinner side columns, and the preset actions sit on their own row under the preset name. -->
-        <Style Selector="Grid.narrow DockPanel.presetList"><Setter Property="Width" Value="210"/></Style>
-        <Style Selector="Grid.narrow DockPanel.searchCol"><Setter Property="Width" Value="290"/></Style>
-        <Style Selector="Grid.narrow StackPanel.presetActions">
-            <Setter Property="Grid.Column" Value="0"/>
-            <Setter Property="Grid.Row" Value="1"/>
-            <Setter Property="HorizontalAlignment" Value="Left"/>
-            <Setter Property="Margin" Value="0,10,0,0"/>
+        <Style Selector="ListBox.presetList ListBoxItem /template/ ContentPresenter#PART_ContentPresenter">
+            <Setter Property="Transitions">
+                <Transitions><l:BrushFade Property="Background" Duration="0:0:0.15"/></Transitions>
+            </Setter>
         </Style>
-        <!-- Tiny (compact mode on a small screen): the preset list becomes a picker above the editor. -->
-        <Style Selector="Grid.tiny DockPanel.presetList"><Setter Property="IsVisible" Value="False"/></Style>
-        <Style Selector="Grid.tiny Grid.presetBar"><Setter Property="IsVisible" Value="True"/></Style>
-        <Style Selector="Grid.tiny :is(Control).presetDetail">
-            <Setter Property="Grid.Row" Value="2"/><Setter Property="Grid.RowSpan" Value="1"/>
-            <Setter Property="Grid.Column" Value="0"/><Setter Property="Grid.ColumnSpan" Value="2"/>
-        </Style>
+        <Style Selector="ListBox.presetList ListBoxItem:pointerover /template/ ContentPresenter#PART_ContentPresenter"><Setter Property="Background" Value="{StaticResource Bg2}"/></Style>
+        <Style Selector="ListBox.presetList ListBoxItem:selected /template/ ContentPresenter#PART_ContentPresenter"><Setter Property="Background" Value="{StaticResource Bg3}"/></Style>
+        <Style Selector="ListBox.presetList ListBoxItem:selected:pointerover /template/ ContentPresenter#PART_ContentPresenter"><Setter Property="Background" Value="{StaticResource Bg3}"/></Style>
+        <Style Selector="Border.presetSide"><Setter Property="Width" Value="320"/></Style>
+        <Style Selector="Grid.narrow Border.presetSide"><Setter Property="Width" Value="250"/></Style>
     </UserControl.Styles>
 
-    <Grid Margin="36,0,36,24" RowDefinitions="Auto,Auto,*" ColumnDefinitions="Auto,*" c:Responsive.Below="1100:narrow,760:tiny">
-        <StackPanel Grid.ColumnSpan="2" Margin="0,0,0,18">
-            <TextBlock Classes="h1" Text="{l:T 'Presets'}"/>
-            <TextBlock Classes="muted" Text="{l:T 'Lists of mods, resource packs and shaders you can add to any instance in one go.'}" Margin="0,4,0,0"/>
-        </StackPanel>
-
-        <!-- Tiny layout: preset picker with the create buttons -->
-        <Grid Grid.Row="1" Grid.ColumnSpan="2" Classes="presetBar" ColumnDefinitions="*,Auto,Auto" Margin="0,0,0,12">
-            <ComboBox ItemsSource="{Binding Presets}" SelectedItem="{Binding Selected}" HorizontalAlignment="Stretch" PlaceholderText="{l:T 'No presets yet.'}">
-                <ComboBox.ItemTemplate>
-                    <DataTemplate>
-                        <TextBlock TextTrimming="CharacterEllipsis"><Run Text="{Binding Name}" FontWeight="SemiBold"/><Run Text="{Binding CountText, StringFormat='  {0}'}" Foreground="{StaticResource Fg3}"/></TextBlock>
-                    </DataTemplate>
-                </ComboBox.ItemTemplate>
-            </ComboBox>
-            <Button Grid.Column="1" Classes="primary" Command="{Binding NewCommand}" Margin="8,0,0,0" ToolTip.Tip="{l:T 'New preset'}">
-                <StackPanel Orientation="Horizontal" Spacing="8">
-                    <TextBlock Classes="icon" Text="{i:I E710}"/>
-                    <TextBlock Text="{l:T 'New preset'}"/>
-                </StackPanel>
-            </Button>
-            <Button Grid.Column="2" Classes="icon" Content="{i:I E8C8}" Margin="6,0,0,0" Command="{Binding NewFromInstanceCommand}"
-                    ToolTip.Tip="{l:T 'Start a preset with the mods, resource packs and shaders of an existing instance'}"/>
-        </Grid>
-
-        <DockPanel Grid.Row="1" Grid.RowSpan="2" Classes="presetList" Margin="0,0,18,0">
-            <StackPanel DockPanel.Dock="Top" Margin="0,0,0,10" Spacing="8">
-                <Button Classes="primary" Command="{Binding NewCommand}" HorizontalAlignment="Stretch" HorizontalContentAlignment="Center">
-                    <StackPanel Orientation="Horizontal" Spacing="8">
-                        <TextBlock Classes="icon" Text="{i:I E710}"/>
-                        <TextBlock Text="{l:T 'New preset'}"/>
-                    </StackPanel>
-                </Button>
-                <Button Command="{Binding NewFromInstanceCommand}" HorizontalAlignment="Stretch" HorizontalContentAlignment="Center"
-                        ToolTip.Tip="{l:T 'Start a preset with the mods, resource packs and shaders of an existing instance'}">
-                    <StackPanel Orientation="Horizontal" Spacing="8">
-                        <TextBlock Classes="icon" Text="{i:I E8C8}"/>
-                        <TextBlock Text="{l:T 'From an instance…'}"/>
-                    </StackPanel>
-                </Button>
-            </StackPanel>
-            <TextBlock DockPanel.Dock="Top" Classes="faint" Text="{l:T 'No presets yet.'}" Margin="2,4,0,0" IsVisible="{Binding !Presets.Count}"/>
-            <ListBox ItemsSource="{Binding Presets}" SelectedItem="{Binding Selected}" Background="Transparent">
-                <ListBox.ItemTemplate>
-                    <DataTemplate>
-                        <StackPanel Margin="0,2">
-                            <TextBlock Text="{Binding Name}" FontWeight="SemiBold" TextTrimming="CharacterEllipsis"/>
-                            <TextBlock Classes="faint" Text="{Binding CountText}" TextTrimming="CharacterEllipsis" FontSize="{l:F 12.5}"/>
+    <Grid ColumnDefinitions="Auto,*" c:Responsive.Below="1100:narrow">
+        <!-- Preset list -->
+        <Border Classes="presetSide" BorderBrush="{StaticResource Line}" BorderThickness="0,0,1,0">
+            <DockPanel>
+                <StackPanel DockPanel.Dock="Top" Margin="18,0,14,10" Spacing="6">
+                    <DockPanel>
+                        <StackPanel DockPanel.Dock="Right" Orientation="Horizontal" Spacing="6" VerticalAlignment="Center">
+                            <Button Classes="square" Width="36" Height="36" CornerRadius="9" Content="{i:I E3FD}" Command="{Binding NewFromInstanceCommand}"
+                                    ToolTip.Tip="{l:T 'Start a preset with the mods, resource packs and shaders of an existing instance'}"/>
+                            <Button Classes="primary" Width="36" Height="36" CornerRadius="9" Padding="0" HorizontalContentAlignment="Center"
+                                    FontFamily="{StaticResource IconFont}" FontSize="{l:F 15}" Content="{i:I E710}" Command="{Binding NewCommand}"
+                                    ToolTip.Tip="{l:T 'New preset'}"/>
                         </StackPanel>
-                    </DataTemplate>
-                </ListBox.ItemTemplate>
-            </ListBox>
-        </DockPanel>
-
-        <Border Classes="card presetDetail" IsVisible="{Binding !HasSelection}">
-            <StackPanel VerticalAlignment="Center" HorizontalAlignment="Center" MaxWidth="380">
-                <TextBlock Classes="icon" Text="{i:I E8FD}" FontSize="{l:F 28}" Foreground="{StaticResource Fg3}" HorizontalAlignment="Center"/>
-                <TextBlock Classes="h3" Text="{l:T 'Presets are lists of mods, resource packs and shaders'}" TextAlignment="Center" TextWrapping="Wrap" Margin="0,12,0,6"/>
-                <TextBlock Classes="muted" Text="{l:T 'Create one, fill it with projects, then apply it to an instance: the launcher finds versions that fit and lets you choose what to install.'}"
-                           TextAlignment="Center" TextWrapping="Wrap"/>
-            </StackPanel>
+                        <TextBlock Classes="pageTitle" Text="{l:T 'Presets'}" VerticalAlignment="Center"/>
+                    </DockPanel>
+                    <TextBlock Classes="sub" TextWrapping="Wrap" Text="{l:T 'Lists of mods, resource packs and shaders you can add to any instance in one go.'}"/>
+                </StackPanel>
+                <TextBlock DockPanel.Dock="Top" Classes="sub" Text="{l:T 'No presets yet.'}" Margin="20,6,0,0" IsVisible="{Binding !Presets.Count}"/>
+                <ListBox Classes="presetList" ItemsSource="{Binding Presets}" SelectedItem="{Binding Selected}" Background="Transparent" Padding="10,0,10,12"
+                         c:Stagger.Enabled="True">
+                    <ListBox.ItemTemplate>
+                        <DataTemplate>
+                            <Grid ColumnDefinitions="Auto,*">
+                                <Border Classes="tile" Background="{Binding Name, Converter={x:Static l:ArtBrush.Instance}}">
+                                    <TextBlock Classes="icon" Text="{i:I E529}" FontSize="{l:F 17}" Foreground="#B0FFFFFF" HorizontalAlignment="Center"/>
+                                </Border>
+                                <StackPanel Grid.Column="1" Margin="12,0,0,0" VerticalAlignment="Center">
+                                    <TextBlock Text="{Binding Name}" FontWeight="SemiBold" TextTrimming="CharacterEllipsis"/>
+                                    <TextBlock Classes="sub" FontSize="{l:F 12}" Margin="0,2,0,0" TextTrimming="CharacterEllipsis">
+                                        <Run Text="{Binding Items.Count}"/><Run Text=" "/><Run Text="{l:T 'projects'}"/>
+                                    </TextBlock>
+                                </StackPanel>
+                            </Grid>
+                        </DataTemplate>
+                    </ListBox.ItemTemplate>
+                </ListBox>
+            </DockPanel>
         </Border>
 
-        <DockPanel Classes="presetDetail" IsVisible="{Binding HasSelection}">
-            <Grid DockPanel.Dock="Top" Margin="0,0,0,14" ColumnDefinitions="*,Auto" RowDefinitions="Auto,Auto">
-                <StackPanel Classes="presetActions" Orientation="Horizontal" VerticalAlignment="Center" Spacing="6">
-                    <c:Segments Margin="0,0,8,0">
-                        <RadioButton GroupName="pmode" Padding="14,6" IsChecked="{Binding Mode, Converter={StaticResource Eq}, ConverterParameter=edit}">
-                            <StackPanel Orientation="Horizontal" Spacing="8">
-                                <TextBlock Classes="icon" Text="{i:I E70F}" FontSize="{l:F 13}"/>
-                                <TextBlock Text="{l:T 'Edit'}"/>
-                            </StackPanel>
-                        </RadioButton>
-                        <RadioButton GroupName="pmode" Padding="14,6" IsChecked="{Binding Mode, Converter={StaticResource Eq}, ConverterParameter=apply}">
-                            <StackPanel Orientation="Horizontal" Spacing="8">
-                                <TextBlock Classes="icon" Text="{i:I E896}" FontSize="{l:F 13}"/>
-                                <TextBlock Text="{l:T 'Apply to an instance'}"/>
-                            </StackPanel>
-                        </RadioButton>
-                    </c:Segments>
-                    <Button Classes="icon" Content="{i:I E8AC}" FontSize="{l:F 14}" Width="32" Height="32" ToolTip.Tip="{l:T 'Rename preset'}" Command="{Binding RenameCommand}"/>
-                    <Button Classes="icon" Content="{i:I E8C8}" FontSize="{l:F 14}" Width="32" Height="32" ToolTip.Tip="{l:T 'Duplicate preset'}" Command="{Binding DuplicateCommand}"/>
-                    <Button Classes="icon" Content="{i:I E74D}" FontSize="{l:F 14}" Width="32" Height="32" ToolTip.Tip="{l:T 'Delete preset'}" Command="{Binding DeleteCommand}"/>
+        <!-- Nothing selected -->
+        <StackPanel Grid.Column="1" Classes="enter" VerticalAlignment="Center" HorizontalAlignment="Center" MaxWidth="420" Margin="0,0,0,80" IsVisible="{Binding !HasSelection}">
+            <Border Classes="emptyIcon">
+                <TextBlock Classes="icon" Text="{i:I E529}" FontSize="{l:F 28}" Foreground="{StaticResource Fg2}" HorizontalAlignment="Center"/>
+            </Border>
+            <TextBlock Classes="h2" Text="{l:T 'Presets are lists of mods, resource packs and shaders'}" TextAlignment="Center" TextWrapping="Wrap" Margin="0,18,0,6"/>
+            <TextBlock Classes="muted" TextAlignment="Center" TextWrapping="Wrap"
+                       Text="{l:T 'Create one, fill it with projects, then apply it to an instance: the launcher finds versions that fit and lets you choose what to install.'}"/>
+            <Button Classes="primary" Command="{Binding NewCommand}" HorizontalAlignment="Center" Margin="0,20,0,0">
+                <StackPanel Orientation="Horizontal" Spacing="8"><TextBlock Classes="icon" Text="{i:I E710}"/><TextBlock Text="{l:T 'New preset'}"/></StackPanel>
+            </Button>
+        </StackPanel>
+
+        <!-- The selected preset -->
+        <DockPanel Grid.Column="1" Margin="28,0,28,0" IsVisible="{Binding HasSelection}">
+            <Grid DockPanel.Dock="Top" Classes="enter" Margin="0,2,0,18" ColumnDefinitions="Auto,*,Auto">
+                <Border Classes="tile xl" Background="{Binding Selected.Name, Converter={x:Static l:ArtBrush.Instance}}">
+                    <TextBlock Classes="icon" Text="{i:I E529}" FontSize="{l:F 26}" Foreground="#B0FFFFFF" HorizontalAlignment="Center"/>
+                </Border>
+                <StackPanel Grid.Column="1" Margin="16,0,16,0" VerticalAlignment="Center">
+                    <TextBlock Classes="pageTitle" Text="{Binding Selected.Name}" TextTrimming="CharacterEllipsis"/>
+                    <TextBlock Classes="sub" Text="{Binding Selected.CountText}" Margin="0,4,0,0" TextTrimming="CharacterEllipsis"/>
                 </StackPanel>
-                <StackPanel VerticalAlignment="Center" Margin="0,0,12,0">
-                    <TextBlock Classes="h2" Text="{Binding Selected.Name}" TextTrimming="CharacterEllipsis"/>
-                    <TextBlock Classes="faint" Text="{Binding Selected.CountText}" Margin="0,3,0,0"/>
+                <StackPanel Grid.Column="2" Orientation="Horizontal" Spacing="8" VerticalAlignment="Center">
+                    <Button Classes="square" Content="{i:I E70F}" ToolTip.Tip="{l:T 'Rename preset'}" Command="{Binding RenameCommand}"/>
+                    <Button Classes="square" Content="{i:I E8C8}" ToolTip.Tip="{l:T 'Duplicate preset'}" Command="{Binding DuplicateCommand}"/>
+                    <Button Classes="square" Content="{i:I E74D}" ToolTip.Tip="{l:T 'Delete preset'}" Command="{Binding DeleteCommand}"/>
+                    <Button Classes="launch" Command="{Binding ShowApplyCommand}" IsEnabled="{Binding !!Selected.Items.Count, FallbackValue=False}">
+                        <StackPanel Orientation="Horizontal" Spacing="9" HorizontalAlignment="Center" VerticalAlignment="Center" Margin="22,0">
+                            <TextBlock Classes="icon" Text="{i:I E357}" FontSize="{l:F 15}"/>
+                            <TextBlock Text="{l:T 'Apply to an instance'}" VerticalAlignment="Center"/>
+                        </StackPanel>
+                    </Button>
                 </StackPanel>
             </Grid>
 
-            <Grid>
-                <Grid ColumnDefinitions="*,Auto" IsVisible="{Binding IsEditMode}">
-                    <Border Classes="card" Padding="16,12" Margin="0,0,16,0">
-                        <DockPanel>
-                            <TextBlock DockPanel.Dock="Top" Classes="muted" Text="{l:T 'Empty - add projects with the search on the right.'}" Margin="0,4,0,0"
-                                       IsVisible="{Binding !Selected.Items.Count, FallbackValue=False}"/>
-                            <ScrollViewer>
-                                <ItemsControl ItemsSource="{Binding Selected.ItemsView}" Margin="0,0,6,0">
-                                    <ItemsControl.DataTemplates>
-                                        <DataTemplate DataType="core:GroupHeader">
-                                            <TextBlock Classes="overline" Text="{Binding Name}" Margin="2,8,0,6"/>
-                                        </DataTemplate>
-                                        <DataTemplate DataType="vm:PresetItemVm">
-                                            <Border Classes="row hover presetItem enter" Padding="8,6" Margin="0,0,0,5">
-                                                <DockPanel>
-                                                    <Button DockPanel.Dock="Right" Classes="icon rm" Content="{i:I E711}" FontSize="{l:F 12}" Width="26" Height="26" ToolTip.Tip="{l:T 'Remove from preset'}"
-                                                            Command="{Binding $parent[UserControl].DataContext.RemoveItemCommand}" CommandParameter="{Binding}"/>
-                                                    <Border Width="30" Height="30" CornerRadius="6" Background="{StaticResource Bg4}" ClipToBounds="True" Margin="0,0,10,0">
-                                                        <Grid>
-                                                            <TextBlock Text="{Binding Initials}" FontSize="{l:F 11}" FontWeight="Bold" Foreground="{StaticResource Fg3}" HorizontalAlignment="Center" VerticalAlignment="Center"/>
-                                                            <Image c:RemoteImage.DecodeWidth="60" c:RemoteImage.Url="{Binding IconUrl}" Stretch="UniformToFill"/>
-                                                        </Grid>
-                                                    </Border>
-                                                    <StackPanel VerticalAlignment="Center">
-                                                        <TextBlock Text="{Binding Title}" FontWeight="SemiBold" TextTrimming="CharacterEllipsis"/>
-                                                        <TextBlock Classes="faint" Text="{Binding SourceText}" FontSize="{l:F 12.5}"/>
-                                                    </StackPanel>
-                                                </DockPanel>
-                                            </Border>
-                                        </DataTemplate>
-                                    </ItemsControl.DataTemplates>
-                                </ItemsControl>
-                            </ScrollViewer>
-                        </DockPanel>
-                    </Border>
+            <Border DockPanel.Dock="Top" Classes="st1" BorderBrush="{StaticResource Line}" BorderThickness="0,0,0,1" Margin="0,0,0,18">
+                <StackPanel Orientation="Horizontal">
+                    <RadioButton Classes="tab" Content="{l:T 'Contents'}" Tag="{i:I E8FD}" GroupName="ptab" IsChecked="{Binding Mode, Converter={StaticResource Eq}, ConverterParameter=edit}"/>
+                    <RadioButton Classes="tab" Content="{l:T 'Add projects'}" Tag="{i:I E710}" GroupName="ptab" IsChecked="{Binding Mode, Converter={StaticResource Eq}, ConverterParameter=add}"/>
+                    <RadioButton Classes="tab" Content="{l:T 'Apply to an instance'}" Tag="{i:I E357}" GroupName="ptab" IsChecked="{Binding Mode, Converter={StaticResource Eq}, ConverterParameter=apply}"/>
+                </StackPanel>
+            </Border>
 
-                    <DockPanel Grid.Column="1" Classes="searchCol">
-                        <TextBlock DockPanel.Dock="Top" Classes="h3" Text="{l:T 'Add to preset'}" Margin="0,0,0,10"/>
-                        <Grid DockPanel.Dock="Top" Margin="0,0,0,8" ColumnDefinitions="*,8,*">
-                            <ComboBox ItemsSource="{Binding Types}" SelectedItem="{Binding SearchType}" ToolTip.Tip="{l:T 'What to search for'}"/>
-                            <ComboBox Grid.Column="2" ItemsSource="{Binding Platforms}" SelectedItem="{Binding Platform}" ToolTip.Tip="{l:T 'Where to search'}"/>
-                        </Grid>
-                        <ComboBox DockPanel.Dock="Top" Margin="0,0,0,8" ItemsSource="{Binding Loaders}" SelectedItem="{Binding Loader}"
-                                  ToolTip.Tip="{l:T 'Mod loader'}" IsVisible="{Binding IsModSearch}"/>
-                        <Grid DockPanel.Dock="Top" Margin="0,0,0,8">
-                            <TextBox Classes="search" Text="{Binding Query}" Watermark="{l:T 'Search projects'}"/>
-                            <TextBlock Classes="icon" Text="{i:I E721}" Foreground="{StaticResource Fg3}" FontSize="{l:F 13}" Margin="12,0,0,0" IsHitTestVisible="False"/>
-                        </Grid>
-                        <ProgressBar DockPanel.Dock="Top" IsIndeterminate="True" Margin="0,0,0,8" IsVisible="{Binding Searching}"/>
-                        <TextBlock DockPanel.Dock="Top" Text="{Binding SearchError}" Foreground="{StaticResource Fg2}" TextWrapping="Wrap" Margin="0,0,0,8"
-                                   IsVisible="{Binding SearchError, Converter={StaticResource VisibleIf}}"/>
-                        <ScrollViewer>
-                            <ItemsControl ItemsSource="{Binding Results}" Margin="0,0,6,0" c:Stagger.Enabled="True">
-                                <ItemsControl.ItemTemplate>
-                                    <DataTemplate>
-                                        <Border Classes="card lift" CornerRadius="10" Padding="8,7" Margin="0,0,0,6">
+            <Panel>
+                <!-- Contents, grouped by type -->
+                <Panel IsVisible="{Binding IsEditMode}">
+                    <StackPanel Classes="enter" VerticalAlignment="Top" HorizontalAlignment="Center" Margin="0,40,0,0" MaxWidth="400"
+                                IsVisible="{Binding !Selected.Items.Count, FallbackValue=False}">
+                        <Border Classes="emptyIcon">
+                            <TextBlock Classes="icon" Text="{i:I E529}" FontSize="{l:F 28}" Foreground="{StaticResource Fg2}" HorizontalAlignment="Center"/>
+                        </Border>
+                        <TextBlock Classes="h3" Text="{l:T 'Empty'}" HorizontalAlignment="Center" Margin="0,14,0,4"/>
+                        <TextBlock Classes="sub" Text="{l:T 'Add projects with the search on the Add projects tab.'}" TextAlignment="Center" TextWrapping="Wrap"/>
+                        <Button Command="{Binding ShowAddCommand}" HorizontalAlignment="Center" Margin="0,14,0,0">
+                            <StackPanel Orientation="Horizontal" Spacing="8"><TextBlock Classes="icon" Text="{i:I E710}"/><TextBlock Text="{l:T 'Add projects'}"/></StackPanel>
+                        </Button>
+                    </StackPanel>
+                    <ScrollViewer IsVisible="{Binding !!Selected.Items.Count, FallbackValue=False}">
+                        <Border Classes="card enter" Padding="0,4,0,8" Margin="0,0,0,24" VerticalAlignment="Top" HorizontalAlignment="Stretch">
+                            <ItemsControl ItemsSource="{Binding Selected.ItemsView}">
+                                <ItemsControl.DataTemplates>
+                                    <DataTemplate DataType="core:GroupHeader">
+                                        <TextBlock Classes="overline" Text="{Binding Name}" FontSize="{l:F 11}" Margin="16,12,0,6"/>
+                                    </DataTemplate>
+                                    <DataTemplate DataType="vm:PresetItemVm">
+                                        <Border Classes="prow enter">
                                             <DockPanel>
-                                                <Grid DockPanel.Dock="Right" VerticalAlignment="Center">
-                                                    <Button Content="{l:T 'Add'}" Padding="10,4" FontSize="{l:F 13}" IsVisible="{Binding !IsSelected}"
-                                                            Command="{Binding $parent[UserControl].DataContext.ToggleCommand}" CommandParameter="{Binding}"/>
-                                                    <Button Classes="primary" Content="{l:T 'Added'}" Padding="10,4" FontSize="{l:F 13}" IsVisible="{Binding IsSelected}"
-                                                            ToolTip.Tip="{l:T 'Click to remove from the preset'}"
-                                                            Command="{Binding $parent[UserControl].DataContext.ToggleCommand}" CommandParameter="{Binding}"/>
-                                                </Grid>
-                                                <Border Width="34" Height="34" CornerRadius="7" Background="{StaticResource Bg4}" ClipToBounds="True" Margin="0,0,10,0">
+                                                <Button DockPanel.Dock="Right" Classes="icon sm acts" Content="{i:I E711}" ToolTip.Tip="{l:T 'Remove from preset'}"
+                                                        Command="{Binding $parent[UserControl].DataContext.RemoveItemCommand}" CommandParameter="{Binding}"/>
+                                                <Border Classes="tile s" Background="{Binding Title, Converter={x:Static l:ArtBrush.Instance}}" Margin="0,0,12,0">
                                                     <Grid>
-                                                        <TextBlock Text="{Binding Initials}" FontSize="{l:F 11}" FontWeight="Bold" Foreground="{StaticResource Fg3}" HorizontalAlignment="Center" VerticalAlignment="Center"/>
-                                                        <Image c:RemoteImage.DecodeWidth="68" c:RemoteImage.Url="{Binding IconUrl}" Stretch="UniformToFill"/>
+                                                        <TextBlock Classes="tileText" Text="{Binding Initials}" FontSize="{l:F 11}"/>
+                                                        <Image c:RemoteImage.DecodeWidth="64" c:RemoteImage.Url="{Binding IconUrl}" Stretch="UniformToFill"/>
                                                     </Grid>
                                                 </Border>
-                                                <StackPanel VerticalAlignment="Center" Margin="0,0,8,0">
-                                                    <TextBlock Text="{Binding Title}" FontWeight="SemiBold" TextTrimming="CharacterEllipsis" ToolTip.Tip="{Binding Description}"/>
-                                                    <TextBlock Classes="faint" TextTrimming="CharacterEllipsis" FontSize="{l:F 12.5}">
+                                                <StackPanel VerticalAlignment="Center">
+                                                    <TextBlock Text="{Binding Title}" FontWeight="Medium" TextTrimming="CharacterEllipsis"/>
+                                                    <TextBlock Classes="sub" FontSize="{l:F 12}" Text="{Binding SourceText}"/>
+                                                </StackPanel>
+                                            </DockPanel>
+                                        </Border>
+                                    </DataTemplate>
+                                </ItemsControl.DataTemplates>
+                            </ItemsControl>
+                        </Border>
+                    </ScrollViewer>
+                </Panel>
+
+                <!-- Search to add projects -->
+                <DockPanel IsVisible="{Binding IsAddMode}" HorizontalAlignment="Stretch">
+                    <WrapPanel DockPanel.Dock="Top" Classes="enter" Margin="0,0,0,10">
+                        <ComboBox ItemsSource="{Binding Types}" SelectedItem="{Binding SearchType}" Width="170" Margin="0,0,8,8" ToolTip.Tip="{l:T 'What to search for'}"/>
+                        <ComboBox ItemsSource="{Binding Platforms}" SelectedItem="{Binding Platform}" Width="150" Margin="0,0,8,8" ToolTip.Tip="{l:T 'Where to search'}"/>
+                        <ComboBox ItemsSource="{Binding Loaders}" SelectedItem="{Binding Loader}" Width="160" Margin="0,0,8,8" ToolTip.Tip="{l:T 'Mod loader'}"
+                                  IsVisible="{Binding IsModSearch}"/>
+                    </WrapPanel>
+                    <Grid DockPanel.Dock="Top" Classes="st1" Margin="0,0,0,10">
+                        <TextBox Classes="search" Text="{Binding Query}" Watermark="{l:T 'Search projects'}"/>
+                        <TextBlock Classes="icon" Text="{i:I E721}" Foreground="{StaticResource Fg3}" FontSize="{l:F 13}" Margin="12,0,0,0" IsHitTestVisible="False"/>
+                    </Grid>
+                    <ProgressBar DockPanel.Dock="Top" IsIndeterminate="True" Margin="0,0,0,8" IsVisible="{Binding Searching}"/>
+                    <TextBlock DockPanel.Dock="Top" Text="{Binding SearchError}" Foreground="{StaticResource Fg2}" TextWrapping="Wrap" Margin="0,0,0,8"
+                               IsVisible="{Binding SearchError, Converter={StaticResource VisibleIf}}"/>
+                    <ScrollViewer>
+                        <Border Classes="card st2" ClipToBounds="True" Margin="0,0,0,24" VerticalAlignment="Top">
+                            <ItemsControl ItemsSource="{Binding Results}" c:Stagger.Enabled="True">
+                                <ItemsControl.ItemTemplate>
+                                    <DataTemplate>
+                                        <Border Classes="prow lined">
+                                            <DockPanel>
+                                                <Panel DockPanel.Dock="Right" VerticalAlignment="Center" Margin="10,0,0,0">
+                                                    <Button Classes="sm" IsVisible="{Binding !IsSelected}"
+                                                            Command="{Binding $parent[UserControl].DataContext.ToggleCommand}" CommandParameter="{Binding}">
+                                                        <StackPanel Orientation="Horizontal" Spacing="6"><TextBlock Classes="icon" Text="{i:I E710}" FontSize="{l:F 12}"/><TextBlock Text="{l:T 'Add'}"/></StackPanel>
+                                                    </Button>
+                                                    <Button Classes="primary sm" IsVisible="{Binding IsSelected}" ToolTip.Tip="{l:T 'Click to remove from the preset'}"
+                                                            Command="{Binding $parent[UserControl].DataContext.ToggleCommand}" CommandParameter="{Binding}">
+                                                        <StackPanel Orientation="Horizontal" Spacing="6"><TextBlock Classes="icon" Text="{i:I E73E}" FontSize="{l:F 12}"/><TextBlock Text="{l:T 'Added'}"/></StackPanel>
+                                                    </Button>
+                                                </Panel>
+                                                <Border Classes="tile s" Background="{Binding Title, Converter={x:Static l:ArtBrush.Instance}}" Margin="0,0,12,0">
+                                                    <Grid>
+                                                        <TextBlock Classes="tileText" Text="{Binding Initials}" FontSize="{l:F 11}"/>
+                                                        <Image c:RemoteImage.DecodeWidth="64" c:RemoteImage.Url="{Binding IconUrl}" Stretch="UniformToFill"/>
+                                                    </Grid>
+                                                </Border>
+                                                <StackPanel VerticalAlignment="Center">
+                                                    <TextBlock Text="{Binding Title}" FontWeight="Medium" TextTrimming="CharacterEllipsis" ToolTip.Tip="{Binding Description}"/>
+                                                    <TextBlock Classes="sub" FontSize="{l:F 12}" TextTrimming="CharacterEllipsis">
                                                         <Run Text="{Binding DownloadsText}"/><Run Text=" · "/><Run Text="{Binding Author}"/>
                                                     </TextBlock>
                                                 </StackPanel>
@@ -207,16 +203,17 @@
                                     </DataTemplate>
                                 </ItemsControl.ItemTemplate>
                             </ItemsControl>
-                        </ScrollViewer>
-                    </DockPanel>
-                </Grid>
+                        </Border>
+                    </ScrollViewer>
+                </DockPanel>
 
-                <Border Classes="card" Padding="18,16" IsVisible="{Binding IsApplyMode}">
+                <!-- Apply to an instance -->
+                <Border Classes="card enter" Padding="18,16" Margin="0,0,0,24" IsVisible="{Binding IsApplyMode}">
                     <DockPanel>
                         <DockPanel DockPanel.Dock="Top" Margin="0,0,0,14">
-                            <Button DockPanel.Dock="Right" Classes="icon" Content="{i:I E72C}" FontSize="{l:F 14}" Width="34" Height="34" Margin="8,0,0,0"
+                            <Button DockPanel.Dock="Right" Classes="square" Width="36" Height="36" CornerRadius="9" Content="{i:I E72C}" Margin="8,0,0,0"
                                     ToolTip.Tip="{l:T 'Check again'}" Command="{Binding RefreshApplyCommand}" VerticalAlignment="Center"/>
-                            <TextBlock DockPanel.Dock="Left" Text="{l:T 'Instance'}" FontWeight="SemiBold" VerticalAlignment="Center" Margin="0,0,14,0"/>
+                            <TextBlock DockPanel.Dock="Left" Classes="overline" Text="{l:T 'INSTANCE'}" VerticalAlignment="Center" Margin="0,0,14,0"/>
                             <ComboBox ItemsSource="{Binding Instances}" SelectedItem="{Binding TargetInstance}" IsEnabled="{Binding HasInstances}">
                                 <ComboBox.ItemTemplate>
                                     <DataTemplate>
@@ -236,12 +233,12 @@
                         </DockPanel>
                         <Grid>
                             <TextBlock Classes="muted" Text="{l:T 'There are no instances yet.'}" IsVisible="{Binding !HasInstances}"/>
-                            <TextBlock Classes="muted" Text="{l:T 'This preset is empty - add projects on the Edit tab first.'}" IsVisible="{Binding !Selected.Items.Count, FallbackValue=False}"/>
+                            <TextBlock Classes="muted" Text="{l:T 'This preset is empty - add projects on the Add projects tab first.'}" IsVisible="{Binding !Selected.Items.Count, FallbackValue=False}"/>
                             <ContentControl Content="{Binding Apply}"/>
                         </Grid>
                     </DockPanel>
                 </Border>
-            </Grid>
+            </Panel>
         </DockPanel>
     </Grid>
 </UserControl>

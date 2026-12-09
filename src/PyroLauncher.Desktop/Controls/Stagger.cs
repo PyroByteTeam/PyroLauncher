@@ -5,8 +5,8 @@ namespace PyroLauncher.Desktop.Controls;
 
 /// <summary>
 /// Items of an ItemsControl fade in one after another: <c>c:Stagger.Enabled="True"</c>. Each new container gets the class
-/// <c>st0</c>…<c>st8</c> (Theme.axaml), the same entry animation as <c>.enter</c> started 28 ms later per item and capped
-/// at the ninth, so a long list is fully shown in about 0.55 s. Meant for non-virtualized lists: recycled containers would
+/// <c>st0</c>…<c>st8</c> the same entry animation as <c>.enter</c> started 28 ms later per item and capped
+/// at the ninth (played by <see cref="Entrance"/>), so a long list is fully shown in about 0.55 s. Meant for non-virtualized lists: recycled containers would
 /// replay the animation while scrolling.
 /// </summary>
 public class Stagger : AvaloniaObject
@@ -16,7 +16,7 @@ public class Stagger : AvaloniaObject
     public static bool GetEnabled(ItemsControl c) => c.GetValue(EnabledProperty);
     public static void SetEnabled(ItemsControl c, bool v) => c.SetValue(EnabledProperty, v);
 
-    private const int Steps = 8;
+    public const int Steps = 8;
 
     static Stagger()
     {

@@ -174,8 +174,8 @@ public static class Keybinds
             case "back":
                 switch (main.CurrentPage)
                 {
-                    case ModpackPageViewModel:
-                        main.ShowDiscover();
+                    case DiscoverViewModel { Drawer: not null } discover:
+                        discover.Drawer = null;
                         return true;
                 }
                 return false;

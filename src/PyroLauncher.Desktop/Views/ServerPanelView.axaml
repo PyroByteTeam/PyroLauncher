@@ -5,94 +5,169 @@
              xmlns:c="clr-namespace:PyroLauncher.Desktop.Controls"
              x:Class="PyroLauncher.Desktop.Views.ServerPanelView">
     <UserControl.Styles>
-        <Style Selector="Border.stat">
-            <Setter Property="Background" Value="{StaticResource Bg1}"/>
-            <Setter Property="BorderBrush" Value="{StaticResource Line}"/>
-            <Setter Property="BorderThickness" Value="1"/>
-            <Setter Property="CornerRadius" Value="12"/>
-            <Setter Property="Padding" Value="16,12,16,10"/>
-            <Setter Property="Margin" Value="0,0,12,0"/>
-            <Setter Property="ClipToBounds" Value="True"/>
-        </Style>
         <Style Selector="c|Sparkline">
-            <Setter Property="Height" Value="26"/>
-            <Setter Property="Margin" Value="0,8,0,0"/>
-            <Setter Property="Stroke" Value="{StaticResource Fg2}"/>
+            <Setter Property="Height" Value="30"/>
+            <Setter Property="Margin" Value="0,6,0,0"/>
+            <Setter Property="Stroke" Value="{StaticResource Fg}"/>
         </Style>
         <Style Selector="TextBlock.statValue">
-            <Setter Property="FontSize" Value="{l:F 22}"/>
-            <Setter Property="FontWeight" Value="SemiBold"/>
-            <Setter Property="FontFamily" Value="{StaticResource MonoFont}"/>
             <Setter Property="Margin" Value="0,4,0,0"/>
         </Style>
+        <Style Selector="Run.of">
+            <Setter Property="FontSize" Value="{l:F 13}"/>
+            <Setter Property="FontWeight" Value="Normal"/>
+            <Setter Property="Foreground" Value="{StaticResource Fg3}"/>
+        </Style>
+        <!-- Player heads overlap a little, like a stack of cards -->
+        <Style Selector="ItemsControl.heads Border.head">
+            <Setter Property="Width" Value="26"/>
+            <Setter Property="Height" Value="26"/>
+            <Setter Property="CornerRadius" Value="6"/>
+            <Setter Property="BorderBrush" Value="{StaticResource Bg2}"/>
+            <Setter Property="BorderThickness" Value="2"/>
+            <Setter Property="Background" Value="{StaticResource Bg3}"/>
+            <Setter Property="ClipToBounds" Value="True"/>
+            <Setter Property="Margin" Value="0,0,-6,0"/>
+        </Style>
+        <Style Selector="Border.meter">
+            <Setter Property="Height" Value="6"/>
+            <Setter Property="CornerRadius" Value="3"/>
+            <Setter Property="Background" Value="{StaticResource Bg4}"/>
+            <Setter Property="ClipToBounds" Value="True"/>
+            <Setter Property="Margin" Value="0,12,0,12"/>
+        </Style>
     </UserControl.Styles>
-    <Grid RowDefinitions="Auto,Auto,*,Auto" Margin="0,0,0,24">
-        <Grid ColumnDefinitions="*,*,*,*">
-            <Border Classes="stat">
+    <Grid RowDefinitions="Auto,*" Margin="0,0,0,24">
+        <!-- Stats -->
+        <Grid ColumnDefinitions="*,12,*,12,*,12,*" Margin="0,0,0,12">
+            <Border Classes="stat st0" Classes.dim="{Binding !Pack.IsRunning}">
                 <StackPanel>
-                    <TextBlock Classes="overline" Text="{l:T 'CPU'}"/>
+                    <TextBlock Classes="overline" FontSize="{l:F 11}" Text="{l:T 'PLAYERS'}"/>
+                    <TextBlock Classes="statValue">
+                        <TextBlock.Inlines>
+                            <Run Text="{Binding Pack.OnlinePlayers.Count}"/><Run Classes="of" Text=" / "/><Run Classes="of" Text="{Binding Pack.MaxPlayers}"/>
+                        </TextBlock.Inlines>
+                    </TextBlock>
+                    <Panel Height="30" Margin="0,6,0,0">
+                        <ItemsControl Classes="heads" ItemsSource="{Binding Pack.OnlinePlayers}" VerticalAlignment="Center" ClipToBounds="True">
+                            <ItemsControl.ItemsPanel><ItemsPanelTemplate><StackPanel Orientation="Horizontal"/></ItemsPanelTemplate></ItemsControl.ItemsPanel>
+                            <ItemsControl.ItemTemplate>
+                                <DataTemplate>
+                                    <Border Classes="head" ToolTip.Tip="{Binding}">
+                                        <Image c:RemoteImage.DecodeWidth="32" RenderOptions.BitmapInterpolationMode="None"
+                                               c:RemoteImage.Url="{Binding Converter={StaticResource Format}, ConverterParameter='https://mc-heads.net/avatar/#/32'}"/>
+                                    </Border>
+                                </DataTemplate>
+                            </ItemsControl.ItemTemplate>
+                        </ItemsControl>
+                        <TextBlock Classes="sub" Text="{Binding PlayersText}" VerticalAlignment="Center" TextTrimming="CharacterEllipsis"
+                                   IsVisible="{Binding !Pack.OnlinePlayers.Count}"/>
+                    </Panel>
+                </StackPanel>
+            </Border>
+            <Border Grid.Column="2" Classes="stat st1" Classes.dim="{Binding !Pack.IsRunning}">
+                <StackPanel>
+                    <TextBlock Classes="overline" FontSize="{l:F 11}" Text="{l:T 'MEMORY'}"/>
+                    <TextBlock Classes="statValue"><Run Text="{Binding Pack.MemoryUsageText}"/><Run Classes="of" Text=" / "/><Run Classes="of" Text="{Binding Pack.MemoryText}"/></TextBlock>
+                    <Border Classes="meter">
+                        <ProgressBar Minimum="0" Maximum="1" Value="{Binding Pack.MemoryUsageFraction}" MinHeight="6" Height="6"
+                                     Background="Transparent" Foreground="{StaticResource Fg}"/>
+                    </Border>
+                </StackPanel>
+            </Border>
+            <Border Grid.Column="4" Classes="stat st2" Classes.dim="{Binding !Pack.IsRunning}">
+                <StackPanel>
+                    <TextBlock Classes="overline" FontSize="{l:F 11}" Text="{l:T 'CPU'}"/>
                     <TextBlock Classes="statValue" Text="{Binding Pack.CpuText}"/>
-                        <c:Sparkline Values="{Binding Pack.CpuHistory}" Maximum="100"/>
+                    <c:Sparkline Values="{Binding Pack.CpuHistory}" Maximum="100"/>
                 </StackPanel>
             </Border>
-            <Border Grid.Column="1" Classes="stat">
+            <Border Grid.Column="6" Classes="stat st3" Classes.dim="{Binding !Pack.IsRunning}">
                 <StackPanel>
-                    <TextBlock Classes="overline" Text="{l:T 'MEMORY'}"/>
-                    <TextBlock Classes="statValue"><Run Text="{Binding Pack.MemoryUsageText}"/><Run Text=" / " Foreground="{StaticResource Fg3}"/><Run Text="{Binding Pack.MemoryText}" Foreground="{StaticResource Fg3}"/></TextBlock>
-                        <c:Sparkline Values="{Binding Pack.MemoryHistory}" Maximum="1"/>
-                </StackPanel>
-            </Border>
-            <Border Grid.Column="2" Classes="stat">
-                <StackPanel>
-                    <TextBlock Classes="overline" Text="{l:T 'PLAYERS'}"/>
-                    <TextBlock Classes="statValue" Text="{Binding Pack.PlayerCountText}"/>
-                    <TextBlock Classes="faint" Text="{Binding PlayersText}" TextTrimming="CharacterEllipsis" Margin="0,8,0,0" Height="26"/>
-                </StackPanel>
-            </Border>
-            <Border Grid.Column="3" Classes="stat" Margin="0">
-                <StackPanel>
-                    <TextBlock Classes="overline" Text="{l:T 'UPTIME'}"/>
-                    <TextBlock Classes="statValue" Text="{Binding Pack.UptimeText}"/>
-                    <TextBlock Classes="faint" Text="{Binding Pack.StateText}" Margin="0,8,0,0" Height="26"/>
+                    <TextBlock Classes="overline" FontSize="{l:F 11}" Text="{l:T 'UPTIME'}"/>
+                    <TextBlock Classes="statValue" FontFamily="{StaticResource MonoFont}" FontSize="{l:F 22}" Text="{Binding Pack.UptimeText}"/>
+                    <TextBlock Classes="sub" Margin="0,12,0,0" Height="24">
+                        <Run Text="{Binding Pack.StateText}"/><Run Text=" · "/><Run Text="{l:T 'Port'}"/><Run Text=" "/><Run Text="{Binding Pack.Port}" FontFamily="{StaticResource MonoFont}"/>
+                    </TextBlock>
                 </StackPanel>
             </Border>
         </Grid>
 
-        <DockPanel Grid.Row="1" Margin="0,14,0,10">
-            <Button DockPanel.Dock="Right" Classes="ghost" Command="{Binding ClearCommand}" ToolTip.Tip="{l:T 'Clear the console'}">
-                <StackPanel Orientation="Horizontal" Spacing="8"><TextBlock Classes="icon" Text="{i:I E74D}" FontSize="{l:F 13}"/><TextBlock Text="{l:T 'Clear'}"/></StackPanel>
-            </Button>
-            <StackPanel Orientation="Horizontal" Spacing="8">
-                <Button Classes="primary" Command="{Binding StartCommand}" IsVisible="{Binding !Pack.IsRunning}" IsEnabled="{Binding !Pack.IsBusy}">
-                    <StackPanel Orientation="Horizontal" Spacing="8"><TextBlock Classes="icon" Text="{i:I E768}" FontSize="{l:F 13}"/><TextBlock Text="{l:T 'Start'}"/></StackPanel>
-                </Button>
-                <Button Command="{Binding StopCommand}" IsVisible="{Binding Pack.IsRunning}" ToolTip.Tip="{l:T 'Save the world and shut down'}">
-                    <StackPanel Orientation="Horizontal" Spacing="8"><TextBlock Classes="icon" Text="{i:I E71A}" FontSize="{l:F 13}"/><TextBlock Text="{l:T 'Stop'}"/></StackPanel>
-                </Button>
-                <Button Command="{Binding RestartCommand}" IsVisible="{Binding Pack.IsRunning}">
-                    <StackPanel Orientation="Horizontal" Spacing="8"><TextBlock Classes="icon" Text="{i:I E72C}" FontSize="{l:F 13}"/><TextBlock Text="{l:T 'Restart'}"/></StackPanel>
-                </Button>
-                <Button Command="{Binding KillCommand}" IsVisible="{Binding Pack.IsRunning}" ToolTip.Tip="{l:T 'End the process right away, without saving'}">
-                    <StackPanel Orientation="Horizontal" Spacing="8"><TextBlock Classes="icon" Text="{i:I E7BA}" FontSize="{l:F 13}"/><TextBlock Text="{l:T 'Kill'}"/></StackPanel>
-                </Button>
-            </StackPanel>
-        </DockPanel>
+        <Grid Grid.Row="1" ColumnDefinitions="1.6*,12,*" MinHeight="320">
+            <!-- Console -->
+            <Border Classes="card st4" ClipToBounds="True">
+                <DockPanel>
+                    <DockPanel DockPanel.Dock="Top" Classes="cardHead" Margin="14,10,10,6">
+                        <Button DockPanel.Dock="Right" Classes="ghost sm" Command="{Binding ClearCommand}" ToolTip.Tip="{l:T 'Clear the console'}">
+                            <StackPanel Orientation="Horizontal" Spacing="6"><TextBlock Classes="icon" Text="{i:I E74D}" FontSize="{l:F 12}"/><TextBlock Text="{l:T 'Clear'}"/></StackPanel>
+                        </Button>
+                        <StackPanel DockPanel.Dock="Right" Orientation="Horizontal" Spacing="6" Margin="0,0,6,0">
+                            <Button Classes="primary sm" Command="{Binding StartCommand}" IsVisible="{Binding !Pack.IsRunning}" IsEnabled="{Binding !Pack.IsBusy}">
+                                <StackPanel Orientation="Horizontal" Spacing="6"><TextBlock Classes="icon" Text="{i:I E768}" FontSize="{l:F 12}"/><TextBlock Text="{l:T 'Start'}"/></StackPanel>
+                            </Button>
+                            <Button Classes="sm" Command="{Binding StopCommand}" IsVisible="{Binding Pack.IsRunning}" ToolTip.Tip="{l:T 'Save the world and shut down'}">
+                                <StackPanel Orientation="Horizontal" Spacing="6"><TextBlock Classes="icon" Text="{i:I E71A}" FontSize="{l:F 12}"/><TextBlock Text="{l:T 'Stop'}"/></StackPanel>
+                            </Button>
+                            <Button Classes="sm" Command="{Binding RestartCommand}" IsVisible="{Binding Pack.IsRunning}">
+                                <StackPanel Orientation="Horizontal" Spacing="6"><TextBlock Classes="icon" Text="{i:I E72C}" FontSize="{l:F 12}"/><TextBlock Text="{l:T 'Restart'}"/></StackPanel>
+                            </Button>
+                            <Button Classes="sm" Command="{Binding KillCommand}" IsVisible="{Binding Pack.IsRunning}" ToolTip.Tip="{l:T 'End the process right away, without saving'}">
+                                <StackPanel Orientation="Horizontal" Spacing="6"><TextBlock Classes="icon" Text="{i:I E7BA}" FontSize="{l:F 12}"/><TextBlock Text="{l:T 'Kill'}"/></StackPanel>
+                            </Button>
+                        </StackPanel>
+                        <TextBlock Classes="h3" Text="{l:T 'Console'}" VerticalAlignment="Center"/>
+                    </DockPanel>
+                    <!-- Command line -->
+                    <Border DockPanel.Dock="Bottom" BorderBrush="{StaticResource Line}" BorderThickness="0,1,0,0" Padding="10,8">
+                        <DockPanel>
+                            <Button DockPanel.Dock="Right" Classes="primary" Command="{Binding SendCommand}" Margin="8,0,0,0" IsEnabled="{Binding Pack.IsRunning}">
+                                <StackPanel Orientation="Horizontal" Spacing="8"><TextBlock Classes="icon" Text="{i:I E76C}" FontSize="{l:F 12}"/><TextBlock Text="{l:T 'Send'}"/></StackPanel>
+                            </Button>
+                            <AutoCompleteBox x:Name="CommandBox" Text="{Binding Command, Mode=TwoWay}" ItemsSource="{Binding Completions}" FilterMode="StartsWith"
+                                             MinimumPrefixLength="1" MaxDropDownHeight="260" FontFamily="{StaticResource MonoFont}"
+                                             Watermark="{l:T 'Type a command (Tab to complete, ↑ ↓ for history)'}" IsEnabled="{Binding Pack.IsRunning}"/>
+                        </DockPanel>
+                    </Border>
+                    <Border Background="{StaticResource Bg1}" Margin="10,0,10,10" CornerRadius="10" Padding="4">
+                        <Grid>
+                            <c:LogViewer Lines="{Binding Pack.Console}"/>
+                            <TextBlock Classes="sub" Text="{l:T 'The server console appears here once it starts.'}" HorizontalAlignment="Center" VerticalAlignment="Center"
+                                       IsVisible="{Binding !Pack.Console.Count}" IsHitTestVisible="False"/>
+                        </Grid>
+                    </Border>
+                </DockPanel>
+            </Border>
 
-        <Border Grid.Row="2" Background="{StaticResource Bg1}" BorderBrush="{StaticResource Line}" BorderThickness="1" CornerRadius="10" Padding="4">
-            <Grid>
-                <c:LogViewer Lines="{Binding Pack.Console}"/>
-                <TextBlock Classes="faint" Text="{l:T 'The server console appears here once it starts.'}" HorizontalAlignment="Center" VerticalAlignment="Center"
-                           IsVisible="{Binding !Pack.Console.Count}" IsHitTestVisible="False"/>
-            </Grid>
-        </Border>
-
-        <DockPanel Grid.Row="3" Margin="0,10,0,0">
-            <Button DockPanel.Dock="Right" Classes="primary" Command="{Binding SendCommand}" Margin="8,0,0,0" IsEnabled="{Binding Pack.IsRunning}">
-                <StackPanel Orientation="Horizontal" Spacing="8"><TextBlock Classes="icon" Text="{i:I E76C}" FontSize="{l:F 12}"/><TextBlock Text="{l:T 'Send'}"/></StackPanel>
-            </Button>
-            <AutoCompleteBox x:Name="CommandBox" Text="{Binding Command, Mode=TwoWay}" ItemsSource="{Binding Completions}" FilterMode="StartsWith"
-                             MinimumPrefixLength="1" MaxDropDownHeight="260" FontFamily="{StaticResource MonoFont}"
-                             Watermark="{l:T 'Type a command (Tab to complete, ↑ ↓ for history)'}" IsEnabled="{Binding Pack.IsRunning}"/>
-        </DockPanel>
+            <!-- Online now -->
+            <Border Grid.Column="2" Classes="card st5" ClipToBounds="True" VerticalAlignment="Stretch">
+                <DockPanel>
+                    <DockPanel DockPanel.Dock="Top" Classes="cardHead" Margin="14,12,14,8">
+                        <TextBlock DockPanel.Dock="Right" Classes="sub mono" Text="{Binding Pack.PlayerCountText}" VerticalAlignment="Center"/>
+                        <TextBlock Classes="h3" Text="{l:T 'Online now'}" VerticalAlignment="Center"/>
+                    </DockPanel>
+                    <Panel>
+                        <ScrollViewer>
+                            <ItemsControl ItemsSource="{Binding Pack.OnlinePlayers}" c:Stagger.Enabled="True">
+                                <ItemsControl.ItemTemplate>
+                                    <DataTemplate>
+                                        <Border Classes="prow lined">
+                                            <DockPanel>
+                                                <Border Width="28" Height="28" CornerRadius="7" ClipToBounds="True" Background="{StaticResource Bg3}" Margin="0,0,12,0" VerticalAlignment="Center">
+                                                    <Image c:RemoteImage.DecodeWidth="32" RenderOptions.BitmapInterpolationMode="None"
+                                                           c:RemoteImage.Url="{Binding Converter={StaticResource Format}, ConverterParameter='https://mc-heads.net/avatar/#/32'}"/>
+                                                </Border>
+                                                <TextBlock Text="{Binding}" FontWeight="Medium" VerticalAlignment="Center" TextTrimming="CharacterEllipsis"/>
+                                            </DockPanel>
+                                        </Border>
+                                    </DataTemplate>
+                                </ItemsControl.ItemTemplate>
+                            </ItemsControl>
+                        </ScrollViewer>
+                        <TextBlock Classes="sub" Margin="14,0,14,14" VerticalAlignment="Top" TextWrapping="Wrap" Text="{l:T 'Nobody here yet.'}"
+                                   IsVisible="{Binding !Pack.OnlinePlayers.Count}"/>
+                    </Panel>
+                </DockPanel>
+            </Border>
+        </Grid>
     </Grid>
 </UserControl>

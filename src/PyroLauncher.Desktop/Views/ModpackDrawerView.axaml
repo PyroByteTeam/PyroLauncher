@@ -1,0 +1,276 @@
+<UserControl xmlns="https://github.com/avaloniaui"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:l="clr-namespace:PyroLauncher.Desktop"
+             xmlns:i="clr-namespace:PyroLauncher.Desktop"
+             xmlns:c="clr-namespace:PyroLauncher.Desktop.Controls"
+             xmlns:vm="clr-namespace:PyroLauncher.UI.ViewModels;assembly=PyroLauncher.Core"
+             x:Class="PyroLauncher.Desktop.Views.ModpackDrawerView">
+    <UserControl.Styles>
+        <Style Selector="Button.shot"><Setter Property="Padding" Value="0"/><Setter Property="Background" Value="{StaticResource Bg2}"/></Style>
+        <Style Selector="Button.shot:pointerover /template/ ContentPresenter#PART_ContentPresenter"><Setter Property="BorderBrush" Value="{StaticResource Fg2}"/></Style>
+        <Style Selector="Button.onImage">
+            <Setter Property="Background" Value="#80000000"/>
+            <Setter Property="Foreground" Value="#FFFFFFFF"/>
+        </Style>
+        <Style Selector="Button.onImage:pointerover /template/ ContentPresenter#PART_ContentPresenter">
+            <Setter Property="Background" Value="#CC000000"/>
+            <Setter Property="Foreground" Value="#FFFFFFFF"/>
+        </Style>
+        <Style Selector="Border.verCard">
+            <Setter Property="Background" Value="{StaticResource Bg2}"/>
+            <Setter Property="BorderBrush" Value="{StaticResource Line}"/>
+            <Setter Property="BorderThickness" Value="1"/>
+            <Setter Property="CornerRadius" Value="10"/>
+            <Setter Property="Transitions">
+                <Transitions>
+                    <l:BrushFade Property="BorderBrush" Duration="0:0:0.15"/>
+                    <l:BrushFade Property="Background" Duration="0:0:0.15"/>
+                </Transitions>
+            </Setter>
+        </Style>
+        <Style Selector="Border.verCard:pointerover"><Setter Property="BorderBrush" Value="{StaticResource Line2}"/></Style>
+        <Style Selector="Border.verCard.open"><Setter Property="Background" Value="{StaticResource Bg3}"/><Setter Property="BorderBrush" Value="{StaticResource Line2}"/></Style>
+        <Style Selector="ToggleButton.verHead">
+            <Setter Property="Background" Value="Transparent"/>
+            <Setter Property="Padding" Value="14,10"/>
+            <Setter Property="HorizontalAlignment" Value="Stretch"/>
+            <Setter Property="HorizontalContentAlignment" Value="Stretch"/>
+            <Setter Property="Cursor" Value="Hand"/>
+            <Setter Property="Template">
+                <ControlTemplate>
+                    <ContentPresenter Background="Transparent" Content="{TemplateBinding Content}" Padding="{TemplateBinding Padding}"
+                                      HorizontalContentAlignment="Stretch" VerticalContentAlignment="Center"/>
+                </ControlTemplate>
+            </Setter>
+        </Style>
+        <Style Selector="TextBlock.statKey"><Setter Property="Foreground" Value="{StaticResource Fg3}"/><Setter Property="FontSize" Value="{l:F 11}"/><Setter Property="FontWeight" Value="SemiBold"/><Setter Property="LetterSpacing" Value="0.6"/></Style>
+        <Style Selector="TextBlock.statVal"><Setter Property="FontWeight" Value="SemiBold"/><Setter Property="Margin" Value="0,3,0,0"/><Setter Property="TextTrimming" Value="CharacterEllipsis"/></Style>
+    </UserControl.Styles>
+
+    <ScrollViewer>
+        <StackPanel>
+            <!-- Banner, with the icon over its lower edge -->
+            <Panel Height="170">
+                <Border ClipToBounds="True" Background="{Binding Title, Converter={x:Static l:ArtBrush.Instance}}">
+                    <Panel>
+                        <Image c:RemoteImage.DecodeWidth="1000" c:RemoteImage.Url="{Binding Listing.BackdropUrl}" Stretch="UniformToFill" RenderOptions.BitmapInterpolationMode="HighQuality"/>
+                        <Border>
+                            <Border.Background>
+                                <LinearGradientBrush StartPoint="0%,0%" EndPoint="0%,100%">
+                                    <GradientStop Color="#00000000" Offset="0.3"/>
+                                    <GradientStop Color="#FF0F0F0F" Offset="1"/>
+                                </LinearGradientBrush>
+                            </Border.Background>
+                        </Border>
+                    </Panel>
+                </Border>
+                <StackPanel Orientation="Horizontal" Spacing="6" HorizontalAlignment="Right" VerticalAlignment="Top" Margin="12">
+                    <Button Classes="icon onImage" Content="{i:I E8A7}" ToolTip.Tip="{l:T 'Open website'}" Command="{Binding OpenWebCommand}"/>
+                    <Button Classes="icon onImage" Content="{i:I E8BB}" ToolTip.Tip="{l:T 'Close'}" Command="{Binding BackCommand}"/>
+                </StackPanel>
+                <Border Width="76" Height="76" CornerRadius="16" BorderBrush="{StaticResource Bg1}" BorderThickness="3" ClipToBounds="True" Background="{StaticResource Bg3}"
+                        HorizontalAlignment="Left" VerticalAlignment="Bottom" Margin="24,0,0,-34">
+                    <Image c:RemoteImage.DecodeWidth="160" c:RemoteImage.Url="{Binding IconUrl}" Stretch="UniformToFill"/>
+                </Border>
+            </Panel>
+
+            <StackPanel Margin="24,46,24,28" Spacing="16">
+                <StackPanel Classes="st0">
+                    <TextBlock Text="{Binding Title}" FontSize="{l:F 24}" FontWeight="SemiBold" TextWrapping="Wrap"/>
+                    <TextBlock Classes="sub" Margin="0,3,0,0">
+                        <Run Text="{Binding Author, Converter={StaticResource Format}, ConverterParameter='by #'}"/><Run Text=" · "/><Run Text="{Binding SourceText}"/>
+                    </TextBlock>
+                    <TextBlock Classes="muted" Text="{Binding Summary}" TextWrapping="Wrap" Margin="0,8,0,0"/>
+                </StackPanel>
+
+                <!-- Install: the big button fills with progress while it works -->
+                <StackPanel Classes="st1" Spacing="8">
+                    <Button Classes="launch" Classes.busy="{Binding IsBusy}" HorizontalAlignment="Stretch" Command="{Binding ActCommand}" IsEnabled="{Binding CanAct}">
+                        <Grid>
+                            <ProgressBar Classes="fill" Maximum="100" IsVisible="{Binding IsBusy}"
+                                         Value="{Binding Progress, Converter={StaticResource Percent}}" IsIndeterminate="{Binding Progress, Converter={StaticResource Indeterminate}}"/>
+                            <StackPanel Orientation="Horizontal" Spacing="10" HorizontalAlignment="Center" VerticalAlignment="Center" Margin="22,0">
+                                <TextBlock Classes="icon" Text="{i:I E896}" FontSize="{l:F 15}" IsVisible="{Binding !IsBusy}"/>
+                                <TextBlock Text="{Binding ActionText}" VerticalAlignment="Center" IsVisible="{Binding !IsBusy}"/>
+                                <TextBlock Text="{Binding Status}" VerticalAlignment="Center" TextTrimming="CharacterEllipsis" MaxWidth="480" IsVisible="{Binding IsBusy}"/>
+                            </StackPanel>
+                        </Grid>
+                    </Button>
+                    <Button Classes="ghost sm" Content="{l:T 'Cancel'}" HorizontalAlignment="Center" Command="{Binding CancelBusyCommand}" IsVisible="{Binding IsBusy}"/>
+
+                    <!-- Where it goes -->
+                    <Border Classes="grp" Padding="14,12">
+                        <Grid ColumnDefinitions="*,10,*" RowDefinitions="Auto,Auto,Auto,Auto">
+                            <TextBlock Classes="statKey" Text="{l:T 'INSTANCE NAME'}" Margin="0,0,0,5"/>
+                            <TextBox Grid.Row="1" Text="{Binding InstanceName}" Watermark="{l:T 'Instance name'}"/>
+                            <TextBlock Grid.Column="2" Classes="statKey" Text="{l:T 'CATEGORY'}" Margin="0,0,0,5"/>
+                            <DockPanel Grid.Row="1" Grid.Column="2">
+                                <Button DockPanel.Dock="Right" Command="{Binding NewCategoryCommand}" Margin="6,0,0,0" Padding="10,0" VerticalAlignment="Stretch" ToolTip.Tip="{l:T 'New category'}">
+                                    <TextBlock Classes="icon" Text="{i:I E710}"/>
+                                </Button>
+                                <ComboBox ItemsSource="{Binding Categories}" SelectedItem="{Binding Category}" HorizontalAlignment="Stretch"/>
+                            </DockPanel>
+                            <TextBlock Grid.Row="2" Classes="statKey" Text="{l:T 'VERSION'}" Margin="0,12,0,5"/>
+                            <DockPanel Grid.Row="3" Grid.ColumnSpan="3">
+                                <Button DockPanel.Dock="Right" Classes="square" Width="36" Height="36" CornerRadius="9" Content="{i:I E710}" Margin="6,0,0,0"
+                                        Command="{Binding CreateServerPackCommand}" IsEnabled="{Binding HasServerPack}" ToolTip.ShowOnDisabled="True"
+                                        ToolTip.Tip="{l:T 'Download the server files and set them up as a server pack in the launcher'}"/>
+                                <Button DockPanel.Dock="Right" Margin="8,0,0,0" Command="{Binding ServerPackCommand}" IsEnabled="{Binding HasServerPack}"
+                                        ToolTip.Tip="{Binding ServerPackTip}" ToolTip.ShowOnDisabled="True">
+                                    <StackPanel Orientation="Horizontal" Spacing="8"><TextBlock Classes="icon" Text="{i:I E968}"/><TextBlock Text="{l:T 'Server pack'}"/></StackPanel>
+                                </Button>
+                                <ComboBox ItemsSource="{Binding Versions}" SelectedItem="{Binding SelectedVersion}" HorizontalAlignment="Stretch">
+                                    <ComboBox.ItemTemplate>
+                                        <DataTemplate>
+                                            <TextBlock TextTrimming="CharacterEllipsis">
+                                                <Run Text="{Binding Version.VersionNumber}"/><Run Text="  ·  " Foreground="{StaticResource Fg3}"/><Run Text="{Binding Version.GameVersionsText}" Foreground="{StaticResource Fg2}"/>
+                                            </TextBlock>
+                                        </DataTemplate>
+                                    </ComboBox.ItemTemplate>
+                                </ComboBox>
+                            </DockPanel>
+                        </Grid>
+                    </Border>
+                </StackPanel>
+
+                <!-- Facts -->
+                <UniformGrid Classes="st2" Columns="4">
+                    <StackPanel Margin="0,0,10,0">
+                        <TextBlock Classes="statKey" Text="{l:T 'DOWNLOADS'}"/>
+                        <TextBlock Classes="statVal" Text="{Binding Details.DownloadsText, FallbackValue='-'}"/>
+                    </StackPanel>
+                    <StackPanel Margin="0,0,10,0">
+                        <TextBlock Classes="statKey" Text="{l:T 'UPDATED'}"/>
+                        <TextBlock Classes="statVal" Text="{Binding UpdatedText}"/>
+                    </StackPanel>
+                    <StackPanel Margin="0,0,10,0">
+                        <TextBlock Classes="statKey" Text="{l:T 'LOADERS'}"/>
+                        <TextBlock Classes="statVal" Text="{Binding Details.LoadersText, FallbackValue='-'}" ToolTip.Tip="{Binding Details.LoadersText}"/>
+                    </StackPanel>
+                    <StackPanel>
+                        <TextBlock Classes="statKey" Text="MINECRAFT"/>
+                        <TextBlock Classes="statVal" Text="{Binding GameVersionsText}" ToolTip.Tip="{Binding GameVersionsText}"/>
+                    </StackPanel>
+                </UniformGrid>
+                <WrapPanel Classes="st2">
+                    <TextBlock Classes="sub" Margin="0,0,14,0"><Run Text="{l:T 'Released'}"/><Run Text=" "/><Run Text="{Binding CreatedText}" Foreground="{StaticResource Fg2}"/></TextBlock>
+                    <TextBlock Classes="sub" Margin="0,0,14,0"><Run Text="{l:T 'License'}"/><Run Text=" "/><Run Text="{Binding Details.License, FallbackValue='-'}" Foreground="{StaticResource Fg2}"/></TextBlock>
+                    <TextBlock Classes="sub" TextWrapping="Wrap"><Run Text="{Binding Details.CategoriesText, FallbackValue=''}" Foreground="{StaticResource Fg2}"/></TextBlock>
+                </WrapPanel>
+
+                <!-- Description / Gallery / Versions -->
+                <StackPanel Classes="st3">
+                    <Border BorderBrush="{StaticResource Line}" BorderThickness="0,0,0,1" Margin="0,4,0,14">
+                        <StackPanel Orientation="Horizontal">
+                            <RadioButton Classes="tab" Content="{l:T 'Description'}" Tag="{i:I E8A5}" GroupName="mdtab" IsChecked="{Binding Tab, Converter={StaticResource Eq}, ConverterParameter=description}"/>
+                            <RadioButton Classes="tab" Content="{Binding GalleryTabText}" Tag="{i:I EB9F}" GroupName="mdtab" IsChecked="{Binding Tab, Converter={StaticResource Eq}, ConverterParameter=gallery}"/>
+                            <RadioButton Classes="tab" Content="{l:T 'Versions'}" Tag="{i:I E81C}" GroupName="mdtab" IsChecked="{Binding Tab, Converter={StaticResource Eq}, ConverterParameter=versions}"/>
+                        </StackPanel>
+                    </Border>
+
+                    <ProgressBar IsIndeterminate="True" IsVisible="{Binding IsLoading}"/>
+                    <TextBlock Text="{Binding Error}" TextWrapping="Wrap" Foreground="{StaticResource Fg2}" IsVisible="{Binding Error, Converter={StaticResource VisibleIf}}"/>
+
+                    <Border Classes="enter" Background="{StaticResource Bg2}" CornerRadius="10" Padding="16,10,12,10">
+                        <Border.IsVisible>
+                            <MultiBinding Converter="{x:Static BoolConverters.And}">
+                                <Binding Path="Tab" Converter="{StaticResource Eq}" ConverterParameter="description"/>
+                                <Binding Path="Details" Converter="{x:Static ObjectConverters.IsNotNull}"/>
+                            </MultiBinding>
+                        </Border.IsVisible>
+                        <c:HtmlView FitHeight="True" Html="{Binding Details.BodyHtml}"/>
+                    </Border>
+
+                    <StackPanel Classes="enter" IsVisible="{Binding Tab, Converter={StaticResource Eq}, ConverterParameter=gallery}">
+                        <TextBlock Classes="muted" Text="{l:T 'This modpack has no gallery images.'}" IsVisible="{Binding !Details.Gallery.Count, FallbackValue=True}"/>
+                        <ItemsControl ItemsSource="{Binding Details.Gallery}" c:Stagger.Enabled="True">
+                            <ItemsControl.ItemsPanel><ItemsPanelTemplate><UniformGrid Columns="2"/></ItemsPanelTemplate></ItemsControl.ItemsPanel>
+                            <ItemsControl.ItemTemplate>
+                                <DataTemplate>
+                                    <Button Classes="shot" Command="{Binding $parent[UserControl].DataContext.OpenImageCommand}" CommandParameter="{Binding}" Margin="0,0,10,10"
+                                            HorizontalAlignment="Stretch" CornerRadius="10" ClipToBounds="True" ToolTip.Tip="{Binding Title}">
+                                        <StackPanel>
+                                            <Border Height="160" Background="{StaticResource Bg3}" CornerRadius="9,9,0,0" ClipToBounds="True">
+                                                <Image c:RemoteImage.DecodeWidth="600" c:RemoteImage.Url="{Binding Url}" Stretch="UniformToFill"/>
+                                            </Border>
+                                            <TextBlock Classes="muted" Text="{Binding Title}" Margin="12,8" TextTrimming="CharacterEllipsis" IsVisible="{Binding Title, Converter={StaticResource VisibleIf}}"/>
+                                        </StackPanel>
+                                    </Button>
+                                </DataTemplate>
+                            </ItemsControl.ItemTemplate>
+                        </ItemsControl>
+                    </StackPanel>
+
+                    <!-- Versions: one card per version; clicking one opens its changelog and the actions for it underneath -->
+                    <StackPanel IsVisible="{Binding Tab, Converter={StaticResource Eq}, ConverterParameter=versions}">
+                        <DockPanel Margin="2,0,0,10">
+                            <TextBlock DockPanel.Dock="Right" Classes="sub" VerticalAlignment="Center" Text="{l:T 'Click a version to see what changed'}"/>
+                            <CheckBox IsChecked="{Binding ReleasesOnly}" Content="{l:T 'Releases only (hide betas and alphas)'}"/>
+                        </DockPanel>
+                        <ProgressBar IsIndeterminate="True" Margin="0,0,0,8" IsVisible="{Binding LoadingVersions}"/>
+                        <ItemsControl ItemsSource="{Binding Versions}" c:Stagger.Enabled="True">
+                            <ItemsControl.ItemTemplate>
+                                <DataTemplate>
+                                    <Border Classes="verCard" Classes.open="{Binding IsExpanded}" Margin="0,0,0,6">
+                                        <DockPanel>
+                                            <ToggleButton DockPanel.Dock="Top" Classes="verHead" IsChecked="{Binding IsExpanded, Mode=OneWay}"
+                                                          Command="{Binding $parent[UserControl].DataContext.ToggleVersionCommand}" CommandParameter="{Binding}">
+                                                <Grid ColumnDefinitions="Auto,*,Auto">
+                                                    <TextBlock Classes="icon chevron" Text="{i:I E76C}" FontSize="{l:F 12}" Foreground="{StaticResource Fg3}" VerticalAlignment="Center" Margin="0,0,12,0"/>
+                                                    <StackPanel Grid.Column="1" VerticalAlignment="Center">
+                                                        <TextBlock Text="{Binding Version.Name}" FontWeight="Medium" TextTrimming="CharacterEllipsis"/>
+                                                        <TextBlock Classes="sub" FontSize="{l:F 12}" TextTrimming="CharacterEllipsis" Margin="0,2,0,0">
+                                                            <Run Text="{Binding Version.VersionNumber}"/><Run Text=" · "/><Run Text="{Binding Version.DateText}"/><Run Text=" · "/><Run Text="{Binding Version.GameVersionsText}"/>
+                                                        </TextBlock>
+                                                    </StackPanel>
+                                                    <StackPanel Grid.Column="2" Orientation="Horizontal" Spacing="6" VerticalAlignment="Center" Margin="12,0,0,0">
+                                                        <Border Classes="badge" IsVisible="{Binding !IsRelease}">
+                                                            <TextBlock Classes="badgeText" Text="{Binding Version.ReleaseType}"/>
+                                                        </Border>
+                                                        <Border Classes="badge" Background="{StaticResource Accent}" BorderBrush="{StaticResource Accent}" IsVisible="{Binding IsInstalled}">
+                                                            <TextBlock Classes="badgeText" Text="{l:T 'Installed'}" Foreground="{StaticResource AccentFg}" FontWeight="SemiBold"/>
+                                                        </Border>
+                                                    </StackPanel>
+                                                </Grid>
+                                            </ToggleButton>
+                                            <!-- Built only while open (Body is null otherwise): closed versions keep no HTML renderer alive -->
+                                            <ContentControl Content="{Binding Body}">
+                                                <ContentControl.DataTemplates>
+                                                    <DataTemplate DataType="vm:VersionItem">
+                                                        <StackPanel Classes="enter" Margin="40,0,16,14">
+                                                            <Border Height="1" Background="{StaticResource Line}" Margin="0,0,0,12"/>
+                                                            <TextBlock Classes="overline" Text="{l:T 'CHANGELOG'}" Margin="0,0,0,8"/>
+                                                            <Panel Classes="loading" Height="56" IsVisible="{Binding LoadingChangelog}">
+                                                                <Border Classes="skeleton" Height="14" Width="260" HorizontalAlignment="Left" VerticalAlignment="Top"><c:Shine/></Border>
+                                                                <Border Classes="skeleton" Height="14" Width="180" HorizontalAlignment="Left" VerticalAlignment="Center"><c:Shine/></Border>
+                                                                <Border Classes="skeleton" Height="14" Width="220" HorizontalAlignment="Left" VerticalAlignment="Bottom"><c:Shine/></Border>
+                                                            </Panel>
+                                                            <c:HtmlView FitHeight="True" Html="{Binding ChangelogHtml}" MaxHeight="360" IsVisible="{Binding !LoadingChangelog}"/>
+                                                            <WrapPanel Margin="0,10,0,0" DataContext="{Binding $parent[UserControl].DataContext}">
+                                                                <Button Classes="primary" Content="{Binding ActionText}" Command="{Binding ActCommand}" IsEnabled="{Binding CanAct}"
+                                                                        MinWidth="150" HorizontalContentAlignment="Center" Margin="0,0,8,0"/>
+                                                                <Button Command="{Binding ServerPackCommand}" IsEnabled="{Binding HasServerPack}" Margin="0,0,8,0"
+                                                                        ToolTip.Tip="{Binding ServerPackTip}" ToolTip.ShowOnDisabled="True">
+                                                                    <StackPanel Orientation="Horizontal" Spacing="8">
+                                                                        <TextBlock Classes="icon" Text="{i:I E968}"/>
+                                                                        <TextBlock Text="{l:T 'Server pack'}"/>
+                                                                    </StackPanel>
+                                                                </Button>
+                                                                <Button Classes="icon" Command="{Binding CreateServerPackCommand}" IsEnabled="{Binding HasServerPack}"
+                                                                        ToolTip.Tip="{l:T 'Create server pack'}" ToolTip.ShowOnDisabled="True" Content="{i:I E710}"/>
+                                                            </WrapPanel>
+                                                        </StackPanel>
+                                                    </DataTemplate>
+                                                </ContentControl.DataTemplates>
+                                            </ContentControl>
+                                        </DockPanel>
+                                    </Border>
+                                </DataTemplate>
+                            </ItemsControl.ItemTemplate>
+                        </ItemsControl>
+                    </StackPanel>
+                </StackPanel>
+            </StackPanel>
+        </StackPanel>
+    </ScrollViewer>
+</UserControl>

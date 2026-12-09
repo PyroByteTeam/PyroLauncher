@@ -76,6 +76,7 @@ public partial class ServerPack : ObservableObject
 
     public int MaxPlayers => int.TryParse(ServerProperties.Load(PropertiesPath).Get("max-players"), out var n) ? n : 20;
     public string PlayerCountText => $"{OnlinePlayers.Count} / {MaxPlayers}";
+    public int Port => int.TryParse(ServerProperties.Load(PropertiesPath).Get("server-port"), out var n) ? n : 25565;
     public string MemoryText => Config.MemoryMb > 0 ? $"{Config.MemoryMb / 1024.0:0.#} GB" : "-";
     /// <summary>Short state for badges; the full progress message is in <see cref="Status"/>.</summary>
     public string StateText => IsBusy ? L.T("Working…") : IsRunning ? (Status ?? (IsReady ? L.T("Online") : L.T("Starting…"))) : L.T("Offline");

@@ -46,7 +46,25 @@ public partial class DiscoverViewModel : ObservableObject
     ];
     [ObservableProperty] private Choice<SearchSort> _sort;
 
-    public bool IsGrid => SettingsService.Current.DiscoverStyle == ContentListStyle.Grid;
+    /// <summary>Cards or rows; the same choice as Settings → Appearance → Discover view.</summary>
+    public bool IsGrid
+    {
+        get => SettingsService.Current.DiscoverStyle == ContentListStyle.Grid;
+        set
+        {
+            if (value == IsGrid) return;
+            SettingsService.Current.DiscoverStyle = value ? ContentListStyle.Grid : ContentListStyle.List;
+            SettingsService.Save();
+            SettingsService.NotifyAppearance();
+        }
+    }
+
+    /// <summary>The first few results of an unfiltered search, shown large above the rest.</summary>
+    public ObservableCollection<ModpackSummary> Featured { get; } = [];
+    public bool HasFeatured => Featured.Count > 0;
+
+    /// <summary>Modpack open in the side panel over the results.</summary>
+    [ObservableProperty] private ModpackPageViewModel? _drawer;
     public bool IsEmpty => !IsLoading && Results.Count == 0 && Error == null;
     /// <summary>Placeholder cards while the first page of a search loads (later searches keep the old results until replaced).</summary>
     public bool ShowSkeleton => IsLoading && Results.Count == 0;
@@ -120,6 +138,7 @@ public partial class DiscoverViewModel : ObservableObject
             if (!more) { Results.Clear(); ResultsReset?.Invoke(); }
             var seen = Results.Select(r => r.Source + r.Id).ToHashSet();
             foreach (var r in results) if (seen.Add(r.Source + r.Id)) Results.Add(r);
+            if (!more) UpdateFeatured(q);
             Warning = warning;
             CanLoadMore = results.Count >= ModpackApi.PageSize / 2;
         }
@@ -155,6 +174,14 @@ public partial class DiscoverViewModel : ObservableObject
         Platform = SourceFilter.All;
     }
 
-    [RelayCommand]
-    private void Open(ModpackSummary s) => MainViewModel.Instance.OpenModpack(new ModpackPageViewModel(s));
+    private void UpdateFeatured(DiscoverQuery q)
+    {
+        Featured.Clear();
+        var plain = q.Text.Length == 0 && q.GameVersion == null && q.Loader == null && q.Category == null;
+        if (plain) foreach (var r in Results.OrderByDescending(r => r.HasBanner).Take(3)) Featured.Add(r);
+        OnPropertyChanged(nameof(HasFeatured));
+    }
+
+    [RelayCommand] private void Open(ModpackSummary s) => Drawer = new ModpackPageViewModel(s);
+    [RelayCommand] private void CloseDrawer() => Drawer = null;
 }

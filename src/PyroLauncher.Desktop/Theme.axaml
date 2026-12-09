@@ -108,24 +108,6 @@
         </Setter>
     </Style>
     <Style Selector="Border.row.hover:pointerover"><Setter Property="Background" Value="{StaticResource Bg4}"/></Style>
-
-    <!-- Fades in and rises a few pixels when the control appears -->
-    <Style Selector=":is(Control).enter">
-        <Style.Animations>
-            <Animation Duration="0:0:0.32" Easing="CubicEaseOut">
-                <KeyFrame Cue="0%"><Setter Property="Opacity" Value="0"/><Setter Property="TranslateTransform.Y" Value="10"/></KeyFrame>
-                <KeyFrame Cue="100%"><Setter Property="Opacity" Value="1"/><Setter Property="TranslateTransform.Y" Value="0"/></KeyFrame>
-            </Animation>
-        </Style.Animations>
-    </Style>
-    <Style Selector="Border.toast">
-        <Style.Animations>
-            <Animation Duration="0:0:0.35" Easing="BackEaseOut">
-                <KeyFrame Cue="0%"><Setter Property="Opacity" Value="0"/><Setter Property="TranslateTransform.X" Value="48"/></KeyFrame>
-                <KeyFrame Cue="100%"><Setter Property="Opacity" Value="1"/><Setter Property="TranslateTransform.X" Value="0"/></KeyFrame>
-            </Animation>
-        </Style.Animations>
-    </Style>
     <!-- "Running" dot -->
     <Style Selector="Ellipse.pulse">
         <Style.Animations>
@@ -564,79 +546,6 @@
         <Setter Property="OffContent" Value=""/>
     </Style>
     <Style Selector="ScrollViewer"><Setter Property="AllowAutoHide" Value="True"/></Style>
-    <!-- List items entering one after another (Controls/Stagger.cs): .enter started 28 ms later per item, capped at the ninth -->
-    <Style Selector=":is(Control).st0">
-        <Style.Animations>
-            <Animation Duration="0:0:0.32" Delay="0:0:0.000" FillMode="Backward" Easing="CubicEaseOut">
-                <KeyFrame Cue="0%"><Setter Property="Opacity" Value="0"/><Setter Property="TranslateTransform.Y" Value="10"/></KeyFrame>
-                <KeyFrame Cue="100%"><Setter Property="Opacity" Value="1"/><Setter Property="TranslateTransform.Y" Value="0"/></KeyFrame>
-            </Animation>
-        </Style.Animations>
-    </Style>
-    <Style Selector=":is(Control).st1">
-        <Style.Animations>
-            <Animation Duration="0:0:0.32" Delay="0:0:0.028" FillMode="Backward" Easing="CubicEaseOut">
-                <KeyFrame Cue="0%"><Setter Property="Opacity" Value="0"/><Setter Property="TranslateTransform.Y" Value="10"/></KeyFrame>
-                <KeyFrame Cue="100%"><Setter Property="Opacity" Value="1"/><Setter Property="TranslateTransform.Y" Value="0"/></KeyFrame>
-            </Animation>
-        </Style.Animations>
-    </Style>
-    <Style Selector=":is(Control).st2">
-        <Style.Animations>
-            <Animation Duration="0:0:0.32" Delay="0:0:0.056" FillMode="Backward" Easing="CubicEaseOut">
-                <KeyFrame Cue="0%"><Setter Property="Opacity" Value="0"/><Setter Property="TranslateTransform.Y" Value="10"/></KeyFrame>
-                <KeyFrame Cue="100%"><Setter Property="Opacity" Value="1"/><Setter Property="TranslateTransform.Y" Value="0"/></KeyFrame>
-            </Animation>
-        </Style.Animations>
-    </Style>
-    <Style Selector=":is(Control).st3">
-        <Style.Animations>
-            <Animation Duration="0:0:0.32" Delay="0:0:0.084" FillMode="Backward" Easing="CubicEaseOut">
-                <KeyFrame Cue="0%"><Setter Property="Opacity" Value="0"/><Setter Property="TranslateTransform.Y" Value="10"/></KeyFrame>
-                <KeyFrame Cue="100%"><Setter Property="Opacity" Value="1"/><Setter Property="TranslateTransform.Y" Value="0"/></KeyFrame>
-            </Animation>
-        </Style.Animations>
-    </Style>
-    <Style Selector=":is(Control).st4">
-        <Style.Animations>
-            <Animation Duration="0:0:0.32" Delay="0:0:0.112" FillMode="Backward" Easing="CubicEaseOut">
-                <KeyFrame Cue="0%"><Setter Property="Opacity" Value="0"/><Setter Property="TranslateTransform.Y" Value="10"/></KeyFrame>
-                <KeyFrame Cue="100%"><Setter Property="Opacity" Value="1"/><Setter Property="TranslateTransform.Y" Value="0"/></KeyFrame>
-            </Animation>
-        </Style.Animations>
-    </Style>
-    <Style Selector=":is(Control).st5">
-        <Style.Animations>
-            <Animation Duration="0:0:0.32" Delay="0:0:0.140" FillMode="Backward" Easing="CubicEaseOut">
-                <KeyFrame Cue="0%"><Setter Property="Opacity" Value="0"/><Setter Property="TranslateTransform.Y" Value="10"/></KeyFrame>
-                <KeyFrame Cue="100%"><Setter Property="Opacity" Value="1"/><Setter Property="TranslateTransform.Y" Value="0"/></KeyFrame>
-            </Animation>
-        </Style.Animations>
-    </Style>
-    <Style Selector=":is(Control).st6">
-        <Style.Animations>
-            <Animation Duration="0:0:0.32" Delay="0:0:0.168" FillMode="Backward" Easing="CubicEaseOut">
-                <KeyFrame Cue="0%"><Setter Property="Opacity" Value="0"/><Setter Property="TranslateTransform.Y" Value="10"/></KeyFrame>
-                <KeyFrame Cue="100%"><Setter Property="Opacity" Value="1"/><Setter Property="TranslateTransform.Y" Value="0"/></KeyFrame>
-            </Animation>
-        </Style.Animations>
-    </Style>
-    <Style Selector=":is(Control).st7">
-        <Style.Animations>
-            <Animation Duration="0:0:0.32" Delay="0:0:0.196" FillMode="Backward" Easing="CubicEaseOut">
-                <KeyFrame Cue="0%"><Setter Property="Opacity" Value="0"/><Setter Property="TranslateTransform.Y" Value="10"/></KeyFrame>
-                <KeyFrame Cue="100%"><Setter Property="Opacity" Value="1"/><Setter Property="TranslateTransform.Y" Value="0"/></KeyFrame>
-            </Animation>
-        </Style.Animations>
-    </Style>
-    <Style Selector=":is(Control).st8">
-        <Style.Animations>
-            <Animation Duration="0:0:0.32" Delay="0:0:0.224" FillMode="Backward" Easing="CubicEaseOut">
-                <KeyFrame Cue="0%"><Setter Property="Opacity" Value="0"/><Setter Property="TranslateTransform.Y" Value="10"/></KeyFrame>
-                <KeyFrame Cue="100%"><Setter Property="Opacity" Value="1"/><Setter Property="TranslateTransform.Y" Value="0"/></KeyFrame>
-            </Animation>
-        </Style.Animations>
-    </Style>
 
     <!-- Cards that rise 2 px under the pointer: a transform only, so nothing around them moves -->
     <Style Selector="Border.lift">
@@ -737,7 +646,7 @@
         <Setter Property="CornerRadius" Value="12"/>
         <Setter Property="ClipToBounds" Value="True"/>
     </Style>
-    <Style Selector="Border.skeleton > Border.shine">
+    <Style Selector="Border.skeleton > c|Shine">
         <Setter Property="Width" Value="160"/>
         <Setter Property="HorizontalAlignment" Value="Left"/>
         <Setter Property="Background">
@@ -749,7 +658,7 @@
         </Setter>
         <Setter Property="Opacity" Value="0"/>
     </Style>
-    <Style Selector=":is(Control).loading Border.skeleton > Border.shine">
+    <Style Selector=":is(Control).loading Border.skeleton > c|Shine">
         <Setter Property="Opacity" Value="1"/>
         <Style.Animations>
             <Animation Duration="0:0:1.2" IterationCount="INFINITE">
@@ -767,4 +676,153 @@
         </Setter>
     </Style>
     <Style Selector="ToggleButton:checked TextBlock.chevron"><Setter Property="RenderTransform" Value="rotate(90deg)"/></Style>
+
+    <!-- ===== Page building blocks shared by Servers, Discover, Presets, Downloads, LAN and Accounts ===== -->
+    <!-- Page header line: title, its one-line description under it -->
+    <Style Selector="TextBlock.pageTitle"><Setter Property="FontSize" Value="{l:F 22}"/><Setter Property="FontWeight" Value="SemiBold"/></Style>
+    <Style Selector="TextBlock.sub"><Setter Property="Foreground" Value="{StaticResource Fg3}"/><Setter Property="FontSize" Value="{l:F 13}"/></Style>
+
+    <!-- Picture-less tile: a muted gradient picked from the item's name (ArtBrush), its initial or icon on top -->
+    <Style Selector="Border.tile">
+        <Setter Property="Width" Value="40"/>
+        <Setter Property="Height" Value="40"/>
+        <Setter Property="CornerRadius" Value="9"/>
+        <Setter Property="ClipToBounds" Value="True"/>
+    </Style>
+    <Style Selector="Border.tile.s"><Setter Property="Width" Value="32"/><Setter Property="Height" Value="32"/><Setter Property="CornerRadius" Value="8"/></Style>
+    <Style Selector="Border.tile.xl"><Setter Property="Width" Value="64"/><Setter Property="Height" Value="64"/><Setter Property="CornerRadius" Value="14"/></Style>
+    <Style Selector="Border.tile TextBlock.tileText">
+        <Setter Property="FontWeight" Value="Bold"/>
+        <Setter Property="FontSize" Value="{l:F 17}"/>
+        <Setter Property="Foreground" Value="#66FFFFFF"/>
+        <Setter Property="HorizontalAlignment" Value="Center"/>
+        <Setter Property="VerticalAlignment" Value="Center"/>
+    </Style>
+    <Style Selector="Border.tile.xl TextBlock.tileText"><Setter Property="FontSize" Value="{l:F 26}"/></Style>
+
+    <!-- Stat card: overline, a big value, then a sparkline, bar or note -->
+    <Style Selector="Border.stat">
+        <Setter Property="Background" Value="{StaticResource Bg2}"/>
+        <Setter Property="BorderBrush" Value="{StaticResource Line}"/>
+        <Setter Property="BorderThickness" Value="1"/>
+        <Setter Property="CornerRadius" Value="12"/>
+        <Setter Property="Padding" Value="16,14"/>
+        <Setter Property="Transitions">
+            <Transitions>
+                <l:BrushFade Property="BorderBrush" Duration="0:0:0.15"/>
+                <DoubleTransition Property="Opacity" Duration="0:0:0.3"/>
+            </Transitions>
+        </Setter>
+    </Style>
+    <Style Selector="Border.stat:pointerover"><Setter Property="BorderBrush" Value="{StaticResource Line2}"/></Style>
+    <Style Selector="Border.stat.dim"><Setter Property="Opacity" Value="0.45"/></Style>
+    <Style Selector="TextBlock.statValue">
+        <Setter Property="FontSize" Value="{l:F 24}"/>
+        <Setter Property="FontWeight" Value="SemiBold"/>
+        <Setter Property="Margin" Value="0,6,0,0"/>
+        <Setter Property="TextTrimming" Value="CharacterEllipsis"/>
+    </Style>
+
+    <!-- Card heading row: title on the left, small actions on the right -->
+    <Style Selector="DockPanel.cardHead"><Setter Property="Margin" Value="14,12,10,8"/></Style>
+
+    <!-- Row inside a card: hover tint; .acts inside fade in under the pointer -->
+    <Style Selector="Border.prow">
+        <Setter Property="Background" Value="Transparent"/>
+        <Setter Property="Padding" Value="14,8"/>
+        <Setter Property="Transitions">
+            <Transitions><l:BrushFade Property="Background" Duration="0:0:0.15"/></Transitions>
+        </Setter>
+    </Style>
+    <Style Selector="Border.prow:pointerover"><Setter Property="Background" Value="{StaticResource Bg3}"/></Style>
+    <Style Selector="Border.prow.lined"><Setter Property="BorderBrush" Value="{StaticResource Line}"/><Setter Property="BorderThickness" Value="0,1,0,0"/></Style>
+    <Style Selector="Border.prow :is(Control).acts">
+        <Setter Property="Opacity" Value="0"/>
+        <Setter Property="Transitions">
+            <Transitions><DoubleTransition Property="Opacity" Duration="0:0:0.15"/></Transitions>
+        </Setter>
+    </Style>
+    <Style Selector="Border.prow:pointerover :is(Control).acts"><Setter Property="Opacity" Value="1"/></Style>
+
+    <!-- Small buttons in toolbars and rows -->
+    <Style Selector="Button.sm"><Setter Property="Padding" Value="10,4"/><Setter Property="FontSize" Value="{l:F 13}"/><Setter Property="MinHeight" Value="30"/></Style>
+    <Style Selector="Button.icon.sm"><Setter Property="Padding" Value="0"/><Setter Property="Width" Value="30"/><Setter Property="Height" Value="30"/><Setter Property="FontSize" Value="{l:F 13}"/></Style>
+
+    <!-- Grouped settings: one rounded box, rows split by hairlines -->
+    <Style Selector="Border.grp">
+        <Setter Property="Background" Value="{StaticResource Bg1}"/>
+        <Setter Property="BorderBrush" Value="{StaticResource Line}"/>
+        <Setter Property="BorderThickness" Value="1"/>
+        <Setter Property="CornerRadius" Value="12"/>
+        <Setter Property="Padding" Value="16,0"/>
+    </Style>
+    <Style Selector="Border.grp > StackPanel > Border.settingRow:nth-last-child(1)"><Setter Property="BorderThickness" Value="0"/></Style>
+
+    <!-- Pill-shaped single choice (a ListBox of chips) -->
+    <Style Selector="ListBox.chips">
+        <Setter Property="Background" Value="Transparent"/>
+        <Setter Property="BorderThickness" Value="0"/>
+        <Setter Property="Padding" Value="0"/>
+        <Setter Property="ScrollViewer.HorizontalScrollBarVisibility" Value="Disabled"/>
+        <Setter Property="ItemsPanel">
+            <ItemsPanelTemplate><WrapPanel/></ItemsPanelTemplate>
+        </Setter>
+    </Style>
+    <Style Selector="ListBox.chips ListBoxItem">
+        <Setter Property="Margin" Value="0,0,8,0"/>
+        <Setter Property="Padding" Value="12,0"/>
+        <Setter Property="Height" Value="32"/>
+        <Setter Property="Cursor" Value="Hand"/>
+        <Setter Property="Foreground" Value="{StaticResource Fg2}"/>
+        <Setter Property="Template">
+            <ControlTemplate>
+                <Border x:Name="chip" Background="{StaticResource Bg2}" BorderBrush="{StaticResource Line}" BorderThickness="1" CornerRadius="16" Padding="{TemplateBinding Padding}">
+                    <Border.Transitions>
+                        <Transitions>
+                            <l:BrushFade Property="Background" Duration="0:0:0.15"/>
+                            <l:BrushFade Property="BorderBrush" Duration="0:0:0.15"/>
+                        </Transitions>
+                    </Border.Transitions>
+                    <ContentPresenter Content="{TemplateBinding Content}" ContentTemplate="{TemplateBinding ContentTemplate}" Foreground="{TemplateBinding Foreground}"
+                                      VerticalAlignment="Center"/>
+                </Border>
+            </ControlTemplate>
+        </Setter>
+    </Style>
+    <Style Selector="ListBox.chips ListBoxItem:pointerover"><Setter Property="Foreground" Value="{StaticResource Fg}"/></Style>
+    <Style Selector="ListBox.chips ListBoxItem:pointerover /template/ Border#chip"><Setter Property="BorderBrush" Value="{StaticResource Line2}"/></Style>
+    <Style Selector="ListBox.chips ListBoxItem:selected"><Setter Property="Foreground" Value="{StaticResource AccentFg}"/></Style>
+    <Style Selector="ListBox.chips ListBoxItem:selected /template/ Border#chip">
+        <Setter Property="Background" Value="{StaticResource Accent}"/>
+        <Setter Property="BorderBrush" Value="{StaticResource Accent}"/>
+    </Style>
+
+    <!-- Large icon in a rounded box above an empty state -->
+    <Style Selector="Border.emptyIcon">
+        <Setter Property="Width" Value="72"/>
+        <Setter Property="Height" Value="72"/>
+        <Setter Property="CornerRadius" Value="18"/>
+        <Setter Property="Background" Value="{StaticResource Bg2}"/>
+        <Setter Property="BorderBrush" Value="{StaticResource Line}"/>
+        <Setter Property="BorderThickness" Value="1"/>
+        <Setter Property="HorizontalAlignment" Value="Center"/>
+    </Style>
+
+    <!-- Code to copy (invite codes, sign-in codes) -->
+    <Style Selector="TextBlock.code, SelectableTextBlock.code">
+        <Setter Property="FontFamily" Value="{StaticResource MonoFont}"/>
+        <Setter Property="FontSize" Value="{l:F 26}"/>
+        <Setter Property="FontWeight" Value="SemiBold"/>
+        <Setter Property="LetterSpacing" Value="1.5"/>
+    </Style>
+
+    <!-- Connection quality: three bars, lit green while the ping is good enough -->
+    <Style Selector="Rectangle.ping">
+        <Setter Property="Width" Value="3"/>
+        <Setter Property="RadiusX" Value="1"/>
+        <Setter Property="RadiusY" Value="1"/>
+        <Setter Property="VerticalAlignment" Value="Bottom"/>
+        <Setter Property="Fill" Value="{StaticResource Bg4}"/>
+    </Style>
+    <Style Selector="Rectangle.ping.on"><Setter Property="Fill" Value="#FF4CC38A"/></Style>
 </Styles>
