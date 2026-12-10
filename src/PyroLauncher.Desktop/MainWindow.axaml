@@ -9,19 +9,34 @@
         Background="{StaticResource Bg0}" Foreground="{StaticResource Fg}" FontSize="{l:F 14}"
         ExtendClientAreaToDecorationsHint="True" ExtendClientAreaTitleBarHeightHint="44">
     <Window.Styles>
-        <!-- Sidebar: icons only, opening out over the page with labels while hovered -->
+        <!-- Sidebar: icons only, opening out over the page with labels while hovered ("open" is set in code, see RailHover) -->
         <Style Selector="Border.rail"><Setter Property="Width" Value="{l:S 72}"/></Style>
-        <Style Selector="Border.rail:pointerover">
-            <Setter Property="Width" Value="{l:S 208}"/>
-            <Setter Property="BoxShadow" Value="16 0 48 0 #B0000000"/>
-        </Style>
+        <Style Selector="Border.rail.open"><Setter Property="Width" Value="{l:S 208}"/></Style>
         <Style Selector="Border.rail :is(Control).railLabel">
             <Setter Property="Opacity" Value="0"/>
             <Setter Property="Transitions">
                 <Transitions><DoubleTransition Property="Opacity" Duration="0:0:0.2"/></Transitions>
             </Setter>
         </Style>
-        <Style Selector="Border.rail:pointerover :is(Control).railLabel"><Setter Property="Opacity" Value="1"/></Style>
+        <Style Selector="Border.rail.open :is(Control).railLabel"><Setter Property="Opacity" Value="1"/></Style>
+        <!-- Buttons that fit the collapsed sidebar and widen with it. Later styles win, so the order matters. -->
+        <Style Selector="Border.rail :is(Control).railItem">
+            <Setter Property="Width" Value="{l:S 44}"/>
+            <Setter Property="Transitions">
+                <Transitions><DoubleTransition Property="Width" Duration="0:0:0.24" Easing="CubicEaseOut"/></Transitions>
+            </Setter>
+        </Style>
+        <Style Selector="Border.rail :is(Control).railItem.wide"><Setter Property="Width" Value="{l:S 56}"/></Style>
+        <Style Selector="Border.rail.open :is(Control).railItem"><Setter Property="Width" Value="{l:S 180}"/></Style>
+        <Style Selector="Border.rail.open :is(Control).railItem.wide"><Setter Property="Width" Value="{l:S 192}"/></Style>
+        <!-- Shade beside the open sidebar: a gradient strip, far cheaper to draw each frame than a blurred box shadow -->
+        <Style Selector="Border.railShade">
+            <Setter Property="Opacity" Value="0"/>
+            <Setter Property="Transitions">
+                <Transitions><DoubleTransition Property="Opacity" Duration="0:0:0.24"/></Transitions>
+            </Setter>
+        </Style>
+        <Style Selector="Border.railShade.open"><Setter Property="Opacity" Value="1"/></Style>
     </Window.Styles>
     <!-- Compact mode scales everything inside down (set in code). -->
     <LayoutTransformControl x:Name="ScaleHost">
@@ -109,13 +124,13 @@
             </TransitioningContentControl>
         </Grid>
 
-        <Border x:Name="Rail" Classes="rail" Grid.ColumnSpan="2" HorizontalAlignment="Left" ClipToBounds="True"
+        <StackPanel Grid.ColumnSpan="2" Orientation="Horizontal" HorizontalAlignment="Left">
+        <Border x:Name="Rail" Classes="rail" ClipToBounds="True"
                 Background="{StaticResource SidebarBg}" BorderBrush="{StaticResource Line}" BorderThickness="0,0,1,0"
                 IsEnabled="{Binding IsShellEnabled}">
             <Border.Transitions>
                 <Transitions>
-                    <DoubleTransition Property="Width" Duration="0:0:0.28" Easing="CubicEaseOut" Delay="0:0:0.08"/>
-                    <BoxShadowsTransition Property="BoxShadow" Duration="0:0:0.28"/>
+                    <DoubleTransition Property="Width" Duration="0:0:0.24" Easing="CubicEaseOut"/>
                 </Transitions>
             </Border.Transitions>
             <DockPanel LastChildFill="False" x:Name="Sidebar" Width="{l:S 208}" HorizontalAlignment="Left">
@@ -145,8 +160,8 @@
                                  IsChecked="{Binding Nav, Converter={StaticResource Eq}, ConverterParameter=settings}"/>
                 </StackPanel>
 
-                <Button DockPanel.Dock="Bottom" Classes="ghost" Margin="{l:S '8,0,8,14'}" Command="{Binding OpenAccountsCommand}"
-                        Height="{l:S 56}" Padding="{l:S '7,0'}" HorizontalAlignment="Stretch" HorizontalContentAlignment="Left" ToolTip.Tip="{l:T 'Accounts'}">
+                <Button DockPanel.Dock="Bottom" Classes="ghost railItem wide" Margin="{l:S '8,0,8,14'}" Command="{Binding OpenAccountsCommand}" ClipToBounds="True"
+                        Height="{l:S 56}" Padding="{l:S '7,0'}" HorizontalAlignment="Left" HorizontalContentAlignment="Left" ToolTip.Tip="{l:T 'Accounts'}">
                     <StackPanel Orientation="Horizontal">
                         <Border Width="{l:S 40}" Height="{l:S 40}" CornerRadius="10" Background="{StaticResource Bg3}" ClipToBounds="True">
                             <Grid>
@@ -160,21 +175,32 @@
                         </StackPanel>
                     </StackPanel>
                 </Button>
-                <Button DockPanel.Dock="Bottom" Classes="primary" Margin="{l:S '12,0,12,10'}" Height="{l:S 46}" Padding="{l:S '13,0'}" CornerRadius="12"
-                        HorizontalAlignment="Stretch" HorizontalContentAlignment="Left" VerticalContentAlignment="Center"
+                <!-- Update: icon and the new version; the full "Update to …" text is the tooltip -->
+                <Button DockPanel.Dock="Bottom" Classes="primary railItem" Margin="{l:S '14,0,14,10'}" Height="{l:S 44}" Padding="0" CornerRadius="10" ClipToBounds="True"
+                        HorizontalAlignment="Left" HorizontalContentAlignment="Left" VerticalContentAlignment="Center"
                         IsVisible="{Binding UpdateAvailable}" IsEnabled="{Binding !IsUpdating}"
                         Command="{Binding UpdateLauncherCommand}" ToolTip.Tip="{Binding UpdateTip}">
                     <StackPanel Orientation="Horizontal">
-                        <Grid Width="{l:S 22}">
+                        <Grid Width="{l:S 44}">
                             <TextBlock Classes="icon" Text="{i:I E777}" FontSize="{l:F 18}" HorizontalAlignment="Center" VerticalAlignment="Center"
                                        IsVisible="{Binding !IsUpdating}"/>
-                            <ProgressBar Width="{l:S 22}" MinWidth="0" Maximum="1" Value="{Binding UpdateProgress}" IsVisible="{Binding IsUpdating}" VerticalAlignment="Center"/>
+                            <ProgressBar Width="{l:S 22}" MinWidth="0" Maximum="1" Value="{Binding UpdateProgress}" IsVisible="{Binding IsUpdating}"
+                                         HorizontalAlignment="Center" VerticalAlignment="Center"/>
                         </Grid>
-                        <TextBlock Classes="railLabel" Text="{Binding UpdateTip}" Margin="{l:S '14,0,0,0'}" VerticalAlignment="Center" TextTrimming="CharacterEllipsis" MaxWidth="{l:S 120}"/>
+                        <TextBlock Classes="railLabel" Text="{Binding UpdateVersion}" FontWeight="SemiBold" VerticalAlignment="Center"/>
                     </StackPanel>
                 </Button>
             </DockPanel>
         </Border>
+        <Border x:Name="RailShade" Classes="railShade" Width="{l:S 40}" IsHitTestVisible="False">
+            <Border.Background>
+                <LinearGradientBrush StartPoint="0%,0%" EndPoint="100%,0%">
+                    <GradientStop Offset="0" Color="#70000000"/>
+                    <GradientStop Offset="1" Color="#00000000"/>
+                </LinearGradientBrush>
+            </Border.Background>
+        </Border>
+        </StackPanel>
 
         <Grid Grid.ColumnSpan="2" IsVisible="{Binding Dialog, Converter={StaticResource VisibleIf}}" Background="{StaticResource Scrim}">
             <ContentControl Content="{Binding ImageDialog}" HorizontalAlignment="Center" VerticalAlignment="Center" Margin="40" IsVisible="{Binding IsImageDialog}"/>

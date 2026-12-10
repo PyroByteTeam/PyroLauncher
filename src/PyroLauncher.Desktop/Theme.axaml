@@ -358,12 +358,13 @@
         </Setter>
         <Setter Property="Template">
             <ControlTemplate>
-                <Border x:Name="bg" Height="{l:S 44}" Margin="{l:S '12,2'}" CornerRadius="10" Background="Transparent">
-                    <Border.Transitions>
-                        <Transitions><l:BrushFade Property="Background" Duration="0:0:0.18"/></Transitions>
-                    </Border.Transitions>
+                <!-- A square around the icon while the sidebar is collapsed, widening with it into a row -->
+                <!-- Width and its transition come from styles below: a template value that a style overrides
+                     while a Width transition runs can stay stuck at the template value -->
+                <Border x:Name="bg" Height="{l:S 44}" Margin="{l:S '14,2'}" HorizontalAlignment="Left" CornerRadius="10"
+                        Background="Transparent" ClipToBounds="True">
                     <StackPanel Orientation="Horizontal">
-                        <TextBlock Text="{TemplateBinding Tag}" FontFamily="{StaticResource IconFont}" FontSize="{l:S 19}" Width="{l:S 48}" TextAlignment="Center"
+                        <TextBlock Text="{TemplateBinding Tag}" FontFamily="{StaticResource IconFont}" FontSize="{l:S 19}" Width="{l:S 44}" TextAlignment="Center"
                                    VerticalAlignment="Center" Foreground="{TemplateBinding Foreground}"/>
                         <TextBlock x:Name="label" Text="{TemplateBinding Content}" FontSize="{l:S 14}" FontWeight="Medium" VerticalAlignment="Center"
                                    TextTrimming="CharacterEllipsis" MaxWidth="{l:S 128}" Foreground="{TemplateBinding Foreground}" Opacity="0">
@@ -376,11 +377,26 @@
             </ControlTemplate>
         </Setter>
     </Style>
+    <Style Selector="RadioButton.nav /template/ Border#bg">
+        <Setter Property="Width" Value="{l:S 44}"/>
+        <Setter Property="Transitions">
+            <Transitions>
+                <l:BrushFade Property="Background" Duration="0:0:0.18"/>
+                <DoubleTransition Property="Width" Duration="0:0:0.24" Easing="CubicEaseOut"/>
+            </Transitions>
+        </Setter>
+    </Style>
     <Style Selector="RadioButton.nav:pointerover"><Setter Property="Foreground" Value="{StaticResource Fg}"/></Style>
     <Style Selector="RadioButton.nav:pointerover /template/ Border#bg"><Setter Property="Background" Value="{StaticResource Bg3}"/></Style>
     <Style Selector="RadioButton.nav:checked"><Setter Property="Foreground" Value="{StaticResource AccentFg}"/></Style>
     <Style Selector="RadioButton.nav:checked /template/ Border#bg"><Setter Property="Background" Value="{StaticResource Accent}"/></Style>
-    <Style Selector="Border.rail:pointerover RadioButton.nav /template/ TextBlock#label"><Setter Property="Opacity" Value="1"/></Style>
+    <Style Selector="Border.rail.open RadioButton.nav /template/ Border#bg"><Setter Property="Width" Value="{l:S 180}"/></Style>
+    <Style Selector="Border.rail.open RadioButton.nav /template/ TextBlock#label"><Setter Property="Opacity" Value="1"/></Style>
+    <!-- Icons only: the label shows as a tooltip instead -->
+    <Style Selector="Border.rail.pinned RadioButton.nav">
+        <Setter Property="ToolTip.Tip" Value="{Binding Content, RelativeSource={RelativeSource Self}}"/>
+        <Setter Property="ToolTip.Placement" Value="Right"/>
+    </Style>
 
     <!-- Section menu (Controls/SectionMenu.cs): "bar" = underlined tabs on a line, "side" = side list -->
     <Style Selector="Border.sectionBar">

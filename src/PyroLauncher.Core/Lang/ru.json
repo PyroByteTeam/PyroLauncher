@@ -1550,6 +1550,8 @@
   "Sort online results": "Сортировка онлайн-результатов",
   "ONLINE": "ОНЛАЙН",
   "Compact mode": "Компактный режим",
+  "Keep the sidebar collapsed": "Не раскрывать боковое меню",
+  "Shows only icons in the sidebar instead of opening it out with labels when the pointer is over it.": "Показывает в боковом меню только значки и не раскрывает его с подписями при наведении.",
   "Layouts are fixed in compact mode": "В компактном режиме вид не меняется",
   "The side list and grid layouts don't adapt to the smaller compact size, so compact mode uses the top bar and lists. Turn compact mode off to change them.": "Боковой список и сетка не подстраиваются под уменьшенный компактный размер, поэтому в компактном режиме используются верхняя панель и списки. Чтобы изменить вид, выключите компактный режим.",
   "Show or hide project details": "Показать или скрыть сведения о проекте",

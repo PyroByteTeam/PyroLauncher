@@ -87,6 +87,7 @@ public partial class MainViewModel : ObservableObject
         {
             OnPropertyChanged(nameof(UpdateAvailable));
             OnPropertyChanged(nameof(UpdateTip));
+            OnPropertyChanged(nameof(UpdateVersion));
         });
         SettingsService.AppearanceChanged += OnDeveloperModeMaybeChanged;
         PyroLauncher.Lan.LanService.Disconnected += reason => Dialogs.Toast(reason, true);
@@ -111,6 +112,8 @@ public partial class MainViewModel : ObservableObject
 
     public bool UpdateAvailable => Updater.Available != null;
     public string UpdateTip => Updater.Available is { } u ? L.F("Update to {0}", u.Version.ToString(3)) : "";
+    /// <summary>Short label of the sidebar update button.</summary>
+    public string UpdateVersion => Updater.Available is { } u ? "v" + u.Version.ToString(3) : "";
     [ObservableProperty] private bool _isUpdating;
     [ObservableProperty] private double _updateProgress;
 

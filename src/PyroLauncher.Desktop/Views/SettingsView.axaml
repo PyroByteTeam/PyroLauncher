@@ -730,6 +730,15 @@
                             </StackPanel>
                         </DockPanel>
                     </Border>
+                    <Border Classes="settingRow">
+                        <DockPanel>
+                            <ToggleSwitch DockPanel.Dock="Right" IsChecked="{Binding SidebarAlwaysCollapsed}" VerticalAlignment="Center"/>
+                            <StackPanel>
+                                <TextBlock Classes="rowTitle" Text="{l:T 'Keep the sidebar collapsed'}"/>
+                                <TextBlock Classes="faint" Text="{l:T 'Shows only icons in the sidebar instead of opening it out with labels when the pointer is over it.'}" Margin="0,3,16,0"/>
+                            </StackPanel>
+                        </DockPanel>
+                    </Border>
                     <!-- Why the layout choices below are locked in compact mode -->
                     <Border IsVisible="{Binding CompactMode}" Background="{DynamicResource Bg3}" BorderBrush="{DynamicResource Line2}" BorderThickness="1"
                             CornerRadius="8" Padding="12,10" Margin="0,12,0,4">

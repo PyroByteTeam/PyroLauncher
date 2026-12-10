@@ -28,7 +28,15 @@ public partial class MainWindow : Window
         if (OperatingSystem.IsMacOS()) Sidebar.Margin = new Thickness(0, 26, 0, 0);
         ThemeService.Apply(ThemeManager.Active);
         ApplyCompactMode();
-        SettingsService.AppearanceChanged += () => Avalonia.Threading.Dispatcher.UIThread.Post(ApplyCompactMode);
+        _railTimer.Tick += (_, _) => ApplyRailOpen();
+        Rail.PointerEntered += (_, _) => RailHover(true);
+        Rail.PointerExited += (_, _) => RailHover(false);
+        ApplySidebarMode();
+        SettingsService.AppearanceChanged += () => Avalonia.Threading.Dispatcher.UIThread.Post(() =>
+        {
+            ApplyCompactMode();
+            ApplySidebarMode();
+        });
         if (SettingsService.Current.StartFullscreen) WindowState = WindowState.Maximized;
     }
 
@@ -52,6 +60,36 @@ public partial class MainWindow : Window
         ExtendClientAreaTitleBarHeightHint = Math.Round(44 * scale);
         // Caption buttons sit top-right on Windows and Linux and are drawn unscaled, so the header keeps clear of them.
         HeaderRight.Margin = new Thickness(0, 0, Math.Round((OperatingSystem.IsMacOS() ? 12 : 150) / scale), 0);
+    }
+
+    /// <summary>How long the pointer has to stay on the collapsed sidebar before it opens out, and off it before it closes.
+    /// Brief enter/leave blips (tooltips, pointer capture, slow frames while the width animates) then don't make it pulse.</summary>
+    private static readonly TimeSpan RailOpenDelay = TimeSpan.FromMilliseconds(90), RailCloseDelay = TimeSpan.FromMilliseconds(180);
+    private readonly Avalonia.Threading.DispatcherTimer _railTimer = new();
+    private bool _railHovered;
+
+    private void RailHover(bool hovered)
+    {
+        _railHovered = hovered;
+        _railTimer.Stop();
+        if (hovered == Rail.Classes.Contains("open")) return;
+        _railTimer.Interval = hovered ? RailOpenDelay : RailCloseDelay;
+        _railTimer.Start();
+    }
+
+    private void ApplyRailOpen()
+    {
+        _railTimer.Stop();
+        var open = _railHovered && !SettingsService.Current.SidebarAlwaysCollapsed;
+        Rail.Classes.Set("open", open);
+        RailShade.Classes.Set("open", open);
+    }
+
+    /// <summary>Settings → Layout: the sidebar can stay as icons only.</summary>
+    private void ApplySidebarMode()
+    {
+        Rail.Classes.Set("pinned", SettingsService.Current.SidebarAlwaysCollapsed);
+        ApplyRailOpen();
     }
 
     protected override void OnPropertyChanged(AvaloniaPropertyChangedEventArgs change)

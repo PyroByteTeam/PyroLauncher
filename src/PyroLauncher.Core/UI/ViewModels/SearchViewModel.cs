@@ -461,6 +461,7 @@ public partial class SearchViewModel : ObservableObject
             ["launcher", "Developer mode", "debug offline"],
             ["appearance", "Launcher language", "language russian english locale"],
             ["appearance", "Compact mode", "small dense scale"],
+            ["appearance", "Keep the sidebar collapsed", "menu navigation icons rail expand hover"],
             ["appearance", "Section menu", "tabs layout"],
             ["appearance", "Mod list style", "list grid"],
             ["appearance", "Discover layout", "list grid"],

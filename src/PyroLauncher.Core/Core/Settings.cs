@@ -75,6 +75,8 @@ public class LauncherSettings
     public bool StartFullscreen { get; set; }
     /// <summary>Draws the whole launcher smaller so every page fits on small laptop screens.</summary>
     public bool CompactMode { get; set; }
+    /// <summary>Keeps the sidebar as icons only instead of opening it out with labels on hover.</summary>
+    public bool SidebarAlwaysCollapsed { get; set; }
 
     /// <summary>Compact mode only supports the top bar and row layouts: the side list and grids need more room.</summary>
     public void UseCompactLayouts()

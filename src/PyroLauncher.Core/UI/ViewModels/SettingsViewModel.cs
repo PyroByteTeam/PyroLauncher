@@ -63,6 +63,7 @@ public partial class SettingsViewModel : ObservableObject
     public bool OpenConsoleOnLaunch { get => S.OpenConsoleOnLaunch; set { S.OpenConsoleOnLaunch = value; Changed(); SettingsService.NotifyAppearance(); } }
     /// <summary>Used when the launcher starts; the fullscreen shortcut switches it at any time.</summary>
     public bool StartFullscreen { get => S.StartFullscreen; set { S.StartFullscreen = value; Changed(); } }
+    public bool SidebarAlwaysCollapsed { get => S.SidebarAlwaysCollapsed; set { S.SidebarAlwaysCollapsed = value; Changed(); SettingsService.NotifyAppearance(); } }
     public bool CompactMode
     {
         get => S.CompactMode;
