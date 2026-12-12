@@ -59,6 +59,16 @@
             </Setter>
         </Style>
         <Style Selector="Panel.open Border.drawer"><Setter Property="IsHitTestVisible" Value="True"/></Style>
+        <!-- Drag strip on the panel's left edge that resizes it -->
+        <Style Selector="Border.grip">
+            <Setter Property="Background" Value="Transparent"/>
+            <Setter Property="Transitions">
+                <Transitions><BrushTransition Property="Background" Duration="0:0:0.15"/></Transitions>
+            </Setter>
+        </Style>
+        <Style Selector="Border.grip:pointerover, Border.grip.dragging">
+            <Setter Property="Background" Value="{StaticResource Line2}"/>
+        </Style>
     </UserControl.Styles>
 
     <Panel x:Name="Root" Classes.open="{Binding Drawer, Converter={x:Static ObjectConverters.IsNotNull}}">
@@ -291,11 +301,15 @@
         <Border Classes="scrim" c:Tap.Command="{Binding CloseDrawerCommand}"/>
         <Border x:Name="Drawer" Classes="drawer" Width="660" IsVisible="False" RenderTransform="translateX(680px)" HorizontalAlignment="Right" Background="{StaticResource Bg1}"
                 BorderBrush="{StaticResource Line2}" BorderThickness="1,0,0,0" BoxShadow="-16 0 48 0 #B0000000">
-            <ContentControl x:Name="DrawerHost">
-                <ContentControl.ContentTemplate>
-                    <DataTemplate><v:ModpackDrawerView/></DataTemplate>
-                </ContentControl.ContentTemplate>
-            </ContentControl>
+            <Panel>
+                <ContentControl x:Name="DrawerHost">
+                    <ContentControl.ContentTemplate>
+                        <DataTemplate><v:ModpackDrawerView/></DataTemplate>
+                    </ContentControl.ContentTemplate>
+                </ContentControl>
+                <Border x:Name="Grip" Classes="grip" Width="6" HorizontalAlignment="Left" Cursor="SizeWestEast"
+                        ToolTip.Tip="{l:T 'Drag to resize'}"/>
+            </Panel>
         </Border>
     </Panel>
 </UserControl>
