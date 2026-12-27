@@ -4,9 +4,24 @@
              xmlns:i="clr-namespace:PyroLauncher.Desktop"
              xmlns:c="clr-namespace:PyroLauncher.Desktop.Controls"
              x:Class="PyroLauncher.Desktop.Views.InstanceView">
+    <UserControl.Styles>
+        <Style Selector="Grid.instHead Border.instIcon"><Setter Property="Width" Value="76"/><Setter Property="Height" Value="76"/></Style>
+        <Style Selector="Grid.instHead StackPanel.actions"><Setter Property="Grid.Column" Value="2"/></Style>
+        <Style Selector="Grid.instHead Panel.status"><Setter Property="Height" Value="18"/></Style>
+        <!-- Narrow pane (small window, compact mode): the buttons go under the name, so the name keeps the whole width -->
+        <Style Selector="Grid.instHead.narrow Border.instIcon"><Setter Property="Width" Value="56"/><Setter Property="Height" Value="56"/></Style>
+        <Style Selector="Grid.instHead.narrow StackPanel.actions">
+            <Setter Property="Grid.Column" Value="0"/>
+            <Setter Property="Grid.Row" Value="1"/>
+            <Setter Property="Grid.ColumnSpan" Value="3"/>
+            <Setter Property="Margin" Value="0,10,0,0"/>
+        </Style>
+        <Style Selector="Grid.instHead.narrow Panel.status"><Setter Property="Height" Value="NaN"/></Style>
+    </UserControl.Styles>
+
     <Grid Margin="28,0,32,0" RowDefinitions="Auto,*">
-        <Grid Classes="enter" Margin="0,2,0,18" ColumnDefinitions="Auto,*,Auto">
-            <Border Width="76" Height="76" CornerRadius="16" Background="{StaticResource Bg3}" BorderBrush="{StaticResource Line}" BorderThickness="1" ClipToBounds="True">
+        <Grid Classes="enter instHead" Margin="0,2,0,18" ColumnDefinitions="Auto,*,Auto" RowDefinitions="Auto,Auto" c:Responsive.Below="620:narrow">
+            <Border Classes="instIcon" CornerRadius="16" Background="{StaticResource Bg3}" BorderBrush="{StaticResource Line}" BorderThickness="1" ClipToBounds="True">
                 <Grid>
                     <TextBlock Text="{Binding Instance.Initial}" FontSize="{l:F 32}" FontWeight="Bold" Foreground="#FF4A4A4A" HorizontalAlignment="Center" VerticalAlignment="Center"/>
                     <Image Source="{Binding Instance.Icon}" Stretch="UniformToFill"/>
@@ -26,7 +41,7 @@
                     <TextBlock Classes="faint" Text="{Binding Instance.LastPlayedText}" VerticalAlignment="Center" Margin="0,0,0,4"/>
                 </WrapPanel>
             </StackPanel>
-            <StackPanel Grid.Column="2" VerticalAlignment="Center">
+            <StackPanel Classes="actions" VerticalAlignment="Center">
                 <StackPanel Orientation="Horizontal" HorizontalAlignment="Right" Spacing="8">
                     <Button Classes="square" Content="{i:I E756}" ToolTip.Tip="{l:T 'Open console'}" Command="{Binding OpenConsoleCommand}" IsVisible="{Binding ConsoleEnabled}"/>
                     <Button Classes="square" Content="{i:I E838}" ToolTip.Tip="{l:T 'Open game folder'}" Command="{Binding OpenFolderCommand}"/>
@@ -72,7 +87,7 @@
                         </Grid>
                     </Button>
                 </StackPanel>
-                <Panel Height="18" Margin="0,8,0,0">
+                <Panel Classes="status" Margin="0,8,0,0">
                     <TextBlock Classes="faint" Text="{Binding Instance.Status}" FontFamily="{StaticResource MonoFont}" FontSize="{l:F 12}" TextTrimming="CharacterEllipsis"
                                HorizontalAlignment="Right" MaxWidth="420" IsVisible="{Binding Instance.IsBusy}"/>
                     <TextBlock Classes="faint" Text="{l:T 'Game is running'}" FontFamily="{StaticResource MonoFont}" FontSize="{l:F 12}"

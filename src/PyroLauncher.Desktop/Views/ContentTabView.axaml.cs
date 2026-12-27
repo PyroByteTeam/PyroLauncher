@@ -72,6 +72,8 @@ public partial class ContentTabView : UserControl
 
     /// <summary>Below this page width an open detail pane leaves too little room for the list beside the filter panel.</summary>
     private const double CrowdedWidth = 1300;
+    /// <summary>Below this page width the filter panel alone leaves too little room for the list.</summary>
+    private const double NarrowWidth = 560;
     private bool _crowded, _filtersAutoHidden;
 
     /// <summary>The detail pane takes a bit more than half the width while a project is open (half in narrow windows).</summary>
@@ -82,11 +84,11 @@ public partial class ContentTabView : UserControl
         Root.ColumnDefinitions[1].Width = detail
             ? new GridLength(width > 0 && width < 1100 ? 1 : 1.25, GridUnitType.Star)
             : new GridLength(0);
-        UpdateFilterPanel(detail && width > 0 && width < CrowdedWidth);
+        UpdateFilterPanel(width > 0 && width < (detail ? CrowdedWidth : NarrowWidth));
     }
 
     /// <summary>
-    /// Folds the filter panel away while the window is too narrow for filters, list and detail side by side, and brings it back
+    /// Folds the filter panel away while the window is too narrow for everything side by side, and brings it back
     /// afterwards. Only reacts when crowding starts or ends, so the user can still open the panel by hand in between.
     /// </summary>
     private void UpdateFilterPanel(bool crowded)

@@ -49,7 +49,7 @@ public static class ContentCategories
                     foreach (var chunk in cf.Distinct().Chunk(200))
                     {
                         var body = new JsonObject { ["modIds"] = new JsonArray(chunk.Select(i => (JsonNode)i).ToArray()) };
-                        var data = (await Http.PostJsonAsync("https://api.curseforge.com/v1/mods", body, ct, CurseForgeApi.Auth)).Arr("data");
+                        var data = (await CurseForgeApi.PostAsync("https://api.curseforge.com/v1/mods", body, ct)).Arr("data");
                         foreach (var m in data)
                             Cache[$"cf:{m.Long("id")}"] = m.Arr("categories").Select(c => Norm(c.Str("name") ?? "")).Where(c => c.Length > 0).ToHashSet();
                     }

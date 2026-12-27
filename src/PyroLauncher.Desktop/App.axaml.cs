@@ -15,6 +15,7 @@ public partial class App : Application
     {
         AvaloniaXamlLoader.Load(this);
         Controls.Entrance.Register();
+        Controls.PopupScale.Register();
     }
 
     public override void OnFrameworkInitializationCompleted()

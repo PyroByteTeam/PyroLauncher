@@ -5,10 +5,19 @@ using PyroLauncher.Instances;
 
 namespace PyroLauncher.Content;
 
+/// <summary>CurseForge refused the user's API key.</summary>
+public class CurseForgeKeyException(string message, bool searchOnly) : Exception(message)
+{
+    /// <summary>The key works, but not for searching.</summary>
+    public bool SearchOnly { get; } = searchOnly;
+}
+
 public static class CurseForgeApi
 {
     private const string Base = "https://api.curseforge.com/v1";
     private const int MinecraftGameId = 432;
+    /// <summary>JEI: a project that is always there, used to check what a key may do.</summary>
+    private const int ProbeProjectId = 238222;
     private static readonly string[] LoaderNames = ["Forge", "Fabric", "NeoForge", "Quilt", "LiteLoader"];
 
     public static bool HasKey => !string.IsNullOrWhiteSpace(SettingsService.Current.CurseForgeApiKey);
@@ -16,8 +25,62 @@ public static class CurseForgeApi
     internal static void Auth(System.Net.Http.HttpRequestMessage req)
     {
         if (!HasKey) throw new InvalidOperationException(L.T("CurseForge needs an API key. Add one in Settings → Launcher."));
-        req.Headers.Add("x-api-key", SettingsService.Current.CurseForgeApiKey.Trim());
+        req.Headers.Add("x-api-key", CleanKey(SettingsService.Current.CurseForgeApiKey));
         req.Headers.Accept.ParseAdd("application/json");
+    }
+
+    /// <summary>The key itself out of what was pasted: without quotes, a header name, line breaks, invisible characters
+    /// or the doubled $ used in Docker files.</summary>
+    public static string CleanKey(string? text)
+    {
+        var key = new string((text ?? "").Where(c => c is > ' ' and < (char)127 and not ('"' or '\'' or '`')).ToArray());
+        const string header = "x-api-key";
+        if (key.StartsWith(header, StringComparison.OrdinalIgnoreCase)) key = key[header.Length..].TrimStart(':', '=');
+        return key.Replace("$$", "$");
+    }
+
+    private static readonly TimeSpan RefusedRetryDelay = TimeSpan.FromSeconds(1);
+    /// <summary>The last key CurseForge refused twice in a row. Requests with it are no longer sent twice.</summary>
+    private static string? _refusedKey;
+
+    internal static Task<JsonNode?> GetAsync(string url, CancellationToken ct) => SendAsync(() => Http.GetJsonAsync(url, ct, Auth), url, ct);
+
+    internal static Task<JsonNode?> PostAsync(string url, JsonNode body, CancellationToken ct) =>
+        SendAsync(() => Http.PostJsonAsync(url, body, ct, Auth), url, ct);
+
+    /// <summary>CurseForge sometimes refuses a valid key for a moment, so a refused request is sent once more before it counts.</summary>
+    private static async Task<JsonNode?> SendAsync(Func<Task<JsonNode?>> send, string url, CancellationToken ct)
+    {
+        var key = CleanKey(SettingsService.Current.CurseForgeApiKey);
+        try { return await send(); }
+        catch (HttpError e) when (IsRefused(e) && key != _refusedKey) { await Task.Delay(RefusedRetryDelay, ct); }
+        catch (HttpError e) when (IsRefused(e)) { throw await RefusedAsync(e, url, ct); }
+
+        try { return await send(); }
+        catch (HttpError e) when (IsRefused(e))
+        {
+            var error = await RefusedAsync(e, url, ct);
+            if (!error.SearchOnly) _refusedKey = key;
+            throw error;
+        }
+    }
+
+    private static bool IsRefused(HttpError e) => e.Status is System.Net.HttpStatusCode.Forbidden or System.Net.HttpStatusCode.Unauthorized;
+
+    /// <summary>Some keys may read projects but not search. A refused search asks for one project to tell the two cases apart.</summary>
+    private static async Task<CurseForgeKeyException> RefusedAsync(HttpError e, string url, CancellationToken ct)
+    {
+        Log.Warn($"CurseForge refused the API key: {e.Message}");
+        if (url.StartsWith($"{Base}/mods/search", StringComparison.Ordinal))
+        {
+            try
+            {
+                await Http.GetJsonAsync($"{Base}/mods/{ProbeProjectId}", ct, Auth);
+                return new CurseForgeKeyException(L.T("CurseForge doesn't allow this API key to search (403). Create a new key at console.curseforge.com or ask CurseForge for access."), true);
+            }
+            catch (Exception ex) when (ex is not OperationCanceledException || !ct.IsCancellationRequested) { }
+        }
+        return new CurseForgeKeyException(L.F("CurseForge refused this API key ({0}). Copy the whole key from console.curseforge.com (it starts with $2a$10$) into Settings → Launcher, or create a new one.", (int)e.Status), false);
     }
 
     public static int LoaderType(ModLoader l) => l switch
@@ -39,7 +102,7 @@ public static class CurseForgeApi
     {
         if (!CategoryCache.TryGetValue(cls, out var map))
         {
-            var res = await Http.GetJsonAsync($"{Base}/categories?gameId={MinecraftGameId}&classId={cls}", ct, Auth);
+            var res = await GetAsync($"{Base}/categories?gameId={MinecraftGameId}&classId={cls}", ct);
             map = [];
             foreach (var c in res.Arr("data"))
                 map.TryAdd(Norm(c.Str("name") ?? ""), c.Int("id"));
@@ -63,7 +126,7 @@ public static class CurseForgeApi
                   $"&sortField={sortField}&sortOrder=desc&pageSize=20&index={offset}";
         if (categoryId != null) url += $"&categoryId={categoryId}";
         if (type == ContentType.Mod && LoaderType(loader) is > 0 and var lt) url += $"&modLoaderType={lt}";
-        var res = await Http.GetJsonAsync(url, ct, Auth);
+        var res = await GetAsync(url, ct);
         return res.Arr("data").Select(ParseSummary).ToList();
     }
 
@@ -90,10 +153,10 @@ public static class CurseForgeApi
 
     public static async Task<ProjectDetails> GetProjectAsync(string id, CancellationToken ct)
     {
-        var m = (await Http.GetJsonAsync($"{Base}/mods/{id}", ct, Auth)).Obj("data");
+        var m = (await GetAsync($"{Base}/mods/{id}", ct)).Obj("data");
         var s = ParseSummary(m);
         string body = "";
-        try { body = (await Http.GetJsonAsync($"{Base}/mods/{id}/description", ct, Auth)).Str("data") ?? ""; }
+        try { body = (await GetAsync($"{Base}/mods/{id}/description", ct)).Str("data") ?? ""; }
         catch (Exception ex) { Log.Warn($"CF description failed: {ex.Message}"); }
 
         // Side and loaders come from the "game versions" tags of the latest files.
@@ -135,7 +198,7 @@ public static class CurseForgeApi
             url += $"&gameVersion={Uri.EscapeDataString(mc)}";
             if (type == ContentType.Mod && LoaderType(loader) is > 0 and var lt) url += $"&modLoaderType={lt}";
         }
-        var res = await Http.GetJsonAsync(url, ct, Auth);
+        var res = await GetAsync(url, ct);
         return res.Arr("data").Select(f => ParseFile(f, projectId)).OrderByDescending(v => v.Date).ToList();
     }
 
@@ -166,12 +229,12 @@ public static class CurseForgeApi
     }
 
     public static async Task<string> GetChangelogAsync(string projectId, string fileId, CancellationToken ct) =>
-        (await Http.GetJsonAsync($"{Base}/mods/{projectId}/files/{fileId}/changelog", ct, Auth)).Str("data") ?? "";
+        (await GetAsync($"{Base}/mods/{projectId}/files/{fileId}/changelog", ct)).Str("data") ?? "";
 
     public static async Task<List<ProjectVersion>> GetFilesAsync(IEnumerable<long> fileIds, CancellationToken ct)
     {
         var ids = new JsonArray(fileIds.Select(i => (JsonNode?)JsonValue.Create(i)).ToArray());
-        var res = await Http.PostJsonAsync($"{Base}/mods/files", new JsonObject { ["fileIds"] = ids }, ct, Auth);
+        var res = await PostAsync($"{Base}/mods/files", new JsonObject { ["fileIds"] = ids }, ct);
         return res.Arr("data").Select(f => ParseFile(f)).ToList();
     }
 
@@ -179,7 +242,7 @@ public static class CurseForgeApi
     public static async Task<Dictionary<string, (string title, string? icon, int classId, string? url)>> GetModsBriefAsync(IEnumerable<long> modIds, CancellationToken ct)
     {
         var ids = new JsonArray(modIds.Distinct().Select(i => (JsonNode?)JsonValue.Create(i)).ToArray());
-        var res = await Http.PostJsonAsync($"{Base}/mods", new JsonObject { ["modIds"] = ids }, ct, Auth);
+        var res = await PostAsync($"{Base}/mods", new JsonObject { ["modIds"] = ids }, ct);
         var dict = new Dictionary<string, (string, string?, int, string?)>();
         foreach (var m in res.Arr("data"))
             dict[m.Long("id").ToString()] = (m.Str("name") ?? "", LogoUrl(m.Obj("logo")), m.Int("classId"), m.Obj("links")?.Str("websiteUrl"));
@@ -190,7 +253,7 @@ public static class CurseForgeApi
     public static async Task<Dictionary<string, long>> GetLatestFileIdsAsync(IEnumerable<long> modIds, ContentType type, string mc, ModLoader loader, CancellationToken ct)
     {
         var ids = new JsonArray(modIds.Distinct().Select(i => (JsonNode?)JsonValue.Create(i)).ToArray());
-        var res = await Http.PostJsonAsync($"{Base}/mods", new JsonObject { ["modIds"] = ids }, ct, Auth);
+        var res = await PostAsync($"{Base}/mods", new JsonObject { ["modIds"] = ids }, ct);
         var lt = LoaderType(loader);
         var dict = new Dictionary<string, long>();
         foreach (var m in res.Arr("data"))
@@ -208,7 +271,7 @@ public static class CurseForgeApi
     public static async Task<Dictionary<uint, ProjectVersion>> IdentifyAsync(IEnumerable<uint> fingerprints, CancellationToken ct)
     {
         var arr = new JsonArray(fingerprints.Select(i => (JsonNode?)JsonValue.Create(i)).ToArray());
-        var res = await Http.PostJsonAsync($"{Base}/fingerprints/{MinecraftGameId}", new JsonObject { ["fingerprints"] = arr }, ct, Auth);
+        var res = await PostAsync($"{Base}/fingerprints/{MinecraftGameId}", new JsonObject { ["fingerprints"] = arr }, ct);
         var dict = new Dictionary<uint, ProjectVersion>();
         foreach (var m in res.Obj("data").Arr("exactMatches"))
         {

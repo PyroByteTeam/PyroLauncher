@@ -2,18 +2,21 @@
              xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
              xmlns:l="clr-namespace:PyroLauncher.Desktop"
              xmlns:i="clr-namespace:PyroLauncher.Desktop"
+             xmlns:c="clr-namespace:PyroLauncher.Desktop.Controls"
              xmlns:vm="clr-namespace:PyroLauncher.UI.ViewModels;assembly=PyroLauncher.Core"
              xmlns:inst="clr-namespace:PyroLauncher.Instances;assembly=PyroLauncher.Core"
              x:Class="PyroLauncher.Desktop.Views.HomeView">
     <UserControl.Styles>
         <Style Selector="Border.group.dropTarget"><Setter Property="BorderBrush" Value="{StaticResource Line2}"/></Style>
-
+        <!-- Small window: a narrower list leaves the opened instance more room -->
+        <Style Selector="Border.instList"><Setter Property="Width" Value="340"/></Style>
+        <Style Selector="Grid.narrow > Border.instList"><Setter Property="Width" Value="280"/></Style>
     </UserControl.Styles>
 
     <Panel>
-    <Grid ColumnDefinitions="340,*" IsVisible="{Binding !IsEmpty}">
+    <Grid ColumnDefinitions="Auto,*" c:Responsive.Below="960:narrow" IsVisible="{Binding !IsEmpty}">
         <!-- Instance list -->
-        <Border BorderBrush="{StaticResource Line}" BorderThickness="0,0,1,0">
+        <Border Classes="instList" BorderBrush="{StaticResource Line}" BorderThickness="0,0,1,0">
             <Grid RowDefinitions="Auto,*,Auto">
                 <StackPanel Margin="18,0,14,6" Spacing="12">
                     <DockPanel>

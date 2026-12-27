@@ -66,9 +66,7 @@ public static class ModpackApi
             catch (Exception ex)
             {
                 Log.Warn($"Modpack search failed: {ex.Message}");
-                warning = ex is HttpError { Status: System.Net.HttpStatusCode.Forbidden }
-                    ? L.T("CurseForge rejected the API key (403). Check it in Settings → Launcher.")
-                    : ex.Message;
+                warning = ex.Message;
             }
         }
 
@@ -161,7 +159,7 @@ public static class ModpackApi
             if (cat == null) return [];
             url += $"&categoryId={cat}";
         }
-        var res = await Http.GetJsonAsync(url, ct, CurseForgeApi.Auth);
+        var res = await CurseForgeApi.GetAsync(url, ct);
         return res.Arr("data").Select(m =>
         {
             var idx = m.Arr("latestFilesIndexes");

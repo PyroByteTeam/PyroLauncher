@@ -60,7 +60,7 @@ public static class ModSides
                 try
                 {
                     var body = new JsonObject { ["modIds"] = new JsonArray(missingCf.Distinct().Select(i => (JsonNode)i).ToArray()) };
-                    var data = (await Http.PostJsonAsync("https://api.curseforge.com/v1/mods", body, ct, CurseForgeApi.Auth)).Arr("data");
+                    var data = (await CurseForgeApi.PostAsync("https://api.curseforge.com/v1/mods", body, ct)).Arr("data");
                     foreach (var m in data)
                     {
                         var tags = m.Arr("latestFiles").SelectMany(f => f.Strings("gameVersions")).ToHashSet(StringComparer.OrdinalIgnoreCase);

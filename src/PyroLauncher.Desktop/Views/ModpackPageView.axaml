@@ -62,13 +62,14 @@
             <Button Grid.Column="3" Classes="icon" Content="{i:I E8A7}" ToolTip.Tip="{l:T 'Open website'}" Command="{Binding OpenWebCommand}" VerticalAlignment="Top"/>
         </Grid>
 
-        <Grid Grid.Row="1" Margin="0,0,20,0" RowDefinitions="Auto,*">
-            <Border BorderBrush="{StaticResource Line}" BorderThickness="0,0,0,1" Margin="0,0,0,14">
-                <StackPanel Orientation="Horizontal">
+        <Grid x:Name="Main" Grid.Row="1" Margin="0,0,20,0" RowDefinitions="Auto,*">
+            <Border x:Name="TabBar" BorderBrush="{StaticResource Line}" BorderThickness="0,0,0,1" Margin="0,0,0,14">
+                <WrapPanel>
                     <RadioButton Classes="tab" Content="{l:T 'Description'}" Tag="{i:I E8A5}" GroupName="mptab" IsChecked="{Binding Tab, Converter={StaticResource Eq}, ConverterParameter=description}"/>
                     <RadioButton Classes="tab" Content="{Binding GalleryTabText}" Tag="{i:I EB9F}" GroupName="mptab" IsChecked="{Binding Tab, Converter={StaticResource Eq}, ConverterParameter=gallery}"/>
                     <RadioButton Classes="tab" Content="{l:T 'Versions'}" Tag="{i:I E81C}" GroupName="mptab" IsChecked="{Binding Tab, Converter={StaticResource Eq}, ConverterParameter=versions}"/>
-                </StackPanel>
+                    <RadioButton x:Name="DetailsTab" Classes="tab" Content="{l:T 'Details'}" Tag="{i:I E946}" GroupName="mptab" IsVisible="False" IsChecked="{Binding Tab, Converter={StaticResource Eq}, ConverterParameter=details}"/>
+                </WrapPanel>
             </Border>
 
             <Grid Grid.Row="1">
@@ -180,7 +181,7 @@
             </Grid>
         </Grid>
 
-        <ScrollViewer Grid.Row="1" Grid.Column="1">
+        <ScrollViewer x:Name="Side" Grid.Row="1" Grid.Column="1">
             <StackPanel Margin="0,0,0,20">
                 <Border Classes="card" Padding="18,16" Margin="0,0,0,14" IsVisible="{Binding IsDiscoverMode}">
                     <StackPanel>

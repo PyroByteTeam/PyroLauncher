@@ -550,6 +550,11 @@
         <Setter Property="CornerRadius" Value="8"/>
         <Setter Property="HorizontalAlignment" Value="Stretch"/>
     </Style>
+    <!-- The popup's own minimum width doesn't reach its content under the compact-mode scale, and the content is only as wide as
+         the rows realized at the moment: the list itself keeps at least the width of the box while it scrolls. -->
+    <Style Selector="ComboBox /template/ Border#PopupBorder">
+        <Setter Property="MinWidth" Value="{Binding Bounds.Width, RelativeSource={RelativeSource TemplatedParent}}"/>
+    </Style>
     <Style Selector="ProgressBar">
         <Setter Property="Foreground" Value="{StaticResource Accent}"/>
         <Setter Property="Background" Value="{StaticResource Bg4}"/>

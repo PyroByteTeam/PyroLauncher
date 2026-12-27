@@ -60,7 +60,7 @@
                 </WrapPanel>
                 <StackPanel VerticalAlignment="Center">
                     <TextBlock Classes="pageTitle" Text="{l:T 'Downloads'}"/>
-                    <TextBlock Classes="sub" Margin="0,3,0,0" Text="{l:T 'Everything the launcher downloads in this session, and where from.'}"/>
+                    <TextBlock Classes="sub" Margin="0,3,0,0" TextWrapping="Wrap" Text="{l:T 'Everything the launcher downloads in this session, and where from.'}"/>
                 </StackPanel>
             </DockPanel>
 
